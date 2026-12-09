@@ -51,7 +51,7 @@
     const st = { mode: 'rec', step: 0, flat: false, pos: [], seg: 0 };
     const STATIC = { range: 115 };
     if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME</span><div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div></div>
-      <div class="q-note" aria-live="polite"><b></b><span></span>${opts.draggable ? '<div class="q-cov"></div>' : ''}</div>
+      <div class="q-note" aria-live="polite"><b></b><span></span></div>
       <svg class="scene-svg" viewBox="0 30 740 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g><g class="hs-up"></g><g class="hs-top"></g></svg>
       <div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>`;
     else
@@ -276,18 +276,6 @@
     let shownUses = new Set(), lastFloors = 1;
         const perFloor = () => { const F = Math.max(1, cfg.floors), out = []; for (let f = 0; f < F; f++) out.push(Math.floor(cfg.n / F) + (f < cfg.n % F ? 1 : 0)); return out; };
     const spots = k => (SPOTS[Math.min(k, 4) - 1] || []).slice(0, k);
-    // rough coverage of the shown floor: share of floor points within reach of a device (moves as devices are dragged)
-    const covPct = () => {
-      if (!st.pos.length) return 0;
-      const R2 = (STATIC.range * 1.75) ** 2; /* about the visible cloud edge */ let inside = 0, all = 0;
-      for (let x = 10; x < 420; x += 20) for (let y = 10; y < 320; y += 20) { all++; if (st.pos.some(n => (n.x - x) ** 2 + (n.y - y) ** 2 <= R2)) inside++; }
-      return Math.round(inside / all * 100);
-    };
-    const showCov = () => {
-      const el = root.querySelector('.q-cov'); if (!el) return;
-      const v = covPct();
-      el.innerHTML = `<div class="q-cov-bar"><i style="width:${v}%" class="${v >= 90 ? 'ok' : v >= 70 ? 'mid' : 'low'}"></i></div><span>${st.vf + 1}F 訊號覆蓋約 ${v}%　·　可拖曳設備調整位置</span>`;
-    };
     function drawStatic() {
       const counts = cfg.floorUnits && cfg.floorUnits.length === cfg.floors ? cfg.floorUnits : perFloor();
       st.vf = Math.min(st.vf || 0, cfg.floors - 1);
@@ -298,7 +286,6 @@
       st.pos = posFor(st.vf);
       st.ghosts = opts.draggable && cfg.names ? counts.flatMap((k, f) => (f === st.vf ? [] : posFor(f).map((q, i) => ({ x: q.x, y: q.y, f, label: `${f + 1}F · ${labelsFor(f)[i]}` })))) : null;
       drawDyn(false);
-      showCov();
       // mini floor stack (bottom right): one slab per floor, the shown floor highlighted, new floors drop in
       const sw = 92, sh = 26, lift = 15, H = sh + (cfg.floors - 1) * lift + 6;
       let ms = `<svg viewBox="0 0 ${sw + 40} ${H}" width="${sw + 40}" height="${H}" aria-hidden="true">`;
@@ -343,9 +330,9 @@
         svg.addEventListener('pointermove', ev => {
           if (drag === null) return;
           Object.assign(st.pos[drag], toHouse(ev)); st.pos[drag].fresh = false;
-          drawDyn(drag); showCov();
+          drawDyn(drag);
         });
-        const end = () => { if (drag === null) return; drag = null; svg.classList.remove('dragging'); drawDyn(false); showCov(); };
+        const end = () => { if (drag === null) return; drag = null; svg.classList.remove('dragging'); drawDyn(false); };
         svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
       }
       return {
