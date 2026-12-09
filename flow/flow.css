@@ -1265,3 +1265,13 @@ svg { display: block; }
 .hx-card[data-card-rec], .hx-card[data-card-open] { cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; }
 .hx-card[data-card-rec]:hover, .hx-card[data-card-open]:hover { transform: translateY(-2px); border-color: #b9cbec; box-shadow: 0 12px 28px #1c39621f; }
 .hx-card input, .hx-card textarea { cursor: text; }
+
+/* Stepper lives in the top bar (saves a row); it stands in for the page title there */
+.topbar .flow-steps { flex: 1; min-width: 0; padding: 0 24px; border: 0; background: none; justify-content: center; }
+.topbar.has-steps #pageTitle { display: none; }
+.topbar .fs-step { gap: 8px; font-size: 13px; }
+.topbar .fs-dot { width: 24px; height: 24px; font-size: 12px; }
+.topbar .fs-line { max-width: 120px; margin: 0 12px; }
+.topbar .fs-hint:empty { display: none; }
+.topbar .fs-hint { margin-left: 16px; padding-left: 0; font-size: 12px; }
+@media (max-width: 900px) { .topbar .fs-label { display: none; } .topbar .fs-step.current .fs-label { display: inline; } .topbar .fs-line { margin: 0 8px; max-width: 48px; } .topbar .flow-steps { padding: 0 8px; } }

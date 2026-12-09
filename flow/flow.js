@@ -1256,6 +1256,7 @@
     const nav = $('flowSteps'), cur = stepOf(s);
     // The editor page gets the full height: no stepper once the floor plan is open.
     nav.hidden = cur < 0 || s.id === 'floorplan';
+    nav.parentElement.classList.toggle('has-steps', !nav.hidden); // the steps replace the page title in the top bar
     if (nav.hidden) return;
     const max = unlocked();
     const hints = ['', '', '拖曳調整位置，查看訊號覆蓋'];
