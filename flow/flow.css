@@ -1181,3 +1181,23 @@ svg { display: block; }
 .hx-tabs .hx-tab-free.selected i { background: #182537; color: #fff; }
 .hx-preview { padding: 34px 20px 14px; height: 165px; }
 @media (max-width: 900px) { .hx-tools-right { width: 100%; } .hx-tabs button { padding: 10px; font-size: 14px; } }
+
+/* home: the two ways in, in the original blue / teal gradients (always strong, not only when active) */
+.route[data-demo] { border: 0; color: #fff; box-shadow: 0 10px 26px #1663f030; }
+.route[data-demo="rec"] { background: linear-gradient(135deg, #3b8cff, #1655e6); }
+.route[data-demo="plan"] { background: linear-gradient(135deg, #1fbfb0, #0b8a84); box-shadow: 0 10px 26px #0e9f9a33; }
+.route[data-demo]:hover { transform: translateY(-2px); filter: brightness(1.05); }
+.route[data-demo].active { outline: 3px solid #fff; outline-offset: -6px; }
+.route[data-demo] .route-ico, .route[data-demo].active .route-ico { background: #ffffff2e; color: #fff; }
+.route[data-demo] .route-text strong { color: #fff; }
+.route[data-demo] .route-text small { color: #ffffffe6; }
+.route[data-demo] .route-id { color: #fff; font-weight: 700; background: #ffffff2e; padding: 3px 9px; border-radius: 999px; letter-spacing: .5px; }
+/* 我的規劃: 自行配置與模擬 follows the home teal */
+.hx-origin-free { color: #0b6f6b; background: #daf5f1; }
+.hx-origin-free i, .hx-tabs .hx-tab-free.selected i { background: linear-gradient(135deg, #2fd3c0, #0e9f9a); color: #fff; }
+.hx-origin-recommend i, .hx-tabs .hx-tab-recommend.selected i { background: linear-gradient(135deg, #3b9bff, #1663f0); }
+.hx-card-free { border-top-color: #14b3a8; }
+.hx-card-recommend { border-top-color: #1f74f5; }
+.hx-tabs .hx-tab-free.selected { border-color: #0e9f9a; color: #0b6f6b; }
+.hx-tabs .hx-tab-free.selected span { background: #daf5f1; color: #0b6f6b; }
+.route[data-demo] .route-text strong, .route[data-demo] .route-text small { text-shadow: 0 1px 2px #0003; }
