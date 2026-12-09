@@ -157,6 +157,13 @@
       K = 1;
     }
 
+    // results page: bold device tag — host filled blue, node white with a blue frame, little pointer to the device
+    const tag = (top, lbl, host) => {
+      const w = [...lbl].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 13 : 7.4), 0) + 22, x = top[0] - w / 2, y = top[1] - 34;
+      return `<g filter="drop-shadow(0 3px 5px #1d3a7a33)"><rect x="${x}" y="${y}" width="${w}" height="26" rx="7" fill="${host ? '#2459ed' : '#fff'}" stroke="#2459ed" stroke-width="1.6"/>`
+        + `<path d="M${top[0] - 6} ${y + 25} L${top[0]} ${y + 32} L${top[0] + 6} ${y + 25}" fill="${host ? '#2459ed' : '#fff'}" stroke="#2459ed" stroke-width="1.6" stroke-linejoin="round"/><rect x="${top[0] - 6.5}" y="${y + 23}" width="13" height="2.5" fill="${host ? '#2459ed' : '#fff'}"/>`
+        + `<text x="${top[0]}" y="${y + 17.5}" font-size="12.5" font-weight="700" fill="${host ? '#fff' : '#2459ed'}" text-anchor="middle">${lbl}</text></g>`;
+    };
     // Coverage clouds, devices and the fake cursor (redrawn while devices glide).
     function drawDyn(dragging) {
       const d = opts.static ? STATIC : DEMOS[st.mode][st.step], r = d.range * 1.25;
@@ -171,12 +178,12 @@
         const sel = dragging === true ? i === 0 : dragging === i;
         s += `<g class="hs-node${n.fresh ? ' fresh' : ''}${opts.draggable ? ' drag' : ''}" data-i="${i}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="26" ry="${st.flat ? 22 : 12}" fill="${sel ? '#2459ed22' : '#2459ed0c'}" stroke="${sel ? '#2459ed' : '#a4bff2'}" stroke-width="${sel ? 2 : 1.3}"/>`
           + box(n.x - 10, n.y - 10, 20, 20, 31, '#fff', '#c4d3e8', '#f5f9ff', 3)
-          + `<circle cx="${c[0] - 3}" cy="${c[1] - 10}" r="2" fill="#3974fa"/><rect x="${top[0] - w / 2}" y="${top[1] - 23}" width="${w}" height="19" rx="5" fill="white" stroke="#dce5f2"/><text x="${top[0]}" y="${top[1] - 10}" font-size="10" fill="#46618c" text-anchor="middle">${lbl}</text></g>`;
+          + `<circle cx="${c[0] - 3}" cy="${c[1] - 10}" r="2" fill="#3974fa"/>` + (opts.draggable ? tag(top, lbl, i === 0 && st.vf === 0) : `<rect x="${top[0] - w / 2}" y="${top[1] - 23}" width="${w}" height="19" rx="5" fill="white" stroke="#dce5f2"/><text x="${top[0]}" y="${top[1] - 10}" font-size="10" fill="#46618c" text-anchor="middle">${lbl}</text>`) + `</g>`;
       });
       // results page: devices on the other floors as faint markers (click = go to that floor)
       if (opts.static && st.ghosts) st.ghosts.forEach(g => {
-        const c = p(g.x, g.y, 3), w = [...g.label].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 10 : 6), 0) + 14;
-        s += `<g class="hs-ghost" data-vf="${g.f}"><title>切換到 ${g.f + 1}F</title><ellipse cx="${c[0]}" cy="${c[1]}" rx="20" ry="${st.flat ? 17 : 9}" fill="#ffffff88" stroke="#8fa6cc" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="${c[0] - w / 2}" y="${c[1] - 30}" width="${w}" height="17" rx="5" fill="#ffffffcc" stroke="#d3ddeb" stroke-dasharray="3 2"/><text x="${c[0]}" y="${c[1] - 18}" font-size="9.5" fill="#7d8fab" text-anchor="middle">${g.label}</text></g>`;
+        const c = p(g.x, g.y, 3), w = [...g.label].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 11 : 6.6), 0) + 16;
+        s += `<g class="hs-ghost" data-vf="${g.f}"><title>切換到 ${g.f + 1}F</title><ellipse cx="${c[0]}" cy="${c[1]}" rx="20" ry="${st.flat ? 17 : 9}" fill="#ffffff88" stroke="#8fa6cc" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="${c[0] - w / 2}" y="${c[1] - 30}" width="${w}" height="17" rx="5" fill="#ffffffcc" stroke="#d3ddeb" stroke-dasharray="3 2"/><text x="${c[0]}" y="${c[1] - 18}" font-size="10.5" font-weight="600" fill="#6f84a6" text-anchor="middle">${g.label}</text></g>`;
       });
       gDyn.innerHTML = s;
       if (d.moves && st.pos[0]) {
@@ -281,7 +288,7 @@
       st.vf = Math.min(st.vf || 0, cfg.floors - 1);
       STATIC.range = cfg.p.includes(0) ? 140 : 115;
       const labelsFor = f => (cfg.names ? Array.from({ length: counts[f] }, (_, i) => (f === 0 && i === 0 ? '主機 ' + cfg.names[0] : '節點 ' + cfg.names[1])) : null);
-      const posFor = f => { st.posBy = st.posBy || {}; if (!st.posBy[f] || st.posBy[f].length !== counts[f]) st.posBy[f] = (f > 0 && counts[f] === 1 ? [[255, 180]] : spots(counts[f])).map(([x, y]) => ({ x, y })); /* upper floors start elsewhere so their marker does not sit on the 1F host */ return st.posBy[f]; };
+      const posFor = f => { st.posBy = st.posBy || {}; if (!st.posBy[f] || st.posBy[f].length !== counts[f]) st.posBy[f] = (f > 0 && counts[f] === 1 ? [[310, 230]] : spots(counts[f])).map(([x, y]) => ({ x, y })); /* upper floors start elsewhere so their marker does not sit on the 1F host */ return st.posBy[f]; };
       STATIC.labels = labelsFor(st.vf);
       st.pos = posFor(st.vf);
       st.ghosts = opts.draggable && cfg.names ? counts.flatMap((k, f) => (f === st.vf ? [] : posFor(f).map((q, i) => ({ x: q.x, y: q.y, f, label: `${f + 1}F · ${labelsFor(f)[i]}` })))) : null;
