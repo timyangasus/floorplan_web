@@ -27,15 +27,15 @@
 
   function mount(root) {
     const st = { mode: 'rec', step: 0, flat: false, pos: [], seg: 0 };
-    // Two columns: left = what this step does (pills, text, mock UI card); right = the home scene.
+    // Two rows: top = what this step does (pills, text) + 3D/2D; bottom = the home scene with the mock UI card.
     root.innerHTML = `<div class="demo-left">
         <span class="demo-badge"><span class="demo-dot"></span>功能預覽 · 自動播放</span>
         <div class="scene-step" role="tablist" aria-label="功能特色"></div>
         <div class="float-note" aria-live="polite"><span class="fn-step"></span><b></b><span class="fn-sub"></span></div>
-        <div class="demo-card" aria-hidden="true"></div>
+        <div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>
       </div>
       <div class="demo-right">
-        <div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>
+        <div class="demo-card" aria-hidden="true"></div>
         <svg class="scene-svg" viewBox="30 100 690 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="功能預覽動畫：住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g></svg>
       </div>`;
     const svg = root.querySelector('svg'), gHouse = svg.querySelector('.hs-house'), gDyn = svg.querySelector('.hs-dyn'), gCur = svg.querySelector('.hs-cursor');
