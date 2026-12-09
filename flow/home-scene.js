@@ -51,7 +51,7 @@
     const st = { mode: 'rec', step: 0, flat: false, pos: [], seg: 0 };
     const STATIC = { range: 115 };
     if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME</span><div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div></div>
-      <div class="q-note" aria-live="polite"><b></b><span></span>${opts.action ? `<button class="q-go" type="button">${opts.action.label}</button>` : ''}</div>
+      <div class="q-note" aria-live="polite"><b></b><span></span></div>${opts.action ? `<button class="q-go" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>${opts.action.label}</button>` : ''}
       <svg class="scene-svg" viewBox="0 30 740 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g><g class="hs-up"></g><g class="hs-top"></g></svg>
       <div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>`;
     else
@@ -65,7 +65,7 @@
         <div class="demo-card" aria-hidden="true"></div>
         <svg class="scene-svg" viewBox="30 100 690 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="功能預覽動畫：住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g></svg>
       </div>`;
-    const svg = root.querySelector('svg'), gHouse = svg.querySelector('.hs-house'), gDyn = svg.querySelector('.hs-dyn'), gCur = svg.querySelector('.hs-cursor');
+    const svg = root.querySelector('.scene-svg'), gHouse = svg.querySelector('.hs-house'), gDyn = svg.querySelector('.hs-dyn'), gCur = svg.querySelector('.hs-cursor');
     const p = (x, y, z = 0) => (st.flat ? [112 + x * 1.2, 160 + y * 1.0 - z * .12] : [326 + (x - y) * .91, 194 + (x + y) * .40 - z * .85]);
     let K = 1; // house-drawing scale (generated plans only)
     const pts = c => c.map(v => p(v[0] * K, v[1] * K, (v[2] || 0) * K).join(',')).join(' ');

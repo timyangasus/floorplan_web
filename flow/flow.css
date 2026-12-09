@@ -1027,6 +1027,7 @@ svg { display: block; }
 .home2-demo.q-visual .scene-svg { pointer-events: auto; }
 .rs-detail { border: 0; background: none; color: var(--v-blue); font: inherit; font-size: 14px; font-weight: 600; padding: 4px 2px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .rs-detail:hover { color: #1644cb; }
-/* results scene: open the real floor plan */
-.q-go { display: block; margin-top: 10px; border: 0; border-radius: 9px; background: var(--v-blue, #2459ed); color: #fff; font: inherit; font-size: 14px; font-weight: 700; padding: 8px 16px; cursor: pointer; box-shadow: 0 6px 16px #2459ed33; }
-.q-go:hover { background: #1644cb; }
+/* results scene: open the real floor plan — floating on the plan itself, bottom centre */
+.q-go { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: var(--v-blue, #2459ed); color: #fff; font: inherit; font-size: 16px; font-weight: 700; padding: 13px 26px; cursor: pointer; box-shadow: 0 10px 26px #2459ed55, 0 0 0 4px #ffffffcc; white-space: nowrap; animation: qGoPulse 2.4s ease-out 1s 3; }
+.q-go:hover { background: #1644cb; transform: translateX(-50%) translateY(-1px); }
+@keyframes qGoPulse { 0% { box-shadow: 0 10px 26px #2459ed55, 0 0 0 4px #ffffffcc, 0 0 0 4px #2459ed55; } 100% { box-shadow: 0 10px 26px #2459ed55, 0 0 0 4px #ffffffcc, 0 0 0 18px #2459ed00; } }
