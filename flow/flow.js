@@ -216,7 +216,8 @@
     const scene = withScene(el);
     const quick = () => (state.areaUnit === 'm2' ? [66, 99, 132, 165, 198] : [20, 30, 40, 50, 60]);
     const shown = () => (state.areaUnit === 'ping' ? +(state.area / PING).toFixed(1) : +state.area.toFixed(1));
-    const sumText = () => state.area > 0 ? `室內合計 ${(state.area / PING).toFixed(2)} 坪 ≈ ${state.area.toFixed(2)} m²；各層均分估算。` : '';
+    // the other unit, next to the input (坪 ↔ m²)
+    const sumText = () => state.area > 0 ? (state.areaUnit === 'ping' ? `≈ ${state.area.toFixed(1)} m²` : `≈ ${(state.area / PING).toFixed(1)} 坪`) : '';
     const refresh = () => {
       $('areaSum').textContent = sumText();
       $('quick').querySelectorAll('[data-q]').forEach(b => b.classList.toggle('selected', state.area > 0 && Math.abs(shown() - +b.dataset.q) < 1e-9));
@@ -224,18 +225,27 @@
       $('next').textContent = state.area > 0 ? '下一步：使用需求' : '請先完成室內面積';
       syncScene(scene);
     };
+    // Three groups: area (input + unit + common sizes) / floors / backhaul + region side by side.
     const draw = () => {
       const un = state.areaUnit === 'ping' ? '坪' : 'm²';
-      $('form').innerHTML = `<span class="v25-label">室內實際使用面積</span>
-        <p class="v25-hint" style="margin-top:-4px">填需要 WiFi 覆蓋的室內使用面積，不含公設、車位；多樓層填各層合計。</p>
-        <div class="v25-ctrl">${v25Seg('data-unit', [['ping', '坪'], ['m2', 'm²']], state.areaUnit)}</div>
-        <span class="v25-mini">樓層</span><div class="v25-choices">${[1, 2, 3, 4, 5, 6].map(v => v25Chip(`data-fl="${v}"`, v + ' 層', state.floors === v, true)).join('')}</div>
-        <span class="v25-mini">室內合計</span><div class="v25-choices" id="quick">${quick().map(v => v25Chip(`data-q="${v}"`, `約 ${v} ${un}`, false, true)).join('')}</div>
-        <div class="v25-row">或輸入<input id="area" type="number" min="0.01" step="any" inputmode="decimal" value="${state.area > 0 ? shown() : ''}" aria-label="室內合計面積">${un}</div>
-        <p class="v25-sum" id="areaSum" aria-live="polite"></p>
-        <span class="v25-mini">主機與 Node 之間怎麼連（回程）</span>${v25Seg('data-bh', [['wired', '有線回程'], ['wireless', '無線回程（待驗證）']], state.bh)}
-        <span class="v25-mini">購買地區</span><select class="v25-select" id="country"><option value="TW">台灣</option><option value="CN">中國</option><option value="DE">歐洲 · 德國</option><option value="US">美洲 · 美國</option></select>
-        <p class="v25-hint">目前只有台灣有可推薦機種與價表。</p>`;
+      $('form').innerHTML = `<section class="hs-sec">
+          <span class="v25-label">室內實際使用面積</span>
+          <p class="hs-hint">需要 WiFi 覆蓋的室內面積，不含公設、車位；多樓層填各層合計。</p>
+          <div class="hs-area">
+            <div class="hs-input"><input id="area" type="number" min="0.01" step="any" inputmode="decimal" placeholder="輸入面積" value="${state.area > 0 ? shown() : ''}" aria-label="室內合計面積">${v25Seg('data-unit', [['ping', '坪'], ['m2', 'm²']], state.areaUnit)}</div>
+            <span class="hs-conv" id="areaSum" aria-live="polite"></span>
+          </div>
+          <div class="hs-quick" id="quick"><span>常見</span>${quick().map(v => `<button class="hs-q" data-q="${v}">${v} ${un}</button>`).join('')}</div>
+        </section>
+        <section class="hs-sec">
+          <span class="v25-label">樓層</span>
+          <div class="v25-seg hs-floors">${[1, 2, 3, 4, 5, 6].map(v => `<button class="${state.floors === v ? 'selected' : ''}" aria-pressed="${state.floors === v}" data-fl="${v}">${v} 層</button>`).join('')}</div>
+        </section>
+        <section class="hs-sec hs-two">
+          <div><span class="v25-label">回程<span class="opt">主機與 Node 怎麼連</span></span>${v25Seg('data-bh', [['wired', '有線'], ['wireless', '無線']], state.bh)}</div>
+          <div><span class="v25-label">購買地區</span><select class="v25-select" id="country"><option value="TW">台灣</option><option value="CN">中國</option><option value="DE">歐洲 · 德國</option><option value="US">美洲 · 美國</option></select></div>
+          <p class="hs-hint hs-span">目前只有台灣有可推薦機種與價表。</p>
+        </section>`;
       $('country').value = state.country;
       $('form').querySelectorAll('[data-unit]').forEach(b => (b.onclick = () => { state.areaUnit = b.dataset.unit; save(); draw(); }));
       $('form').querySelectorAll('[data-fl]').forEach(b => (b.onclick = () => { state.floors = +b.dataset.fl; save(); draw(); }));
