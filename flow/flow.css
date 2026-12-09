@@ -922,3 +922,8 @@ svg { display: block; }
 .v25-select { font: inherit; font-size: 14px; border: 1px solid #dbe3ee; border-radius: 8px; padding: 7px 10px; background: #fff; }
 .v25-primary { border: 1px solid var(--v-blue); border-radius: 10px; background: var(--v-blue); color: #fff; padding: 13px 20px; width: 100%; margin-top: 25px; font-weight: 600; font-size: 15px; cursor: pointer; font-family: inherit; }
 .v25-primary:disabled { opacity: .55; cursor: not-allowed; }
+/* floor switch: slide the plan up/down */
+.scene-svg.floor-up :is(.hs-house, .hs-dyn, .hs-top) { animation: floorUp .45s cubic-bezier(.2,.8,.3,1) both; }
+.scene-svg.floor-down :is(.hs-house, .hs-dyn, .hs-top) { animation: floorDown .45s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes floorUp { from { opacity: 0; transform: translateY(-46px); } }
+@keyframes floorDown { from { opacity: 0; transform: translateY(46px); } }

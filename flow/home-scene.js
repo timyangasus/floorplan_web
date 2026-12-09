@@ -153,7 +153,14 @@
 
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-step]'), f = e.target.closest('[data-flat]'), v = e.target.closest('[data-vf]');
-      if (v) { st.vf = +v.dataset.vf; lastFloors = cfg.floors; drawStatic(); return; }
+      if (v) {
+        const to = +v.dataset.vf, from = st.vf || 0;
+        if (to === from) return;
+        st.vf = to; lastFloors = cfg.floors; drawStatic();
+        // going up: the new floor drops in from above; going down: it rises from below
+        svg.classList.remove('floor-up', 'floor-down'); void svg.getBBox(); svg.classList.add(to > from ? 'floor-up' : 'floor-down');
+        return;
+      }
       if (b) play(+b.dataset.step);
       if (f) { st.flat = f.dataset.flat === '1'; root.querySelectorAll('[data-flat]').forEach(x => x.classList.toggle('selected', x === f)); drawHouse(); if (opts.static) drawStatic(); else drawDyn(false); }
     });
