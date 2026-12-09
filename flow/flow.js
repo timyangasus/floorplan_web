@@ -868,14 +868,15 @@
     };
     el.innerHTML = `<div class="page hx-page">
       <div class="hx-head"><div><div class="eyebrow">YOUR WI-FI PLANS</div><h1 class="page-title">我的規劃紀錄<span class="hx-dot">。</span></h1><p class="page-sub">依照開始的方式，找回每一份推薦與擺放方案。</p></div>
-</div>
+        <button class="btn hx-new" ${filter === 'recommend' ? 'data-go-rec' : filter === 'free' ? 'data-go-plan' : 'data-go-home'}>＋ 新增規劃</button></div>
       <div class="hx-tools"><div class="hx-tabs" role="tablist" aria-label="紀錄來源">${[['all', '全部', items.length], ['recommend', '需求分析與推薦', nRec], ['free', '自行配置與模擬', items.length - nRec]].map(([v, t, n]) => `<button role="tab" class="hx-tab-${v}${filter === v ? ' selected' : ''}" aria-selected="${filter === v}" data-hxf="${v}">${v === 'all' ? '' : `<i>${v === 'recommend' ? ROUTE_ICON.rec : ROUTE_ICON.plan}</i>`}${t}<span>${n}</span></button>`).join('')}</div>
-        <div class="hx-tools-right">${filter === 'recommend' ? '<button class="btn btn-sm btn-outline" data-go-rec>＋ 新的需求分析</button>' : filter === 'free' ? '<button class="btn btn-sm btn-outline" data-go-plan>＋ 新的配置</button>' : ''}<input class="hx-search" id="hxSearch" aria-label="搜尋住宅、需求或機種" placeholder="搜尋住宅、需求或機種" value="${esc(state.hxQuery || '')}"></div></div>
+        <div class="hx-tools-right"><input class="hx-search" id="hxSearch" aria-label="搜尋住宅、需求或機種" placeholder="搜尋住宅、需求或機種" value="${esc(state.hxQuery || '')}"></div></div>
       ${list.length ? `<div class="hx-grid">${list.map(i => (i.origin === 'recommend' ? recCard(i.x) : planCard(i.x))).join('')}</div>`
         : items.length ? `<div class="hx-sec-empty">${q ? '沒有符合搜尋的紀錄' : filter === 'recommend' ? '還沒有推薦紀錄。' : '還沒有配置方案。'}</div>`
         : `<div class="hx-empty"><span class="hx-empty-glyph">⌂</span><h2>還沒有規劃紀錄</h2><p>查看推薦結果，或選好設備進入模擬，就會自動儲存。</p>${homeChoices()}</div>`}
       <div class="hx-foot">依最後修改時間排序</div>
     </div>`;
+    el.querySelectorAll('[data-go-home]').forEach(b => (b.onclick = () => go('home')));
     el.querySelectorAll('[data-hxf]').forEach(b => (b.onclick = () => { state.hxFilter = b.dataset.hxf; save(); rerenderKeepScroll(); }));
     const search = $('hxSearch');
     search.oninput = () => { state.hxQuery = search.value; const pos = search.selectionStart; rerenderKeepScroll(); const s2 = $('hxSearch'); s2.focus(); s2.setSelectionRange(pos, pos); };
