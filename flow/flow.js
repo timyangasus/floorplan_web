@@ -203,7 +203,8 @@
   }
 
   // v2.5 panel layout for the questionnaire (2 steps, chips, step dots, full-width button).
-  const v25Head = (step, title, intro, back) => `<button class="v25-back" id="back">${back}</button>
+  const BACK_ICO = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>';
+  const v25Head = (step, title, intro, back) => `<button class="v25-back" id="back">${BACK_ICO}${back}</button>
       <div class="v25-eyebrow">FIND YOUR FIT</div><h2 class="v25-h2">${title}</h2><p class="v25-intro">${intro}</p>
       <div class="v25-steps"><i class="on"></i><i class="${step > 1 ? 'on' : ''}"></i></div>`;
   const v25Chip = (attr, label, on, small) => `<button class="v25-choice${small ? ' small' : ''}${on ? ' selected' : ''}" aria-pressed="${on}" ${attr}>${label}</button>`;
@@ -211,7 +212,7 @@
 
   // ── 1_010 先認識你的家 ──
   function renderHomeSize(el) {
-    el.innerHTML = `<div class="page"><div class="v25">${v25Head(1, '先認識你的家。', '室內面積與各樓層，用來估算需要的設備台數。', '返回首頁')}
+    el.innerHTML = `<div class="page"><div class="v25">${v25Head(1, '先認識你的家。', '室內面積與各樓層，用來估算需要的設備台數。', '上一頁')}
       <div id="form"></div><button class="v25-primary" id="next"></button></div></div>`;
     const scene = withScene(el);
     const quick = () => (state.areaUnit === 'm2' ? [66, 99, 132, 165, 198] : [20, 30, 40, 50, 60]);
@@ -267,7 +268,7 @@
   // ── 1_020 你怎麼使用網路？（使用情境＋你還在意什麼）──
   function renderNeeds(el) {
     el.innerHTML = `<div class="page"><div class="v25">${v25Head(2, '你怎麼使用網路？', '選擇使用情境，對應的功能會自動納入評估。', '上一步')}
-      <div id="form"></div><button class="v25-primary" id="next"></button><button class="v25-back" id="back2" style="margin-top:14px">上一步</button></div></div>`;
+      <div id="form"></div><button class="v25-primary" id="next"></button><button class="v25-back" id="back2" style="margin-top:14px">${BACK_ICO}上一步</button></div></div>`;
     const scene = withScene(el);
     const draw = () => {
       if (!state.p.includes(state.top)) state.top = state.p[0];
