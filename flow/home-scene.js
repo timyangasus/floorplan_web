@@ -259,15 +259,6 @@
     });
     // ── Questionnaire scene: reacts to the answers (use cases → devices in rooms, floors → stacked slabs, est. units → nodes) ──
     const SPOTS = [[[190, 140]], [[130, 105], [320, 235]], [[110, 90], [330, 85], [270, 255]], [[100, 85], [330, 80], [300, 260], [90, 255]]];
-    // Which floor a use case lives on: shared spaces (TV, smart home) on 1F, private rooms (work, gaming, live) upstairs.
-    // 全屋覆蓋 (0) belongs to every floor. Answers themselves never change with the floor.
-    const useFloor = i => {
-      const top = cfg.floors - 1;
-      if (i === 0) return st.vf || 0;
-      if (i === 3 || i === 5) return 0;
-      if (i === 2) return Math.min(1, top);
-      return Math.min(top >= 2 ? 2 : 1, top); // gaming, live
-    };
     const USES = [
       { at: [395, 60], label: '全屋覆蓋' },
       { at: [360, 280], label: '遊戲' },
@@ -282,8 +273,9 @@
       if (!L.rooms || !USE_ROOMS[i]) return USES[i].at;
       const k = 420 / L.W, names = USE_ROOMS[i], r = names.map(n => (st.rooms || []).find(o => o.name === n)).find(Boolean);
       if (!r) return USES[i].at;
-      const before = cfg.p.filter(j => j < i && USE_ROOMS[j] && useFloor(j) === useFloor(i) && USE_ROOMS[j].map(n => st.rooms.find(o => o.name === n)).find(Boolean) === r).length;
-      return [(r.x + r.w * .5 + before * 46) * k, (r.y + r.d * .42) * k];
+      const before = cfg.p.filter(j => j < i && USE_ROOMS[j] && USE_ROOMS[j].map(n => st.rooms.find(o => o.name === n)).find(Boolean) === r).length;
+      // icons are drawn at a fixed screen size, so ones sharing a room stay a full icon apart
+      return [(r.x + r.w * .5) * k + before * 48 / zoomFor(cfg.ping), (r.y + r.d * .42) * k];
     };
     const cfg = { p: [], top: 0, floors: 1, n: 1, ping: 0, floorUnits: null, names: null };
     let shownUses = new Set(), lastFloors = 1;
@@ -301,7 +293,7 @@
       drawDyn(false);
       // mini floor stack (bottom left, above the floor buttons): one slab per floor. A floor just added
       // (e.g. 2 → 3 層) lights up in solid blue until a floor is picked (only that one is highlighted); otherwise the floor on screen is outlined.
-      if (!opts.draggable && cfg.floors > lastFloors) st.litF = cfg.floors - 1;
+      if (!opts.draggable && st.allowLit && cfg.floors > lastFloors) st.litF = cfg.floors - 1; // not on first paint
       if (st.litF != null && st.litF >= cfg.floors) st.litF = null;
       const sw = 92, sh = 26, lift = 15, H = sh + (cfg.floors - 1) * lift + 6;
       let ms = `<svg viewBox="0 0 ${sw + 40} ${H}" width="${sw + 40}" height="${H}" aria-hidden="true">`;
@@ -314,14 +306,17 @@
       // use cases: one small icon in its room; the most important one in blue
       let top = '';
       // results page (draggable) shows devices only, no use-case icons
-      (opts.draggable ? [] : cfg.p).filter(i => useFloor(i) === (st.vf || 0)).forEach(i => {
-        const u = USES[i], at = useAt(i), q = p(at[0], at[1], 30), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
-        const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 11}" y="${q[1] - 11}" width="22" height="22" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" `);
-        top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="18" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.6" filter="drop-shadow(0 3px 4px #2c4a7a2e)"/>${ico}${main ? `<circle cx="${q[0] + 15}" cy="${q[1] - 15}" r="8.5" fill="#f1a33a" stroke="#fff" stroke-width="1.6"/><text x="${q[0] + 15}" y="${q[1] - 11}" font-size="11" fill="#fff" text-anchor="middle">★</text>` : ''}</g>`;
+      // every selected use case is shown (on whichever floor is on screen): dark grey with a white icon,
+      // the most important one (★) in yellow
+      (opts.draggable ? [] : cfg.p).forEach(i => {
+        const u = USES[i], at = useAt(i), q = p(at[0], at[1], 30), main = cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
+        const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 11}" y="${q[1] - 11}" width="22" height="22" fill="none" stroke="${main ? '#3a2a05' : '#fff'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" `);
+        const zs = 1 / zoomFor(cfg.ping); // keep the icons the same size on screen when the home is shown smaller
+        top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}${main ? '（最重要）' : ''}</title><g transform="translate(${q[0]} ${q[1]}) scale(${zs}) translate(${-q[0]} ${-q[1]})"><circle cx="${q[0]}" cy="${q[1]}" r="19" fill="${main ? '#f5b82e' : '#3d4859'}" stroke="#fff" stroke-width="2" filter="drop-shadow(0 3px 5px #1d2a3d40)"/>${ico}${main ? `<circle cx="${q[0] + 16}" cy="${q[1] - 16}" r="8" fill="#fff" stroke="#f5b82e" stroke-width="1.6"/><text x="${q[0] + 16}" y="${q[1] - 12.2}" font-size="10.5" fill="#d48a00" text-anchor="middle">★</text>` : ''}</g></g>`;
       });
       gTop.innerHTML = top;
       shownUses = new Set(cfg.p); lastFloors = cfg.floors;
-      root.querySelector('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台${opts.draggable ? '' : cfg.p.filter(i => i !== 0 && useFloor(i) === f).map(() => '<i class="q-fdot"></i>').join('')}</button>`).join('');
+      root.querySelector('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台</button>`).join('');
     }
     // Questionnaire: the home's size on screen follows the area (60 坪+ fills the frame, 20 坪 ≈ 62%),
     // by widening the view box around the house; glides between sizes so the change is felt.
@@ -410,11 +405,9 @@
           Object.assign(cfg, c);
           const li = layoutIndex(cfg.ping);
           if (li !== (st.layout || 0)) { st.layout = li; drawHouse(); if (primed) { svg.classList.remove('plan-swap'); void svg.getBBox(); svg.classList.add('plan-swap'); } }
+          st.allowLit = primed;
           if (!primed) { primed = true; drawStatic(); return; }
-          // a newly picked use case on another floor: stay put (no jumping) and pulse that floor's button instead
-          const added = cfg.p.find(i => !before.includes(i) && i !== 0);
           drawStatic();
-          if (added !== undefined && useFloor(added) !== (st.vf || 0)) { const b = root.querySelector(`[data-vf="${useFloor(added)}"]`); if (b) b.classList.add('q-ping'); }
         },
       };
     }
