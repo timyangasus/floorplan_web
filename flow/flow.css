@@ -1103,7 +1103,7 @@ svg { display: block; }
 .hx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .hx-card { border: 1px solid #dbe3ee; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 5px 20px #1c39620a; display: flex; flex-direction: column; }
 .hx-card.is-new { box-shadow: 0 0 0 2px #ffb27a, 0 5px 20px #1c39620a; }
-.hx-preview { position: relative; height: 170px; display: flex; align-items: center; justify-content: center; background: #eef1f5; border-bottom: 1px solid #e3eaf2; padding: 34px 20px 14px; }
+.hx-preview { position: relative; height: 150px; display: flex; align-items: center; justify-content: center; background: #eef1f5; border-bottom: 1px solid #e3eaf2; padding: 16px 20px; }
 .hx-preview.hx-recommend { background: #edf2fc; }
 .hx-preview > svg, .hx-preview > img { max-width: 260px; height: 100%; width: 100%; }
 .hx-preview > .hx-origin { position: absolute; left: 16px; top: 14px; }
@@ -1163,3 +1163,16 @@ svg { display: block; }
   .hx-row { flex-wrap: wrap; }
   .hx-row-actions { width: 100%; justify-content: flex-end; }
 }
+/* 我的規劃: one section per source */
+.hx-sec { margin-bottom: 34px; }
+.hx-sec-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 0 14px; margin-bottom: 16px; border-bottom: 2px solid #182537; }
+.hx-sec-recommend .hx-sec-head { border-bottom-color: #2459ed; }
+.hx-sec-head .hx-origin { font-size: 17px; padding: 5px 14px 5px 5px; }
+.hx-sec-head .hx-origin i { width: 30px; height: 30px; border-radius: 8px; }
+.hx-sec-head .hx-origin i svg { width: 18px; height: 18px; }
+.hx-sec-count { font-size: 14px; font-weight: 700; color: #2a3b55; }
+.hx-sec-head p { margin: 0; flex: 1; min-width: 240px; font-size: 14px; color: #4d6280; }
+.hx-sec-head .btn { flex: none; }
+.hx-sec-empty { background: #fff; border: 1px dashed #c9d6e8; border-radius: 14px; padding: 26px; text-align: center; color: #56667d; font-size: 15px; }
+.hx-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+.hx-tools { justify-content: flex-end; margin: 18px 0 20px; }
