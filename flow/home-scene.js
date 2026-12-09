@@ -29,7 +29,6 @@
     const st = { mode: 'rec', step: 0, flat: false, pos: [], seg: 0 };
     // Two rows: top = what this step does (pills, text) + 3D/2D; bottom = the home scene with the mock UI card.
     root.innerHTML = `<div class="demo-left">
-        <span class="demo-badge"><span class="demo-dot"></span>功能預覽 · 自動播放</span>
         <div class="scene-step" role="tablist" aria-label="功能特色"></div>
         <div class="float-note" aria-live="polite"><span class="fn-step"></span><b></b><span class="fn-sub"></span></div>
         <div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>
