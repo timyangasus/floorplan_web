@@ -163,7 +163,7 @@
     el.innerHTML = `<div class="home2">
       <section class="home2-left">
         <div class="home2-eyebrow">PLAN YOUR PERFECT WI-FI</div>
-        <h1 class="home2-title">你的空間，<br><span>理想的連線。</span></h1>
+        <h1 class="home2-title">你的空間，<br><span>理想的連線</span></h1>
         <p class="home2-intro">找到適合你家的 Wi-Fi 配置。<br>從需求出發，或直接探索設備的最佳位置。</p>
         ${homeChoices()}
       </section>
@@ -214,7 +214,7 @@
 
   // ── 1_010 先認識你的家 ──
   function renderHomeSize(el) {
-    el.innerHTML = `<div class="page"><div class="v25">${v25Head(1, '先認識你的家。', '室內面積與各樓層，用來估算需要的設備台數。', '上一頁')}
+    el.innerHTML = `<div class="page"><div class="v25">${v25Head(1, '先認識你的家', '室內面積與各樓層，用來估算需要的設備台數。', '上一頁')}
       <div id="form"></div><button class="v25-primary" id="next"></button></div></div>`;
     const scene = withScene(el, null, { noDevices: true });
     const quick = () => (state.areaUnit === 'm2' ? [66, 99, 132, 165, 198] : [20, 30, 40, 50, 60]);
@@ -344,7 +344,7 @@
     el.innerHTML = `<div class="page"><div class="v25 rs">
       <button class="v25-back" id="back">${BACK_ICO}上一步</button>
       <div class="v25-eyebrow">CHOOSE. PLACE. COMPARE.</div>
-      <div class="rs-title"><h2 class="v25-h2">為你的家推薦的設備。</h2><button class="rs-edit" id="edit">修改需求</button></div>
+      <div class="rs-title"><h2 class="v25-h2">為你的家推薦的設備</h2><button class="rs-edit" id="edit">修改需求</button></div>
       <div class="rs-req"><span><b>你的需求</b>${esc(req)}</span></div>
       ${u.country !== 'TW' ? '<div class="card empty">此地區尚未建立價表與可推薦機種，請改選台灣。</div>' : `
       <section class="rs-sec">
@@ -878,7 +878,7 @@
         </div></article>`;
     };
     el.innerHTML = `<div class="page hx-page">
-      <div class="hx-head"><div><div class="eyebrow">YOUR WI-FI PLANS</div><h1 class="page-title">我的規劃紀錄<span class="hx-dot">。</span></h1><p class="page-sub">依照開始的方式，找回每一份推薦與擺放方案。</p></div>
+      <div class="hx-head"><div><div class="eyebrow">YOUR WI-FI PLANS</div><h1 class="page-title">我的規劃紀錄</h1><p class="page-sub">依照開始的方式，找回每一份推薦與擺放方案。</p></div>
         <button class="btn hx-new" ${filter === 'recommend' ? 'data-go-rec' : filter === 'free' ? 'data-go-plan' : 'data-go-home'}>＋ 新增規劃</button></div>
       <div class="hx-tools"><div class="hx-tabs" role="tablist" aria-label="紀錄來源">${[['all', '全部', items.length], ['recommend', '需求分析與推薦', nRec], ['free', '自行配置與模擬', items.length - nRec]].map(([v, t, n]) => `<button role="tab" class="hx-tab-${v}${filter === v ? ' selected' : ''}" aria-selected="${filter === v}" data-hxf="${v}">${v === 'all' ? '' : `<i>${v === 'recommend' ? ROUTE_ICON.rec : ROUTE_ICON.plan}</i>`}${t}<span>${n}</span></button>`).join('')}</div>
         <div class="hx-tools-right"><input class="hx-search" id="hxSearch" aria-label="搜尋住宅、需求或機種" placeholder="搜尋住宅、需求或機種" value="${esc(state.hxQuery || '')}"></div></div>

@@ -308,7 +308,7 @@
       // results page (draggable) shows devices only, no use-case icons
       // every selected use case is shown (on whichever floor is on screen): dark grey with a white icon,
       // the most important one (★) in yellow
-      (opts.draggable ? [] : cfg.p).forEach(i => {
+      (opts.draggable || opts.noDevices ? [] : cfg.p).forEach(i => {
         const u = USES[i], at = useAt(i), q = p(at[0], at[1], 30), main = cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
         const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 11}" y="${q[1] - 11}" width="22" height="22" fill="none" stroke="${main ? '#3a2a05' : '#fff'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" `);
         const zs = 1 / zoomFor(cfg.ping); // keep the icons the same size on screen when the home is shown smaller
