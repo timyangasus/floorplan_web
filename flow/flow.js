@@ -210,7 +210,7 @@
   // ── 1_010 Needs ──
   function renderNeeds(el) {
     el.innerHTML = `<div class="page">${qHeader(1, '你怎麼使用網路？', '選擇使用情境，對應的功能會自動納入評估。')}
-      <div class="q-label-row"><span class="q-label">使用情境<span class="opt">可複選</span></span><label class="q-top" id="topHint"></label></div>
+      <span class="q-label">使用情境<span class="opt">可複選</span></span>
       <div class="tiles" id="tiles"></div>
       <div class="q-foot"><button class="link-btn" data-to="home">‹ 返回首頁</button><button class="btn" id="next">下一步</button></div></div>`;
     const scene = withScene(el);
@@ -219,16 +219,14 @@
       syncScene(scene);
       $('tiles').innerHTML = E.primaryNames.map((n, i) => {
         const on = state.p.includes(i);
-        return `<button class="tile${on ? ' on' : ''}" data-i="${i}"><span class="tile-check">${on ? '✓' : ''}</span><span class="tile-ico">${primaryIcons[i]}</span><span class="tile-title">${n}</span></button>`;
+        return `<button class="tile${on ? ' on' : ''}" data-i="${i}"><span class="tile-check">${on ? '✓' : ''}</span><span class="tile-ico">${primaryIcons[i]}</span><span class="tile-title">${n}</span>${on && state.p.length > 1 ? `<span class="star${state.top === i ? ' on' : ''}" data-star="${i}">${state.top === i ? '★ 最重要' : '☆ 設為最重要'}</span>` : ''}</button>`;
       }).join('');
       $('next').disabled = !state.p.length;
       $('next').textContent = state.p.length ? '下一步' : '請至少選擇一個使用情境';
-      // 最重要的是: compact select on the label line, so it is visible without scrolling and doesn't push the tiles
-      $('topHint').innerHTML = state.p.length > 1 ? `<span class="q-mini">最重要的是</span><select class="q-top-sel" id="topSel">${state.p.map(i => `<option value="${i}"${state.top === i ? ' selected' : ''}>${E.primaryNames[i]}</option>`).join('')}</select>` : '';
-      if ($('topSel')) $('topSel').onchange = e => { state.top = +e.target.value; save(); draw(); };
       $('tiles').querySelectorAll('.tile').forEach(t => (t.onclick = e => {
         const i = +t.dataset.i;
-        state.p = state.p.includes(i) ? state.p.filter(x => x !== i) : [...state.p, i].sort();
+        if (e.target.dataset.star) state.top = i;
+        else state.p = state.p.includes(i) ? state.p.filter(x => x !== i) : [...state.p, i].sort();
         save(); draw();
       }));
     };

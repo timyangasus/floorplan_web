@@ -192,7 +192,7 @@
       cfg.p.forEach(i => {
         const u = USES[i], q = p(u.at[0], u.at[1], 30), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
         const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 8}" y="${q[1] - 8}" width="16" height="16" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" `);
-        top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="13" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.5" filter="drop-shadow(0 2px 3px #2c4a7a22)"/>${ico}</g>`;
+        top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="13" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.5" filter="drop-shadow(0 2px 3px #2c4a7a22)"/>${ico}${main ? `<circle cx="${q[0] + 11}" cy="${q[1] - 11}" r="7" fill="#f1a33a" stroke="#fff" stroke-width="1.5"/><text x="${q[0] + 11}" y="${q[1] - 7.5}" font-size="9" fill="#fff" text-anchor="middle">★</text>` : ''}</g>`;
       });
       gTop.innerHTML = top;
       shownUses = new Set(cfg.p); lastFloors = cfg.floors;

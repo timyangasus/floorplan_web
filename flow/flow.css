@@ -868,17 +868,13 @@ svg { display: block; }
 .q-split .tile-title { grid-area: title; font-size: 15px; align-self: end; }
 .q-split .tile-sub { grid-area: sub; font-size: 12px; margin: 0; align-self: start; }
 .q-split .tile-check { grid-area: check; position: static; width: 20px; height: 20px; font-size: 12px; }
-.q-split .star { grid-area: star; justify-self: start; margin: 8px 0 0 48px; transform: none; padding: 2px 9px; font-size: 11px; }
+.q-split .star { grid-area: star; justify-self: start; margin: 4px 0 0; transform: none; padding: 2px 9px; font-size: 11px; white-space: nowrap; }
 .q-split .q-head { margin-bottom: 18px; }
 .q-split .q-foot { margin-top: 24px; }
 .q-label { display: block; font-size: 14px; font-weight: 600; color: var(--ink-2); margin: 0 0 10px; }
 .q-label .opt, .subopt-label .opt { font-weight: 400; font-size: 12px; color: var(--ink-3); margin-left: 8px; }
-.q-label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; margin-bottom: 10px; }
-.q-label-row .q-label { margin: 0; }
-.q-top { display: flex; align-items: center; gap: 8px; }
-.q-mini { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
-.q-top-sel { font: inherit; font-size: 13px; color: #2459ed; background: #eef3ff; border: 1px solid #b6caf8; border-radius: 8px; padding: 4px 26px 4px 10px; cursor: pointer; }
-.q-split .tile { grid-template-areas: "ico title check"; padding: 12px 14px; }
+.q-split .tile { grid-template-columns: 36px 1fr auto; grid-template-areas: "ico title check" "ico star check"; padding: 12px 14px; }
+.q-split .tile-title { white-space: nowrap; }
 .q-split .tile-title { align-self: center; }
 .q-floors { position: absolute; left: 28px; bottom: 22px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
 .q-floors button { font: inherit; cursor: pointer; font-size: 12px; color: #5d7394; background: #ffffffcc; border: 1px solid #e2e9f4; border-radius: 20px; padding: 3px 10px; }
@@ -894,3 +890,4 @@ svg { display: block; }
 .hs-use.hs-pop { transform-box: view-box; }
 .q-stack { position: absolute; right: 26px; bottom: 50px; z-index: 2; }
 .q-stack .hs-drop { animation: hsDrop .45s ease both; }
+.q-split .tile:not(:has(.star)) .tile-title { grid-row: 1 / 3; align-self: center; }
