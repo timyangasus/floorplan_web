@@ -888,7 +888,9 @@ svg { display: block; }
 .hs-weak { animation: hsWeak 1.6s ease forwards; }
 @keyframes hsWeak { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 .hs-use.hs-pop { transform-box: view-box; }
-.q-stack { position: absolute; right: 26px; bottom: 50px; z-index: 2; }
+.q-stack { position: absolute; left: 28px; bottom: 58px; z-index: 2; }
+.q-stack .hs-lit polygon { animation: hsLit 1.4s ease-in-out 3; }
+@keyframes hsLit { 50% { fill-opacity: .45; } }
 .q-stack .hs-drop { animation: hsDrop .45s ease both; }
 .q-split .tile:not(:has(.star)) .tile-title { grid-row: 1 / 3; align-self: center; }
 /* v2.5 questionnaire panel */

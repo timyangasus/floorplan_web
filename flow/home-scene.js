@@ -247,8 +247,8 @@
       const b = e.target.closest('[data-step]'), f = e.target.closest('[data-flat]'), v = e.target.closest('[data-vf]');
       if (v) {
         const to = +v.dataset.vf, from = st.vf || 0;
-        if (to === from) return;
-        st.vf = to; lastFloors = cfg.floors; drawStatic();
+        if (to === from) { st.litF = null; drawStatic(); return; }
+        st.vf = to; st.litF = null; lastFloors = cfg.floors; drawStatic();
         // going up: the new floor drops in from above; going down: it rises from below
         svg.classList.remove('floor-up', 'floor-down'); void svg.getBBox(); svg.classList.add(to > from ? 'floor-up' : 'floor-down');
         return;
@@ -298,12 +298,15 @@
       st.pos = posFor(st.vf);
       st.ghosts = opts.draggable && cfg.names ? counts.flatMap((k, f) => (f === st.vf ? [] : posFor(f).map((q, i) => ({ x: q.x, y: q.y, f, label: `${f + 1}F · ${labelsFor(f)[i]}` })))) : null;
       drawDyn(false);
-      // mini floor stack (bottom right): one slab per floor, the shown floor highlighted, new floors drop in
+      // mini floor stack (bottom left, above the floor buttons): one slab per floor. A floor just added
+      // (e.g. 2 → 3 層) lights up in solid blue until a floor is picked; the floor on screen keeps a blue outline.
+      if (!opts.draggable && cfg.floors > lastFloors) st.litF = cfg.floors - 1;
+      if (st.litF != null && st.litF >= cfg.floors) st.litF = null;
       const sw = 92, sh = 26, lift = 15, H = sh + (cfg.floors - 1) * lift + 6;
       let ms = `<svg viewBox="0 0 ${sw + 40} ${H}" width="${sw + 40}" height="${H}" aria-hidden="true">`;
       for (let f = 0; f < cfg.floors; f++) {
-        const y = H - sh - 3 - f * lift, on = f === st.vf, fresh = f >= lastFloors ? ' class="hs-drop"' : '';
-        ms += `<g${fresh}><polygon points="${sw / 2},${y} ${sw},${y + sh / 2} ${sw / 2},${y + sh} 0,${y + sh / 2}" fill="${on ? '#dbe6ff' : '#f4f7fc'}" stroke="${on ? '#2459ed' : '#c9d5e6'}" stroke-width="1.3"/><text x="${sw + 8}" y="${y + sh / 2 + 4}" font-size="11" font-weight="700" fill="${on ? '#2459ed' : '#8696ad'}">${f + 1}F</text></g>`;
+        const y = H - sh - 3 - f * lift, lit = f === st.litF, on = f === st.vf, cls = [f >= lastFloors ? 'hs-drop' : '', lit ? 'hs-lit' : ''].filter(Boolean).join(' ');
+        ms += `<g${cls ? ` class="${cls}"` : ''}><polygon points="${sw / 2},${y} ${sw},${y + sh / 2} ${sw / 2},${y + sh} 0,${y + sh / 2}" fill="${lit ? '#2459ed' : on ? '#dbe6ff' : '#f4f7fc'}" fill-opacity="${lit ? .85 : 1}" stroke="${lit || on ? '#2459ed' : '#c9d5e6'}" stroke-width="${lit ? 1.8 : 1.3}"/><text x="${sw + 8}" y="${y + sh / 2 + 4}" font-size="${lit ? 12.5 : 11}" font-weight="800" fill="${lit || on ? '#2459ed' : '#6a7a90'}">${f + 1}F</text></g>`;
       }
       root.querySelector('.q-stack').innerHTML = cfg.floors > 1 ? ms + '</svg>' : '';
       gUp.innerHTML = '';
