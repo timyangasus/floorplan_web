@@ -31,8 +31,7 @@
       <div class="float-note" aria-live="polite"><span class="fn-step"></span><b></b><span class="fn-sub"></span></div>
       <svg class="scene-svg" viewBox="0 0 740 610" role="img" aria-label="功能預覽動畫：住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g></svg>
       <div class="demo-card" aria-hidden="true"></div>
-      <div class="scene-step" role="tablist" aria-label="功能特色"></div>
-      <div class="scene-note"><span>示意動畫，非實際操作；覆蓋效果非實際量測</span><div class="legend"><span>弱</span><span class="legend-bar"></span><span>強</span></div></div>`;
+      <div class="scene-step" role="tablist" aria-label="功能特色"></div>`;
     const svg = root.querySelector('svg'), gHouse = svg.querySelector('.hs-house'), gDyn = svg.querySelector('.hs-dyn'), gCur = svg.querySelector('.hs-cursor');
     const p = (x, y, z = 0) => (st.flat ? [112 + x * 1.2, 160 + y * 1.0 - z * .12] : [326 + (x - y) * .91, 194 + (x + y) * .40 - z * .85]);
     const pts = c => c.map(v => p(...v).join(',')).join(' ');

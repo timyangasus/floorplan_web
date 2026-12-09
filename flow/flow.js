@@ -89,8 +89,7 @@
   // ── Rail ──
   // The rail holds global destinations only; the planning flow itself is linear (see stepper).
   function renderRail(active) {
-    $('rail').innerHTML = '<div class="rail-logo" aria-label="ASUS WiFi Floor Plan"><span class="brand-logo">/A</span></div>'
-      + `<button class="rail-btn${active === 'home' ? ' active' : ''}" data-to="home" data-tip="首頁" aria-label="首頁">${I.home}</button>`
+    $('rail').innerHTML = `<button class="rail-btn${active === 'home' ? ' active' : ''}" data-to="home" data-tip="首頁" aria-label="首頁">${I.home}</button>`
       + `<button class="rail-btn${active === 'plans' ? ' active' : ''}" data-to="plans" data-tip="我的規劃" aria-label="我的規劃${hasNewPlans() ? '（有新資料）' : ''}">${I.plans}${hasNewPlans() ? '<span class="rail-dot"></span>' : ''}</button>`
       + '<div class="rail-spacer"></div>'
       + `<button class="rail-btn" id="railSettings" data-tip="設定" aria-label="設定" aria-haspopup="dialog">${I.admin}</button>`
