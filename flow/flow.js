@@ -571,8 +571,7 @@
     const rec = editing || store.plans.find(x => x.kind === 'rec' && samePrefs(x.prefs, prefs));
     if (rec) {
       if (!samePrefs(rec.prefs, prefs)) { rec.oldSigs = [...new Set([...(rec.oldSigs || []), prefSig(rec.prefs)])]; }
-      // another record with exactly these answers would now be a duplicate: fold it into this one
-      if (editing) store.plans = store.plans.filter(x => !(x !== rec && x.kind === 'rec' && samePrefs(x.prefs, prefs)));
+      // another record may now have the same answers: keep both cards (the user may not remember the other one)
       rec.top = top; rec.bundle = bundle; rec.prefs = prefs; rec.updatedAt = Date.now();
     }
     else {
