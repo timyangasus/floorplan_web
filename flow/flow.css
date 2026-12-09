@@ -877,3 +877,17 @@ svg { display: block; }
 .q-mini { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
 .q-split .tile { grid-template-areas: "ico title check"; padding: 12px 14px; }
 .q-split .tile-title { align-self: center; }
+.q-floors { position: absolute; left: 28px; bottom: 22px; display: flex; gap: 6px; flex-wrap: wrap; z-index: 2; }
+.q-floors button { font: inherit; cursor: pointer; font-size: 12px; color: #5d7394; background: #ffffffcc; border: 1px solid #e2e9f4; border-radius: 20px; padding: 3px 10px; }
+.q-floors button b { color: #20334c; margin-right: 5px; }
+.q-floors button.on { border-color: #b6caf8; background: #e7efff; }
+.q-foot-note { position: absolute; right: 28px; bottom: 26px; font-size: 11px; color: #8a98ab; z-index: 2; }
+.hs-pop { animation: hsPop .45s cubic-bezier(.3,1.5,.5,1) both; transform-box: fill-box; }
+.hs-floor.hs-pop { animation: hsDrop .45s ease both; transform-box: view-box; }
+@keyframes hsPop { from { opacity: 0; transform: scale(.4); } }
+@keyframes hsDrop { from { opacity: 0; transform: translateY(-30px); } }
+.hs-weak { animation: hsWeak 1.6s ease forwards; }
+@keyframes hsWeak { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+.hs-use.hs-pop { transform-box: view-box; }
+.q-stack { position: absolute; right: 26px; bottom: 50px; z-index: 2; }
+.q-stack .hs-drop { animation: hsDrop .45s ease both; }

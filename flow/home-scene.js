@@ -31,7 +31,8 @@
     const STATIC = { range: 115 };
     if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME</span><div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div></div>
       <div class="q-note" aria-live="polite"><b></b><span></span></div>
-      <svg class="scene-svg" viewBox="0 30 740 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g></svg>`;
+      <svg class="scene-svg" viewBox="0 30 740 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g><g class="hs-up"></g><g class="hs-top"></g></svg>
+      <div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>`;
     else
     // Two rows: top = what this step does (pills, text) + 3D/2D; bottom = the home scene with the mock UI card.
     root.innerHTML = `<div class="demo-left">
@@ -151,16 +152,67 @@
     }
 
     root.addEventListener('click', e => {
-      const b = e.target.closest('[data-step]'), f = e.target.closest('[data-flat]');
+      const b = e.target.closest('[data-step]'), f = e.target.closest('[data-flat]'), v = e.target.closest('[data-vf]');
+      if (v) { st.vf = +v.dataset.vf; lastFloors = cfg.floors; drawStatic(); return; }
       if (b) play(+b.dataset.step);
-      if (f) { st.flat = f.dataset.flat === '1'; root.querySelectorAll('[data-flat]').forEach(x => x.classList.toggle('selected', x === f)); drawHouse(); drawDyn(false); }
+      if (f) { st.flat = f.dataset.flat === '1'; root.querySelectorAll('[data-flat]').forEach(x => x.classList.toggle('selected', x === f)); drawHouse(); if (opts.static) drawStatic(); else drawDyn(false); }
     });
+    // ── Questionnaire scene: reacts to the answers (use cases → devices in rooms, floors → stacked slabs, est. units → nodes) ──
+    const SPOTS = [[[190, 140]], [[130, 105], [320, 235]], [[110, 90], [330, 85], [270, 255]], [[100, 85], [330, 80], [300, 260], [90, 255]]];
+    const USES = [
+      { at: [380, 40], label: '全屋覆蓋' },
+      { at: [362, 288], label: '遊戲 · 低延遲', fat: true },
+      { at: [306, 200], label: '視訊會議' },
+      { at: [204, 108], label: '4K 串流' },
+      { at: [64, 140], label: '直播上傳' },
+      { at: [60, 250], label: '智慧家庭 · IoT', dots: [[40, 40], [262, 58], [404, 182], [100, 250], [392, 302], [250, 300], [180, 30]] },
+    ];
+    const cfg = { p: [], top: 0, floors: 1, n: 1 };
+    let shownUses = new Set(), lastFloors = 1;
+        const perFloor = () => { const F = Math.max(1, cfg.floors), out = []; for (let f = 0; f < F; f++) out.push(Math.floor(cfg.n / F) + (f < cfg.n % F ? 1 : 0)); return out; };
+    const spots = k => (SPOTS[Math.min(k, 4) - 1] || []).slice(0, k);
+    function drawStatic() {
+      const counts = perFloor();
+      st.vf = Math.min(st.vf || 0, cfg.floors - 1);
+      STATIC.range = cfg.p.includes(0) ? 140 : 115;
+      STATIC.labels = null;
+      st.pos = spots(counts[st.vf]).map(([x, y]) => ({ x, y }));
+      drawDyn(false);
+      // mini floor stack (bottom right): one slab per floor, the shown floor highlighted, new floors drop in
+      const sw = 92, sh = 26, lift = 15, H = sh + (cfg.floors - 1) * lift + 6;
+      let ms = `<svg viewBox="0 0 ${sw + 40} ${H}" width="${sw + 40}" height="${H}" aria-hidden="true">`;
+      for (let f = 0; f < cfg.floors; f++) {
+        const y = H - sh - 3 - f * lift, on = f === st.vf, fresh = f >= lastFloors ? ' class="hs-drop"' : '';
+        ms += `<g${fresh}><polygon points="${sw / 2},${y} ${sw},${y + sh / 2} ${sw / 2},${y + sh} 0,${y + sh / 2}" fill="${on ? '#dbe6ff' : '#f4f7fc'}" stroke="${on ? '#2459ed' : '#c9d5e6'}" stroke-width="1.3"/><text x="${sw + 8}" y="${y + sh / 2 + 4}" font-size="11" font-weight="700" fill="${on ? '#2459ed' : '#8696ad'}">${f + 1}F</text></g>`;
+      }
+      root.querySelector('.q-stack').innerHTML = cfg.floors > 1 ? ms + '</svg>' : '';
+      gUp.innerHTML = '';
+      // use-case devices in the rooms, linked to the nearest router
+      const routers = st.pos.map(n => p(n.x, n.y, 30));
+      const near = q => routers.reduce((b, r) => (Math.hypot(r[0] - q[0], r[1] - q[1]) < Math.hypot(b[0] - q[0], b[1] - q[1]) ? r : b), routers[0] || q);
+      let top = '';
+      if (cfg.p.includes(0)) [[20, 20], [400, 20], [20, 300], [400, 300]].forEach(([x, y], i) => { const c = p(x, y, 4); top += `<circle class="hs-weak" style="animation-delay:${i * .15}s" cx="${c[0]}" cy="${c[1]}" r="16" fill="#f0a35a55" stroke="#e9894a" stroke-width="1.5"/>`; });
+      cfg.p.forEach(i => {
+        const u = USES[i], q = p(u.at[0], u.at[1], 34), r = near(q), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
+        let g = '';
+        if (u.dots) u.dots.forEach(([x, y]) => { const d = p(x, y, 20), rr = near(d); g += `<line x1="${d[0]}" y1="${d[1]}" x2="${rr[0]}" y2="${rr[1]}" stroke="#7aa0f0" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><circle cx="${d[0]}" cy="${d[1]}" r="4.5" fill="#fff" stroke="#2459ed" stroke-width="1.5"/>`; });
+        if (i !== 0) g += `<line x1="${q[0]}" y1="${q[1]}" x2="${r[0]}" y2="${r[1]}" stroke="#2459ed" stroke-width="${u.fat ? 4 : 1.6}" ${u.fat ? 'stroke-linecap="round" opacity=".55"' : 'stroke-dasharray="4 5" opacity=".6"'}/>`;
+        const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 9}" y="${q[1] - 9}" width="18" height="18" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" `);
+        const w = u.label.length * 12 + 18;
+        g += `<circle cx="${q[0]}" cy="${q[1]}" r="${main ? 17 : 15}" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.5"/>${ico}`
+          + `<rect x="${q[0] + 20}" y="${q[1] - 11}" width="${w}" height="22" rx="11" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#dce5f2'}"/><text x="${q[0] + 20 + w / 2}" y="${q[1] + 4}" font-size="12" text-anchor="middle" fill="${main ? '#fff' : '#36507a'}">${main ? '★ ' : ''}${u.label}</text>`;
+        top += `<g class="hs-use${fresh}" opacity="${cfg.p.length > 1 && !main ? .82 : 1}" style="transform-origin:${q[0]}px ${q[1]}px">${g}</g>`;
+      });
+      gTop.innerHTML = top;
+      shownUses = new Set(cfg.p); lastFloors = cfg.floors;
+      root.querySelector('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台</button>`).join('');
+    }
+    const gUp = svg.querySelector('.hs-up'), gTop = svg.querySelector('.hs-top');
     if (opts.static) {
-      st.pos = [{ x: 190, y: 140 }];
       const setNote = (t, sub) => { root.querySelector('.q-note b').textContent = t; root.querySelector('.q-note span').textContent = sub || ''; };
       setNote(opts.title || '', opts.sub);
-      drawHouse(); drawDyn(false);
-      return { setNote };
+      drawHouse(); drawStatic();
+      return { setNote, update(c) { Object.assign(cfg, c); drawStatic(); } };
     }
     drawHouse(); play(0);
     return { setMode(m) { if (m === st.mode || !DEMOS[m]) return; st.mode = m; play(0); } };

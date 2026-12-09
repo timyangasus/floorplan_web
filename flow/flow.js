@@ -191,9 +191,21 @@
     vis.setAttribute('aria-label', '住宅示意');
     page.classList.add('q-split');
     page.append(main, vis);
-    return window.FPWHomeScene ? window.FPWHomeScene.mount(vis, { static: true, title: '規劃，從認識你的家開始', sub: sub || sceneSub() }) : null;
+    const scene = window.FPWHomeScene ? window.FPWHomeScene.mount(vis, { static: true, icons: primaryIcons, title: '規劃，從認識你的家開始', sub: sub || sceneSub() }) : null;
+    syncScene(scene);
+    return scene;
   }
-  const sceneSub = () => areaText(state.area) + ' · ' + state.floors + ' 層' + (state.floors > 1 ? '（畫面為單層示意）' : '');
+  // Units the engine would suggest for the current answers (top bundle), so the scene matches the results page.
+  function estUnits() {
+    try { const b = results().bundles[0]; if (b) return b.N; } catch (e) { /* fall back below */ }
+    return Math.max(state.floors, Math.ceil(state.area / PING / 25));
+  }
+  const sceneSub = () => state.area > 0 ? `${areaText(state.area)} · ${state.floors} 層 · 估算 ${estUnits()} 台` : '請先完成室內面積';
+  function syncScene(scene) {
+    if (!scene) return;
+    scene.update({ p: state.p, top: state.top, floors: state.floors, n: state.area > 0 ? estUnits() : 1 });
+    scene.setNote('規劃，從認識你的家開始', sceneSub());
+  }
 
   // ── 1_010 Needs ──
   function renderNeeds(el) {
@@ -202,9 +214,10 @@
       <div class="tiles" id="tiles"></div>
       <div class="q-top" id="topHint"></div>
       <div class="q-foot"><button class="link-btn" data-to="home">‹ 返回首頁</button><button class="btn" id="next">下一步</button></div></div>`;
-    withScene(el);
+    const scene = withScene(el);
     const draw = () => {
       if (!state.p.includes(state.top)) state.top = state.p[0];
+      syncScene(scene);
       $('tiles').innerHTML = E.primaryNames.map((n, i) => {
         const on = state.p.includes(i);
         return `<button class="tile${on ? ' on' : ''}" data-i="${i}"><span class="tile-check">${on ? '✓' : ''}</span><span class="tile-ico">${primaryIcons[i]}</span><span class="tile-title">${n}</span></button>`;
@@ -271,7 +284,7 @@
       </div>
       <div class="q-foot"><button class="link-btn" id="back">‹ 上一步</button><button class="btn" id="next">查看推薦</button></div></div>`;
     const scene = withScene(el);
-    const note = () => scene && scene.setNote('規劃，從認識你的家開始', state.area > 0 ? sceneSub() : '請先完成室內面積');
+    const note = () => syncScene(scene);
     const draw = () => {
       const ping = state.areaUnit === 'ping';
       $('unit').innerHTML = [['ping', '坪'], ['m2', 'm²']].map(([v, l]) => `<button class="${state.areaUnit === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('');
