@@ -183,12 +183,26 @@
       <div class="q-progress"><span style="width:${step * 33.34}%"></span></div>`;
   }
 
+  // Questionnaire pages: questions left, the v2.5 house scene right (illustration that stays put).
+  function withScene(el, sub) {
+    const page = el.querySelector('.page'), main = document.createElement('div'), vis = document.createElement('section');
+    main.className = 'q-main';
+    while (page.firstChild) main.appendChild(page.firstChild);
+    vis.className = 'home2-demo q-visual';
+    vis.setAttribute('aria-label', '住宅示意');
+    page.classList.add('q-split');
+    page.append(main, vis);
+    return window.FPWHomeScene ? window.FPWHomeScene.mount(vis, { static: true, title: '規劃，從認識你的家開始', sub: sub || sceneSub() }) : null;
+  }
+  const sceneSub = () => areaText(state.area) + ' · ' + state.floors + ' 層' + (state.floors > 1 ? '（畫面為單層示意）' : '');
+
   // ── 1_010 Needs ──
   function renderNeeds(el) {
     el.innerHTML = `<div class="page">${qHeader(1, '主要拿網路做什麼？', '可複選，選你最常用的情境。')}
       <div class="tiles" id="tiles"></div>
       <p class="q-hint" id="topHint"></p>
       <div class="q-foot"><button class="link-btn" data-to="home">‹ 回首頁</button><button class="btn" id="next">下一步</button></div></div>`;
+    withScene(el);
     const draw = () => {
       if (!state.p.includes(state.top)) state.top = state.p[0];
       $('tiles').innerHTML = E.primaryNames.map((n, i) => {
@@ -216,6 +230,7 @@
       <div class="chips chips-lg" id="sec"></div>
       <div class="subopts" id="subopts"></div>
       <div class="q-foot"><button class="link-btn" id="back">‹ 上一步</button><button class="btn" id="next">下一步</button></div></div>`;
+    withScene(el);
     const items = [
       ...E.secondaryNames.map((label, i) => ({ key: 's' + i, label, on: () => state.s.includes(i), toggle: () => { state.s = state.s.includes(i) ? state.s.filter(x => x !== i) : [...state.s, i].sort(); if (i === 4) state.styles = state.s.includes(4) ? ['quiet'] : []; } })),
       { key: 'travel', label: '也看旅行機種', on: () => state.includeTravel, toggle: () => { state.includeTravel = !state.includeTravel; } },
@@ -253,6 +268,8 @@
         <div class="field-card"><label class="field-label" for="country">購買地區</label><select class="select" id="country"><option value="TW">台灣</option><option value="CN">中國</option><option value="DE">歐洲 · 德國</option><option value="US">美洲 · 美國</option></select><p class="muted small" style="margin:10px 0 0">目前只有台灣有可推薦機種與價表。</p></div>
       </div>
       <div class="q-foot"><button class="link-btn" id="back">‹ 上一步</button><button class="btn" id="next">看推薦結果</button></div></div>`;
+    const scene = withScene(el);
+    const note = () => scene && scene.setNote('規劃，從認識你的家開始', state.area > 0 ? sceneSub() : '請先完成室內面積');
     const draw = () => {
       const ping = state.areaUnit === 'ping';
       $('unit').innerHTML = [['m2', 'm²'], ['ping', '坪']].map(([v, l]) => `<button class="${state.areaUnit === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('');
@@ -260,7 +277,7 @@
       $('unitLabel').textContent = ping ? '坪' : 'm²';
       $('area').value = ping ? +(state.area / PING).toFixed(1) : +state.area.toFixed(1);
       areaHint();
-      $('floors').textContent = state.floors;
+      $('floors').textContent = state.floors; note();
       $('bh').innerHTML = [['wired', '有線回程'], ['wireless', '無線回程（待驗證）']].map(([v, l]) => `<button class="${state.bh === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('');
       $('bh').querySelectorAll('button').forEach(b => (b.onclick = () => { state.bh = b.dataset.v; save(); draw(); }));
       $('country').value = state.country;
@@ -272,7 +289,7 @@
         ? `約 ${state.area.toFixed(0)} m² · 每層約 ${(perFloor / PING).toFixed(1)} 坪`
         : `約 ${(state.area / PING).toFixed(1)} 坪 · 每層約 ${perFloor.toFixed(0)} m²`;
     }
-    $('area').oninput = () => { const v = +$('area').value; if (v > 0) { state.area = state.areaUnit === 'ping' ? v * PING : v; save(); areaHint(); } };
+    $('area').oninput = () => { const v = +$('area').value; if (v > 0) { state.area = state.areaUnit === 'ping' ? v * PING : v; save(); areaHint(); } note(); };
     $('minus').onclick = () => { state.floors = Math.max(1, state.floors - 1); save(); draw(); };
     $('plus').onclick = () => { state.floors = Math.min(6, state.floors + 1); save(); draw(); };
     $('country').onchange = () => { state.country = $('country').value; save(); };

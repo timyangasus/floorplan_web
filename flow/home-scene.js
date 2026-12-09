@@ -25,8 +25,14 @@
     meter: () => '<div class="dc-row"><span>全屋覆蓋（估算）</span><b class="dc-pct">—</b></div><div class="dc-bar"><i></i></div>',
   };
 
-  function mount(root) {
+  // opts.static: questionnaire side visual (v2.5 style) — one router, a note card, no autoplay.
+  function mount(root, opts = {}) {
     const st = { mode: 'rec', step: 0, flat: false, pos: [], seg: 0 };
+    const STATIC = { range: 115 };
+    if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME</span><div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div></div>
+      <div class="q-note" aria-live="polite"><b></b><span></span></div>
+      <svg class="scene-svg" viewBox="0 30 740 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g></svg>`;
+    else
     // Two rows: top = what this step does (pills, text) + 3D/2D; bottom = the home scene with the mock UI card.
     root.innerHTML = `<div class="demo-left">
         <div class="scene-step" role="tablist" aria-label="功能特色"></div>
@@ -77,7 +83,7 @@
 
     // Coverage clouds, devices and the fake cursor (redrawn while devices glide).
     function drawDyn(dragging) {
-      const d = DEMOS[st.mode][st.step], r = d.range * 1.25;
+      const d = opts.static ? STATIC : DEMOS[st.mode][st.step], r = d.range * 1.25;
       let s = '';
       st.pos.forEach(n => {
         const c = p(n.x, n.y, 5), rx = r * 1.5, ry = st.flat ? r : r * .58;
@@ -149,6 +155,13 @@
       if (b) play(+b.dataset.step);
       if (f) { st.flat = f.dataset.flat === '1'; root.querySelectorAll('[data-flat]').forEach(x => x.classList.toggle('selected', x === f)); drawHouse(); drawDyn(false); }
     });
+    if (opts.static) {
+      st.pos = [{ x: 190, y: 140 }];
+      const setNote = (t, sub) => { root.querySelector('.q-note b').textContent = t; root.querySelector('.q-note span').textContent = sub || ''; };
+      setNote(opts.title || '', opts.sub);
+      drawHouse(); drawDyn(false);
+      return { setNote };
+    }
     drawHouse(); play(0);
     return { setMode(m) { if (m === st.mode || !DEMOS[m]) return; st.mode = m; play(0); } };
   }

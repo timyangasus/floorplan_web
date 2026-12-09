@@ -750,7 +750,7 @@ svg { display: block; }
 .btn-outline-teal:hover { background: #e6f7f4; }
 
 /* Shell: logo on top of the rail, page title in the top bar, settings popover */
-.page-title { font-size: 16px; font-weight: 600; }
+.topbar .page-title, #pageTitle { font-size: 16px; font-weight: 600; }
 .rail-logo { width: 50px; height: 38px; display: grid; place-items: center; margin-bottom: 10px; }
 .rail-logo .brand-logo { width: 34px; height: 34px; border-radius: 10px; font-size: 15px; }
 /* Editor page: the editor brings its own top bar */
@@ -845,3 +845,17 @@ svg { display: block; }
 @keyframes hsIn { from { opacity: 0; transform: translateY(-6px); } }
 @media (max-width: 1000px) { .home2 { grid-template-columns: 1fr; gap: 26px; padding: 26px 18px; } }
 @media (max-width: 760px) { .rail-logo { display: none; } }
+
+/* 1_0xx questionnaire: questions left, house scene right (v2.5) */
+.page.q-split { max-width: 1536px; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 36px; align-items: start; }
+.q-main { min-width: 0; }
+.q-split .tiles { grid-template-columns: repeat(2, 1fr); }
+.q-split .q-cols { grid-template-columns: 1fr; }
+.home2-demo.q-visual { display: block; position: sticky; top: 24px; height: min(586px, calc(100vh - 150px)); }
+.q-visual .scene-top { position: absolute; top: 26px; left: 28px; right: 28px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+.q-visual .scene-caption { font-size: 12px; letter-spacing: 1.4px; color: #71829b; }
+.q-visual .view-toggle { display: flex; background: #ffffffbb; border: 1px solid #dce4f0; border-radius: 8px; padding: 3px; }
+.q-note { position: absolute; left: 28px; top: 74px; max-width: calc(100% - 56px); border: 1px solid #e2e9f4; border-radius: 11px; padding: 12px 16px; background: #ffffffed; box-shadow: 0 10px 25px #334c6b0a; z-index: 2; }
+.q-note b { display: block; font-size: 14px; color: #182537; }
+.q-note span { font-size: 12px; color: #76869e; }
+@media (max-width: 1100px) { .page.q-split { grid-template-columns: 1fr; } .home2-demo.q-visual { position: relative; top: 0; height: 380px; } }
