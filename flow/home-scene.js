@@ -166,6 +166,15 @@
     });
     // ── Questionnaire scene: reacts to the answers (use cases → devices in rooms, floors → stacked slabs, est. units → nodes) ──
     const SPOTS = [[[190, 140]], [[130, 105], [320, 235]], [[110, 90], [330, 85], [270, 255]], [[100, 85], [330, 80], [300, 260], [90, 255]]];
+    // Which floor a use case lives on: shared spaces (TV, smart home) on 1F, private rooms (work, gaming, live) upstairs.
+    // 全屋覆蓋 (0) belongs to every floor. Answers themselves never change with the floor.
+    const useFloor = i => {
+      const top = cfg.floors - 1;
+      if (i === 0) return st.vf || 0;
+      if (i === 3 || i === 5) return 0;
+      if (i === 2) return Math.min(1, top);
+      return Math.min(top >= 2 ? 2 : 1, top); // gaming, live
+    };
     const USES = [
       { at: [395, 60], label: '全屋覆蓋' },
       { at: [360, 280], label: '遊戲' },
@@ -196,21 +205,35 @@
       gUp.innerHTML = '';
       // use cases: one small icon in its room; the most important one in blue
       let top = '';
-      cfg.p.forEach(i => {
+      cfg.p.filter(i => useFloor(i) === (st.vf || 0)).forEach(i => {
         const u = USES[i], q = p(u.at[0], u.at[1], 30), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
         const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 8}" y="${q[1] - 8}" width="16" height="16" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" `);
         top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="13" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.5" filter="drop-shadow(0 2px 3px #2c4a7a22)"/>${ico}${main ? `<circle cx="${q[0] + 11}" cy="${q[1] - 11}" r="7" fill="#f1a33a" stroke="#fff" stroke-width="1.5"/><text x="${q[0] + 11}" y="${q[1] - 7.5}" font-size="9" fill="#fff" text-anchor="middle">★</text>` : ''}</g>`;
       });
       gTop.innerHTML = top;
       shownUses = new Set(cfg.p); lastFloors = cfg.floors;
-      root.querySelector('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台</button>`).join('');
+      root.querySelector('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台${cfg.p.filter(i => i !== 0 && useFloor(i) === f).map(() => '<i class="q-fdot"></i>').join('')}</button>`).join('');
     }
     const gUp = svg.querySelector('.hs-up'), gTop = svg.querySelector('.hs-top');
     if (opts.static) {
       const setNote = (t, sub) => { root.querySelector('.q-note b').textContent = t; root.querySelector('.q-note span').textContent = sub || ''; };
       setNote(opts.title || '', opts.sub);
       drawHouse(); drawStatic();
-      return { setNote, update(c) { Object.assign(cfg, c); drawStatic(); } };
+      let primed = false;
+      const slide = (from, to) => { svg.classList.remove('floor-up', 'floor-down'); void svg.getBBox(); svg.classList.add(to > from ? 'floor-up' : 'floor-down'); };
+      return {
+        setNote,
+        update(c) {
+          const before = cfg.p.slice();
+          Object.assign(cfg, c);
+          if (!primed) { primed = true; drawStatic(); return; }
+          // a newly picked use case on another floor: take the user there
+          const added = cfg.p.find(i => !before.includes(i) && i !== 0);
+          const from = Math.min(st.vf || 0, cfg.floors - 1);
+          if (added !== undefined && before.length + 1 === cfg.p.length && useFloor(added) !== from) { st.vf = useFloor(added); lastFloors = cfg.floors; drawStatic(); slide(from, st.vf); return; }
+          drawStatic();
+        },
+      };
     }
     drawHouse(); play(0);
     return { setMode(m) { if (m === st.mode || !DEMOS[m]) return; st.mode = m; play(0); } };

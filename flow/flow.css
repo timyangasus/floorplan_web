@@ -927,3 +927,4 @@ svg { display: block; }
 .scene-svg.floor-down :is(.hs-house, .hs-dyn, .hs-top) { animation: floorDown .45s cubic-bezier(.2,.8,.3,1) both; }
 @keyframes floorUp { from { opacity: 0; transform: translateY(-46px); } }
 @keyframes floorDown { from { opacity: 0; transform: translateY(46px); } }
+.q-fdot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #2459ed; margin-left: 4px; vertical-align: middle; }
