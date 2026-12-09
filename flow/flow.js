@@ -67,9 +67,9 @@
   // ── Screens ──
   const SCREENS = [
     { id: 'home', code: '0_010', rail: 'home', description: '首頁（v2.5 樣式）：左側標題＋兩種開始方式（需求分析與推薦／自行配置與模擬），右側自動播放的上下兩列示意動畫（上：步驟說明與 3D／2D；下：住宅圖＋介面卡）：每步有進度條、模擬游標拖曳設備與小型介面卡，非實際操作，可切 3D／2D', render: renderHome },
-    { id: 'needs', code: '1_010', rail: 'prefs', description: '偏好 1/3：主要用途（可複選，標記最重要的一項）', render: renderNeeds },
-    { id: 'care', code: '1_020', rail: 'prefs', description: '偏好 2/3：還在意什麼、外觀偏好、旅行機種', render: renderCare },
-    { id: 'home-size', code: '1_030', rail: 'prefs', description: '偏好 3/3：我家的樣子（面積、樓層、回程、地區）', render: renderHomeSize },
+    { id: 'home-size', code: '1_010', rail: 'prefs', description: '偏好 1/3（依 v2.5 順序）：先認識你的家（面積、樓層、回程、地區），右側住宅同步樓層與估算台數', render: renderHomeSize },
+    { id: 'needs', code: '1_020', rail: 'prefs', description: '偏好 2/3：使用情境（可複選，★ 標記最重要的一項），右側住宅出現對應圖示', render: renderNeeds },
+    { id: 'care', code: '1_030', rail: 'prefs', description: '偏好 3/3：還在意什麼、外觀偏好、旅行系列', render: renderCare },
     { id: 'results', code: '2_010', rail: 'rank', description: '推薦結果：品牌／產品定位快速篩選＋機種排行＋配置套組，看到即完成；可在我家試擺（約 70%）或購物車前往購買（約 30%）', render: renderResults },
     { id: 'model', code: '2_020', rail: 'rank', description: '機種詳情：規格、功能與需求適配度，可前往購買或試擺', render: renderModel },
     { id: 'exit', code: '2_030', rail: 'rank', description: '購買（約 30%）：列出所選配置，按鈕開新分頁前往 ASUS 線上購物', render: renderExit },
@@ -135,7 +135,7 @@
     PREF_KEYS.forEach(k => (state[k] = d[k]));
     state.round = 'r' + Date.now();
     Object.assign(state, { prefsDone: false, bundleId: null, newPlanFrom: null, inProgress: false });
-    save(); go('needs');
+    save(); go('home-size');
   }
 
   // The two ways in (推薦機種 / 居家配置), shared by 首頁 and 我的規劃's empty state.
@@ -209,10 +209,10 @@
 
   // ── 1_010 Needs ──
   function renderNeeds(el) {
-    el.innerHTML = `<div class="page">${qHeader(1, '你怎麼使用網路？', '選擇使用情境，對應的功能會自動納入評估。')}
+    el.innerHTML = `<div class="page">${qHeader(2, '你怎麼使用網路？', '選擇使用情境，對應的功能會自動納入評估。')}
       <span class="q-label">使用情境<span class="opt">可複選</span></span>
       <div class="tiles" id="tiles"></div>
-      <div class="q-foot"><button class="link-btn" data-to="home">‹ 返回首頁</button><button class="btn" id="next">下一步</button></div></div>`;
+      <div class="q-foot"><button class="link-btn" data-to="home-size">‹ 上一步</button><button class="btn" id="next">下一步</button></div></div>`;
     const scene = withScene(el);
     const draw = () => {
       if (!state.p.includes(state.top)) state.top = state.p[0];
@@ -231,17 +231,17 @@
       }));
     };
     draw();
-    el.querySelector('[data-to]').onclick = () => go('home');
-    $('next').onclick = () => { if (!state.prefsDone) { state.inProgress = true; save(); } go('care'); };
+    el.querySelector('[data-to]').onclick = () => go('home-size');
+    $('next').onclick = () => go('care');
   }
 
   // ── 1_020 Care ──
   // One checklist; picking 外觀與燈效 / 指定品牌 / 指定產品定位 reveals that item's sub-options.
   function renderCare(el) {
-    el.innerHTML = `<div class="page">${qHeader(2, '你還在意什麼？', '選填')}
+    el.innerHTML = `<div class="page">${qHeader(3, '你還在意什麼？', '選填')}
       <div class="chips chips-lg" id="sec"></div>
       <div class="subopts" id="subopts"></div>
-      <div class="q-foot"><button class="link-btn" id="back">‹ 上一步</button><button class="btn" id="next">下一步</button></div></div>`;
+      <div class="q-foot"><button class="link-btn" id="back">‹ 上一步</button><button class="btn" id="next">查看推薦</button></div></div>`;
     withScene(el);
     const items = [
       ...E.secondaryNames.map((label, i) => ({ key: 's' + i, label, on: () => state.s.includes(i), toggle: () => { state.s = state.s.includes(i) ? state.s.filter(x => x !== i) : [...state.s, i].sort(); if (i === 4) state.styles = state.s.includes(4) ? ['quiet'] : []; } })),
@@ -268,19 +268,22 @@
     };
     draw();
     $('back').onclick = () => go('needs');
-    $('next').onclick = () => go('home-size');
+    $('next').onclick = () => {
+      if (!(state.area > 0)) { toast('請先完成室內面積'); return go('home-size'); }
+      state.bundleId = null; state.prefsDone = true; if (state.seededKey === 'blank') state.seededKey = null; save(); go('results');
+    };
   }
 
   // ── 1_030 Home size ──
   function renderHomeSize(el) {
-    el.innerHTML = `<div class="page">${qHeader(3, '先認識你的家。', '室內面積與各樓層，用來估算需要的設備台數。')}
+    el.innerHTML = `<div class="page">${qHeader(1, '先認識你的家。', '室內面積與各樓層，用來估算需要的設備台數。')}
       <div class="q-cols">
         <div class="field-card"><div class="field-head"><label class="field-label" for="area">室內實際使用面積</label><div class="seg seg-sm" id="unit"></div></div><div class="big-input"><input id="area" type="number" min="1" max="1000" step="any" inputmode="decimal"><span id="unitLabel"></span></div><p class="muted small" id="ping" style="margin:10px 0 0"></p><p class="muted small" style="margin:6px 0 0">填需要 WiFi 覆蓋的室內使用面積，不含公設、車位；多樓層填各層合計。</p></div>
         <div class="field-card"><span class="field-label">樓層</span><div class="stepper"><button id="minus" aria-label="減少樓層">−</button><output id="floors"></output><button id="plus" aria-label="增加樓層">＋</button></div></div>
         <div class="field-card"><span class="field-label">主機與 Node 之間怎麼連（回程）</span><div class="seg" id="bh"></div><p class="muted small" style="margin:10px 0 0">家裡有預埋網路線就選有線，覆蓋與速度通常較好。</p></div>
         <div class="field-card"><label class="field-label" for="country">購買地區</label><select class="select" id="country"><option value="TW">台灣</option><option value="CN">中國</option><option value="DE">歐洲 · 德國</option><option value="US">美洲 · 美國</option></select><p class="muted small" style="margin:10px 0 0">目前只有台灣有可推薦機種與價表。</p></div>
       </div>
-      <div class="q-foot"><button class="link-btn" id="back">‹ 上一步</button><button class="btn" id="next">查看推薦</button></div></div>`;
+      <div class="q-foot"><button class="link-btn" id="back">‹ 返回首頁</button><button class="btn" id="next">下一步：使用需求</button></div></div>`;
     const scene = withScene(el);
     const note = () => syncScene(scene);
     const draw = () => {
@@ -304,10 +307,11 @@
     $('minus').onclick = () => { state.floors = Math.max(1, state.floors - 1); save(); draw(); };
     $('plus').onclick = () => { state.floors = Math.min(6, state.floors + 1); save(); draw(); };
     $('country').onchange = () => { state.country = $('country').value; save(); };
-    $('back').onclick = () => go('care');
+    $('back').onclick = () => go('home');
     $('next').onclick = () => {
       if (!(state.area > 0)) return toast('請先完成室內面積');
-      state.bundleId = null; state.prefsDone = true; if (state.seededKey === 'blank') state.seededKey = null; save(); go('results');
+      if (!state.prefsDone) { state.inProgress = true; save(); }
+      go('needs');
     };
   }
 
@@ -358,7 +362,7 @@
       <div class="cta-band"><div><h3>想知道放在家裡哪裡最好？</h3><p>把第一名機種的建議配置放進你家的平面圖，看每個房間的訊號覆蓋。</p></div><div class="cta-actions"><button class="btn" id="cta" ${bundles.length ? '' : 'disabled'}>開始居家配置 →</button></div></div>
 `}
     </div>`;
-    $('edit').onclick = () => go('needs');
+    $('edit').onclick = () => go('home-size');
     // Quick filters: both multi-select, all on by default (empty list = all); at least one stays on.
     el.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => {
       const v = b.dataset.v, key = b.dataset.f === 'brand' ? 'brands' : 'tiers', all = key === 'brands' ? BRANDS : TIERS;
@@ -750,7 +754,7 @@
     const src = store.plans.find(x => x.id === fromId);
     if (src) Object.assign(state, JSON.parse(JSON.stringify(src.prefs)));
     state.newPlanFrom = src ? src.id : null; state.bundleId = null; state.prefsDone = true; state.inProgress = true; save();
-    go('needs');
+    go('home-size');
   }
 
   // Small SVG preview of a plan's first floor (walls + devices).
@@ -1211,7 +1215,7 @@
 
   // ── Linear flow: 偏好設定 → 推薦結果 → 居家配置 ──
   const FLOW = [
-    { key: 'prefs', label: '偏好設定', to: 'needs' },
+    { key: 'prefs', label: '偏好設定', to: 'home-size' },
     { key: 'rank', label: '推薦結果', to: 'results' },
     { key: 'plan', label: '居家配置', to: 'floorplan' },
   ];
