@@ -3,6 +3,27 @@
 // step; a fake cursor drags the devices so it reads as a recording. Illustration only.
 (function () {
   const ROOMS = [{ name: '客廳', y: 12, h: 176, cx: 125 }, { name: '主臥室', y: 12, h: 125, cx: 320 }, { name: '書房', y: 149, h: 159, cx: 320 }, { name: '餐廚區', y: 200, h: 108, cx: 120 }];
+  // Floor plans by total area (坪). Index 0 = the original drawing (2房1廳). Others are drawn in their own
+  // W×D units and shrunk by K so every plan fills the same footprint on screen (more area → more rooms).
+  // kind: living / dining / open (餐廚, open to the living room) / kitchen / bed / study.
+  const LAYOUTS = [
+    { name: '2房1廳', max: 25 },
+    { name: '3房1廳', max: 35, W: 470, D: 358, rooms: [
+      ['客廳', 'living', 0, 0, 240, 200], ['餐廚區', 'open', 0, 200, 240, 158],
+      ['主臥室', 'bed', 240, 0, 230, 140], ['次臥', 'bed', 240, 140, 230, 118], ['書房', 'study', 240, 258, 230, 100]] },
+    { name: '3房2廳', max: 45, W: 525, D: 400, rooms: [
+      ['客廳', 'living', 0, 0, 270, 215], ['餐廳', 'dining', 0, 215, 180, 185], ['廚房', 'kitchen', 180, 215, 90, 185],
+      ['主臥室', 'bed', 270, 0, 255, 150], ['次臥', 'bed', 270, 150, 255, 130], ['書房', 'study', 270, 280, 255, 120]] },
+    { name: '4房2廳', max: 55, W: 575, D: 438, rooms: [
+      ['客廳', 'living', 0, 0, 280, 220], ['餐廳', 'dining', 0, 220, 190, 218], ['廚房', 'kitchen', 190, 220, 90, 218],
+      ['主臥室', 'bed', 280, 0, 295, 150], ['次臥', 'bed', 280, 150, 148, 150], ['小孩房', 'bed', 428, 150, 147, 150], ['書房', 'study', 280, 300, 295, 138]] },
+    { name: '5房2廳', max: Infinity, W: 630, D: 480, rooms: [
+      ['客廳', 'living', 0, 0, 290, 230], ['餐廳', 'dining', 0, 230, 190, 130], ['廚房', 'kitchen', 190, 230, 100, 130], ['客房', 'bed', 0, 360, 290, 120],
+      ['主臥室', 'bed', 290, 0, 340, 160], ['次臥', 'bed', 290, 160, 170, 160], ['小孩房', 'bed', 460, 160, 170, 160], ['書房', 'study', 290, 320, 340, 160]] },
+  ];
+  const layoutIndex = ping => (ping > 0 ? LAYOUTS.findIndex(l => ping < l.max) : 0);
+  // Which room each use case sits in (first name found), for the generated plans.
+  const USE_ROOMS = [null, ['小孩房', '次臥', '書房'], ['書房'], ['客廳'], ['次臥', '客房', '主臥室'], ['廚房', '餐廚區', '餐廳']];
   const STEP_MS = 4200;
   // Each start shows three steps. moves: device positions the cursor drags through (index 0 moves).
   const DEMOS = {
@@ -46,13 +67,14 @@
       </div>`;
     const svg = root.querySelector('svg'), gHouse = svg.querySelector('.hs-house'), gDyn = svg.querySelector('.hs-dyn'), gCur = svg.querySelector('.hs-cursor');
     const p = (x, y, z = 0) => (st.flat ? [112 + x * 1.2, 160 + y * 1.0 - z * .12] : [326 + (x - y) * .91, 194 + (x + y) * .40 - z * .85]);
-    const pts = c => c.map(v => p(...v).join(',')).join(' ');
+    let K = 1; // house-drawing scale (generated plans only)
+    const pts = c => c.map(v => p(v[0] * K, v[1] * K, (v[2] || 0) * K).join(',')).join(' ');
     const poly = (c, fill, stroke = 'none', sw = 1) => `<polygon points="${pts(c)}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
     const box = (x, y, w, d, h, top = '#fff', side = '#dce3ed', front = '#ecf0f6', z = 0) =>
       poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], front)
       + poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], side)
       + poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top, '#c6d1e044', .7);
-    const txt = (x, y, z, t) => { const q = p(x, y, z); return `<text x="${q[0]}" y="${q[1]}" fill="#7a8ca5" font-size="11" text-anchor="middle" font-family="inherit">${t}</text>`; };
+    const txt = (x, y, z, t) => { const q = p(x * K, y * K, z * K); return `<text x="${q[0]}" y="${q[1]}" fill="#7a8ca5" font-size="11" text-anchor="middle" font-family="inherit">${t}</text>`; };
 
     function drawHouse() {
       svg.querySelector('defs').innerHTML = `<filter id="hsShadow" x="-50%" y="-50%" width="200%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
@@ -60,6 +82,7 @@
         <linearGradient id="hsWall" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e8eef7"/></linearGradient>
         <clipPath id="hsFloor">${poly([[0, 0, 1], [420, 0, 1], [420, 320, 1], [0, 320, 1]], '#fff')}</clipPath>`;
       const W = st.flat ? 5 : 80, iw = st.flat ? 5 : 36, lw = st.flat ? 5 : 26;
+      if (st.layout) return drawPlan(LAYOUTS[st.layout], W, iw, lw);
       let s = `<ellipse cx="370" cy="${st.flat ? 495 : 497}" rx="235" ry="31" fill="#7187a6" opacity=".16" filter="url(#hsShadow)"/>`;
       s += box(-12, -12, 444, 344, 15, '#fafcff', '#d9e1ed', '#e7edf6', -15) + poly([[0, 0, 1], [420, 0, 1], [420, 320, 1], [0, 320, 1]], '#edf1f5');
       for (let x = 0; x < 420; x += 35) s += poly([[x, 0, 2], [x + .8, 0, 2], [x + .8, 320, 2], [x, 320, 2]], '#dfe5ed');
@@ -79,7 +102,59 @@
       const pl = p(390, 290, 30);
       s += box(379, 280, 19, 20, 20, '#eef3f7', '#c2cfdd', '#dce5ed') + `<ellipse cx="${pl[0]}" cy="${pl[1] - 10}" rx="15" ry="22" fill="#86ac9d"/><ellipse cx="${pl[0] - 9}" cy="${pl[1] - 5}" rx="10" ry="15" fill="#a4c4b5"/>`;
       ROOMS.forEach(rm => (s += txt(rm.cx, rm.y + rm.h - 9, 3, rm.name)));
+      st.rooms = null;
       gHouse.innerHTML = s;
+    }
+
+    // Generated plan: same look as the original (floor, back walls, furniture), rooms from LAYOUTS.
+    function drawPlan(L, W, iw, lw) {
+      K = 420 / L.W;
+      const X = L.W, Y = L.D;
+      let s = `<ellipse cx="370" cy="${st.flat ? 495 : 497}" rx="235" ry="31" fill="#7187a6" opacity=".16" filter="url(#hsShadow)"/>`;
+      s += box(-12 / K, -12 / K, X + 24 / K, Y + 24 / K, 15 / K, '#fafcff', '#d9e1ed', '#e7edf6', -15 / K) + poly([[0, 0, 1], [X, 0, 1], [X, Y, 1], [0, Y, 1]], '#edf1f5');
+      for (let x = 0; x < X; x += 35) s += poly([[x, 0, 2], [x + 1, 0, 2], [x + 1, Y, 2], [x, Y, 2]], '#dfe5ed');
+      for (let y = 0; y < Y; y += 40) s += poly([[0, y, 2], [X, y, 2], [X, y + 1, 2], [0, y + 1, 2]], '#e1e7ef');
+      s += box(0, 0, X, 8, W, '#fff', '#d3dce9', 'url(#hsWall)') + box(0, 8, 8, Y - 8, W, '#fff', '#e1e8f1', '#eaf0f6');
+      const rooms = L.rooms.map(([name, kind, x, y, w, d]) => ({ name, kind, x, y, w, d }));
+      // furniture, in each room's own corner; f() scales a piece to fit the room
+      rooms.forEach(r => {
+        const B = (s0, ox, oy) => (x, y, w, d, h, ...c) => box(ox + x * s0, oy + y * s0, w * s0, d * s0, h * s0, ...c);
+        if (r.kind === 'living') {
+          const k = Math.min(1, r.w / 215, r.d / 180), b = B(k, r.x + (r.w - 215 * k) / 2, r.y);
+          if (!st.flat && r.y === 0) s += poly([[r.x + 35, 9, 30], [r.x + 170, 9, 30], [r.x + 170, 9, 65], [r.x + 35, 9, 65]], '#d9e8f4', '#c8d8e8') + poly([[r.x + 39, 10, 33], [r.x + 98, 10, 33], [r.x + 98, 10, 61], [r.x + 39, 10, 61]], '#eef7fc') + poly([[r.x + 104, 10, 33], [r.x + 166, 10, 33], [r.x + 166, 10, 61], [r.x + 104, 10, 61]], '#e9f3fa');
+          s += b(47, 75, 132, 100, 1, '#dce5ef', '#dce5ef', '#dce5ef') + b(29, 28, 145, 43, 20, '#acbbd0', '#91a5bd', '#a4b5ca') + b(29, 28, 145, 10, 38, '#c6d2e0', '#9eb0c6', '#bdcadc')
+            + b(29, 38, 10, 33, 29, '#c6d2e0', '#a9bacf', '#b9c8db') + b(164, 38, 10, 33, 29, '#c6d2e0', '#9dacc1', '#b9c8db') + b(43, 41, 56, 26, 22, '#c6d2e1', '#a6b7ca', '#bac9da') + b(103, 41, 56, 26, 22, '#cbd6e4', '#a6b7ca', '#bac9da')
+            + b(89, 105, 58, 35, 13, '#fafcff', '#d5dfeb', '#e0e7f0') + b(102, 110, 20, 13, 14, '#9fb6d4', '#9fb6d4', '#9fb6d4') + b(193, 66, 17, 91, 17, '#f9fcff', '#d0dae6', '#e5ebf3') + b(197, 75, 5, 70, 49, '#34435a', '#34435a', '#43556e');
+        } else if (r.kind === 'dining' || r.kind === 'open') {
+          const k = Math.min(1, r.w / 175, r.d / 125), b = B(k, r.x, r.y + Math.max(0, (r.d - 125 * k) / 2) - 25 * k);
+          s += b(20, 50, 25, 59, 31, '#e1e8f1', '#b9c8da', '#c9d5e4') + b(51, 50, 112, 40, 28, '#f6f9fc', '#d0dce9', '#dce5ef');
+          [[64, 33], [120, 33], [64, 95], [120, 95]].forEach(([x, y]) => (s += b(x, y, 27, 13, 17, '#aec0d4', '#9aadc4', '#a8bbd0')));
+        } else if (r.kind === 'kitchen') {
+          s += box(r.x + 12, r.y + 14, r.w - 24, 22, 30, '#eef3f8', '#bccada', '#d3dde8') + box(r.x + 12, r.y + 36, 22, r.d - 80, 30, '#eef3f8', '#bccada', '#d3dde8')
+            + box(r.x + r.w - 38, r.y + r.d - 62, 24, 24, 52, '#f6f9fc', '#c3d0de', '#dbe4ee');
+        } else if (r.kind === 'bed') {
+          const k = Math.min(1, (r.w - 24) / 112, (r.d - 34) / 98), b = B(k, r.x + (r.w - 112 * k) / 2, r.y + 16);
+          s += b(0, 0, 112, 98, 13, '#c9d6e3', '#b3c3d4', '#b8cada') + b(0, 0, 112, 8, 31, '#bccbdb', '#aebed0', '#b6c8db') + b(4, 15, 104, 78, 22, '#f6f9fd', '#d1dce9', '#e4ebf4')
+            + b(8, 18, 43, 22, 27, '#fff', '#d3dfec', '#edf3fa') + b(60, 18, 43, 22, 27, '#fff', '#d3dfec', '#edf3fa') + b(4, 56, 104, 37, 24, '#b1cad5', '#98b6c5', '#a4becd');
+        } else if (r.kind === 'study') {
+          const k = Math.min(1, (r.w - 24) / 98, (r.d - 30) / 90), b = B(k, r.x + 16, r.y + 14);
+          s += b(0, 0, 98, 43, 28, '#dae4f0', '#b5c4d7', '#c9d6e5') + b(34, 2, 44, 6, 53, '#344d6a', '#344d6a', '#4f6d8f') + b(33, 21, 32, 11, 30, '#a1b8d2', '#a1b8d2', '#a1b8d2')
+            + b(33, 56, 35, 30, 17, '#94a8c3', '#7e96b7', '#91a9c6') + b(33, 81, 35, 6, 39, '#9bafc9', '#7c94b2', '#8da5c2');
+        }
+      });
+      // interior walls: each room's right and bottom edge, with a door gap; 餐廚區 is open to the living room (low wall, wide gap)
+      const wall = (x, y, w, d, h) => (s += box(x, y, w, d, h));
+      rooms.forEach(r => {
+        const open = r.kind === 'open' || rooms.some(o => o.kind === 'open' && o.y === r.y + r.d && o.x < r.x + r.w && o.x + o.w > r.x);
+        if (r.x + r.w < X) { const gx = r.x + r.w - 4, g0 = r.y + r.d * .45, g1 = g0 + 32; wall(gx, Math.max(8, r.y), 8, g0 - Math.max(8, r.y), iw); wall(gx, g1, 8, r.y + r.d - g1, iw); }
+        if (r.y + r.d < Y) { const h = open ? lw : iw, gy = r.y + r.d - 4, g0 = r.x + r.w * (open ? .35 : .5), g1 = g0 + (open ? 70 : 34); wall(Math.max(8, r.x), gy, g0 - Math.max(8, r.x), 8, h); wall(g1, gy, r.x + r.w - g1, 8, h); }
+      });
+      const pl = p((X - 30) * K, (Y - 30) * K, 30 * K);
+      s += box(X - 41, Y - 40, 19, 20, 20, '#eef3f7', '#c2cfdd', '#dce5ed') + `<ellipse cx="${pl[0]}" cy="${pl[1] - 10}" rx="${15 * K}" ry="${22 * K}" fill="#86ac9d"/><ellipse cx="${pl[0] - 9 * K}" cy="${pl[1] - 5 * K}" rx="${10 * K}" ry="${15 * K}" fill="#a4c4b5"/>`;
+      rooms.forEach(r => (s += txt(r.x + r.w / 2, r.y + r.d - 9, 3, r.name)));
+      st.rooms = rooms;
+      gHouse.innerHTML = s;
+      K = 1;
     }
 
     // Coverage clouds, devices and the fake cursor (redrawn while devices glide).
@@ -183,7 +258,16 @@
       { at: [70, 135], label: '直播／內容創作' },
       { at: [120, 255], label: '智慧家庭' },
     ];
-    const cfg = { p: [], top: 0, floors: 1, n: 1 };
+    // generated plans: the icon sits in its room (scaled to screen units); several in one room step aside
+    const useAt = i => {
+      const L = LAYOUTS[st.layout || 0];
+      if (!L.rooms || !USE_ROOMS[i]) return USES[i].at;
+      const k = 420 / L.W, names = USE_ROOMS[i], r = names.map(n => (st.rooms || []).find(o => o.name === n)).find(Boolean);
+      if (!r) return USES[i].at;
+      const before = cfg.p.filter(j => j < i && USE_ROOMS[j] && useFloor(j) === useFloor(i) && USE_ROOMS[j].map(n => st.rooms.find(o => o.name === n)).find(Boolean) === r).length;
+      return [(r.x + r.w * .5 + before * 46) * k, (r.y + r.d * .42) * k];
+    };
+    const cfg = { p: [], top: 0, floors: 1, n: 1, ping: 0 };
     let shownUses = new Set(), lastFloors = 1;
         const perFloor = () => { const F = Math.max(1, cfg.floors), out = []; for (let f = 0; f < F; f++) out.push(Math.floor(cfg.n / F) + (f < cfg.n % F ? 1 : 0)); return out; };
     const spots = k => (SPOTS[Math.min(k, 4) - 1] || []).slice(0, k);
@@ -206,7 +290,7 @@
       // use cases: one small icon in its room; the most important one in blue
       let top = '';
       cfg.p.filter(i => useFloor(i) === (st.vf || 0)).forEach(i => {
-        const u = USES[i], q = p(u.at[0], u.at[1], 30), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
+        const u = USES[i], at = useAt(i), q = p(at[0], at[1], 30), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
         const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 8}" y="${q[1] - 8}" width="16" height="16" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" `);
         top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="13" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.5" filter="drop-shadow(0 2px 3px #2c4a7a22)"/>${ico}${main ? `<circle cx="${q[0] + 11}" cy="${q[1] - 11}" r="7" fill="#f1a33a" stroke="#fff" stroke-width="1.5"/><text x="${q[0] + 11}" y="${q[1] - 7.5}" font-size="9" fill="#fff" text-anchor="middle">★</text>` : ''}</g>`;
       });
@@ -226,6 +310,8 @@
         update(c) {
           const before = cfg.p.slice();
           Object.assign(cfg, c);
+          const li = layoutIndex(cfg.ping);
+          if (li !== (st.layout || 0)) { st.layout = li; drawHouse(); if (primed) { svg.classList.remove('plan-swap'); void svg.getBBox(); svg.classList.add('plan-swap'); } }
           if (!primed) { primed = true; drawStatic(); return; }
           // a newly picked use case on another floor: take the user there
           const added = cfg.p.find(i => !before.includes(i) && i !== 0);
@@ -238,5 +324,5 @@
     drawHouse(); play(0);
     return { setMode(m) { if (m === st.mode || !DEMOS[m]) return; st.mode = m; play(0); } };
   }
-  window.FPWHomeScene = { mount };
+  window.FPWHomeScene = { mount, layoutName: ping => LAYOUTS[layoutIndex(ping)].name };
 })();

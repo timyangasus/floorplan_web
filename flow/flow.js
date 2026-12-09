@@ -195,10 +195,10 @@
     try { const b = results().bundles[0]; if (b) return b.N; } catch (e) { /* fall back below */ }
     return Math.max(state.floors, Math.ceil(state.area / PING / 25));
   }
-  const sceneSub = () => state.area > 0 ? `${areaText(state.area)} · ${state.floors} 層 · 估算 ${estUnits()} 台` : '請先完成室內面積';
+  const sceneSub = () => state.area > 0 ? `${areaText(state.area)}${window.FPWHomeScene ? ' · ' + window.FPWHomeScene.layoutName(state.area / PING) : ''} · ${state.floors} 層 · 估算 ${estUnits()} 台` : '請先完成室內面積';
   function syncScene(scene) {
     if (!scene) return;
-    scene.update({ p: state.p, top: state.top, floors: state.floors, n: state.area > 0 ? estUnits() : 1 });
+    scene.update({ p: state.p, top: state.top, floors: state.floors, n: state.area > 0 ? estUnits() : 1, ping: state.area / PING });
     scene.setNote('規劃，從認識你的家開始', sceneSub());
   }
 

@@ -928,3 +928,7 @@ svg { display: block; }
 @keyframes floorUp { from { opacity: 0; transform: translateY(-46px); } }
 @keyframes floorDown { from { opacity: 0; transform: translateY(46px); } }
 .q-fdot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #2459ed; margin-left: 4px; vertical-align: middle; }
+
+/* floor plan swaps with the area (2房1廳 → 5房2廳) */
+.scene-svg.plan-swap .hs-house { animation: planSwap .45s ease-out; }
+@keyframes planSwap { from { opacity: 0; transform: scale(.97); transform-origin: 50% 60%; } to { opacity: 1; transform: none; } }
