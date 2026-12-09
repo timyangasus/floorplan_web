@@ -297,14 +297,15 @@
       gUp.innerHTML = '';
       // use cases: one small icon in its room; the most important one in blue
       let top = '';
-      cfg.p.filter(i => useFloor(i) === (st.vf || 0)).forEach(i => {
+      // results page (draggable) shows devices only, no use-case icons
+      (opts.draggable ? [] : cfg.p).filter(i => useFloor(i) === (st.vf || 0)).forEach(i => {
         const u = USES[i], at = useAt(i), q = p(at[0], at[1], 30), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
         const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 11}" y="${q[1] - 11}" width="22" height="22" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" `);
         top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="18" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.6" filter="drop-shadow(0 3px 4px #2c4a7a2e)"/>${ico}${main ? `<circle cx="${q[0] + 15}" cy="${q[1] - 15}" r="8.5" fill="#f1a33a" stroke="#fff" stroke-width="1.6"/><text x="${q[0] + 15}" y="${q[1] - 11}" font-size="11" fill="#fff" text-anchor="middle">★</text>` : ''}</g>`;
       });
       gTop.innerHTML = top;
       shownUses = new Set(cfg.p); lastFloors = cfg.floors;
-      root.querySelector('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台${cfg.p.filter(i => i !== 0 && useFloor(i) === f).map(() => '<i class="q-fdot"></i>').join('')}</button>`).join('');
+      root.querySelector('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台${opts.draggable ? '' : cfg.p.filter(i => i !== 0 && useFloor(i) === f).map(() => '<i class="q-fdot"></i>').join('')}</button>`).join('');
     }
     const gUp = svg.querySelector('.hs-up'), gTop = svg.querySelector('.hs-top');
     if (opts.static) {
