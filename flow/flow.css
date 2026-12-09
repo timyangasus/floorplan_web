@@ -859,3 +859,15 @@ svg { display: block; }
 .q-note b { display: block; font-size: 14px; color: #182537; }
 .q-note span { font-size: 12px; color: #76869e; }
 @media (max-width: 1100px) { .page.q-split { grid-template-columns: 1fr; } .home2-demo.q-visual { position: relative; top: 0; height: 380px; } }
+/* compact tiles in the questionnaire split: icon left, text right, one row each */
+.q-split .tiles { gap: 10px; }
+.q-split .tile { display: grid; grid-template-columns: 36px 1fr auto; grid-template-areas: "ico title check" "ico sub check" "star star star"; column-gap: 12px; row-gap: 0; align-items: center; min-height: 0; padding: 12px 14px; border-radius: 12px; }
+.q-split .tile:hover { transform: none; }
+.q-split .tile-ico { grid-area: ico; width: 36px; height: 36px; margin: 0; align-self: center; }
+.q-split .tile-ico svg { width: 19px; height: 19px; }
+.q-split .tile-title { grid-area: title; font-size: 15px; align-self: end; }
+.q-split .tile-sub { grid-area: sub; font-size: 12px; margin: 0; align-self: start; }
+.q-split .tile-check { grid-area: check; position: static; width: 20px; height: 20px; font-size: 12px; }
+.q-split .star { grid-area: star; justify-self: start; margin: 8px 0 0 48px; transform: none; padding: 2px 9px; font-size: 11px; }
+.q-split .q-head { margin-bottom: 18px; }
+.q-split .q-foot { margin-top: 24px; }
