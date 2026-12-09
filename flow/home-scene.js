@@ -299,13 +299,13 @@
       st.ghosts = opts.draggable && cfg.names ? counts.flatMap((k, f) => (f === st.vf ? [] : posFor(f).map((q, i) => ({ x: q.x, y: q.y, f, label: `${f + 1}F · ${labelsFor(f)[i]}` })))) : null;
       drawDyn(false);
       // mini floor stack (bottom left, above the floor buttons): one slab per floor. A floor just added
-      // (e.g. 2 → 3 層) lights up in solid blue until a floor is picked; the floor on screen keeps a blue outline.
+      // (e.g. 2 → 3 層) lights up in solid blue until a floor is picked (only that one is highlighted); otherwise the floor on screen is outlined.
       if (!opts.draggable && cfg.floors > lastFloors) st.litF = cfg.floors - 1;
       if (st.litF != null && st.litF >= cfg.floors) st.litF = null;
       const sw = 92, sh = 26, lift = 15, H = sh + (cfg.floors - 1) * lift + 6;
       let ms = `<svg viewBox="0 0 ${sw + 40} ${H}" width="${sw + 40}" height="${H}" aria-hidden="true">`;
       for (let f = 0; f < cfg.floors; f++) {
-        const y = H - sh - 3 - f * lift, lit = f === st.litF, on = f === st.vf, cls = [f >= lastFloors ? 'hs-drop' : '', lit ? 'hs-lit' : ''].filter(Boolean).join(' ');
+        const y = H - sh - 3 - f * lift, lit = f === st.litF, on = st.litF == null && f === st.vf, cls = [f >= lastFloors ? 'hs-drop' : '', lit ? 'hs-lit' : ''].filter(Boolean).join(' ');
         ms += `<g${cls ? ` class="${cls}"` : ''}><polygon points="${sw / 2},${y} ${sw},${y + sh / 2} ${sw / 2},${y + sh} 0,${y + sh / 2}" fill="${lit ? '#2459ed' : on ? '#dbe6ff' : '#f4f7fc'}" fill-opacity="${lit ? .85 : 1}" stroke="${lit || on ? '#2459ed' : '#c9d5e6'}" stroke-width="${lit ? 1.8 : 1.3}"/><text x="${sw + 8}" y="${y + sh / 2 + 4}" font-size="${lit ? 12.5 : 11}" font-weight="800" fill="${lit || on ? '#2459ed' : '#6a7a90'}">${f + 1}F</text></g>`;
       }
       root.querySelector('.q-stack').innerHTML = cfg.floors > 1 ? ms + '</svg>' : '';
