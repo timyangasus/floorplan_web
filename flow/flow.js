@@ -210,9 +210,8 @@
   // ── 1_010 Needs ──
   function renderNeeds(el) {
     el.innerHTML = `<div class="page">${qHeader(1, '你怎麼使用網路？', '選擇使用情境，對應的功能會自動納入評估。')}
-      <span class="q-label">使用情境<span class="opt">可複選</span></span>
+      <div class="q-label-row"><span class="q-label">使用情境<span class="opt">可複選</span></span><label class="q-top" id="topHint"></label></div>
       <div class="tiles" id="tiles"></div>
-      <div class="q-top" id="topHint"></div>
       <div class="q-foot"><button class="link-btn" data-to="home">‹ 返回首頁</button><button class="btn" id="next">下一步</button></div></div>`;
     const scene = withScene(el);
     const draw = () => {
@@ -224,8 +223,9 @@
       }).join('');
       $('next').disabled = !state.p.length;
       $('next').textContent = state.p.length ? '下一步' : '請至少選擇一個使用情境';
-      $('topHint').innerHTML = state.p.length > 1 ? `<span class="q-mini">最重要的是</span><div class="chips">${state.p.map(i => `<button class="chip${state.top === i ? ' on' : ''}" data-top="${i}">${E.primaryNames[i]}</button>`).join('')}</div>` : '';
-      $('topHint').querySelectorAll('[data-top]').forEach(b => (b.onclick = () => { state.top = +b.dataset.top; save(); draw(); }));
+      // 最重要的是: compact select on the label line, so it is visible without scrolling and doesn't push the tiles
+      $('topHint').innerHTML = state.p.length > 1 ? `<span class="q-mini">最重要的是</span><select class="q-top-sel" id="topSel">${state.p.map(i => `<option value="${i}"${state.top === i ? ' selected' : ''}>${E.primaryNames[i]}</option>`).join('')}</select>` : '';
+      if ($('topSel')) $('topSel').onchange = e => { state.top = +e.target.value; save(); draw(); };
       $('tiles').querySelectorAll('.tile').forEach(t => (t.onclick = e => {
         const i = +t.dataset.i;
         state.p = state.p.includes(i) ? state.p.filter(x => x !== i) : [...state.p, i].sort();

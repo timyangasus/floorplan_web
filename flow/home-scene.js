@@ -160,12 +160,12 @@
     // ── Questionnaire scene: reacts to the answers (use cases → devices in rooms, floors → stacked slabs, est. units → nodes) ──
     const SPOTS = [[[190, 140]], [[130, 105], [320, 235]], [[110, 90], [330, 85], [270, 255]], [[100, 85], [330, 80], [300, 260], [90, 255]]];
     const USES = [
-      { at: [380, 40], label: '全屋覆蓋' },
-      { at: [362, 288], label: '遊戲 · 低延遲', fat: true },
-      { at: [306, 200], label: '視訊會議' },
-      { at: [204, 108], label: '4K 串流' },
-      { at: [64, 140], label: '直播上傳' },
-      { at: [60, 250], label: '智慧家庭 · IoT', dots: [[40, 40], [262, 58], [404, 182], [100, 250], [392, 302], [250, 300], [180, 30]] },
+      { at: [395, 60], label: '全屋覆蓋' },
+      { at: [360, 280], label: '遊戲' },
+      { at: [300, 200], label: '居家工作' },
+      { at: [200, 108], label: '影音串流' },
+      { at: [70, 135], label: '直播／內容創作' },
+      { at: [120, 255], label: '智慧家庭' },
     ];
     const cfg = { p: [], top: 0, floors: 1, n: 1 };
     let shownUses = new Set(), lastFloors = 1;
@@ -187,21 +187,12 @@
       }
       root.querySelector('.q-stack').innerHTML = cfg.floors > 1 ? ms + '</svg>' : '';
       gUp.innerHTML = '';
-      // use-case devices in the rooms, linked to the nearest router
-      const routers = st.pos.map(n => p(n.x, n.y, 30));
-      const near = q => routers.reduce((b, r) => (Math.hypot(r[0] - q[0], r[1] - q[1]) < Math.hypot(b[0] - q[0], b[1] - q[1]) ? r : b), routers[0] || q);
+      // use cases: one small icon in its room; the most important one in blue
       let top = '';
-      if (cfg.p.includes(0)) [[20, 20], [400, 20], [20, 300], [400, 300]].forEach(([x, y], i) => { const c = p(x, y, 4); top += `<circle class="hs-weak" style="animation-delay:${i * .15}s" cx="${c[0]}" cy="${c[1]}" r="16" fill="#f0a35a55" stroke="#e9894a" stroke-width="1.5"/>`; });
       cfg.p.forEach(i => {
-        const u = USES[i], q = p(u.at[0], u.at[1], 34), r = near(q), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
-        let g = '';
-        if (u.dots) u.dots.forEach(([x, y]) => { const d = p(x, y, 20), rr = near(d); g += `<line x1="${d[0]}" y1="${d[1]}" x2="${rr[0]}" y2="${rr[1]}" stroke="#7aa0f0" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><circle cx="${d[0]}" cy="${d[1]}" r="4.5" fill="#fff" stroke="#2459ed" stroke-width="1.5"/>`; });
-        if (i !== 0) g += `<line x1="${q[0]}" y1="${q[1]}" x2="${r[0]}" y2="${r[1]}" stroke="#2459ed" stroke-width="${u.fat ? 4 : 1.6}" ${u.fat ? 'stroke-linecap="round" opacity=".55"' : 'stroke-dasharray="4 5" opacity=".6"'}/>`;
-        const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 9}" y="${q[1] - 9}" width="18" height="18" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" `);
-        const w = u.label.length * 12 + 18;
-        g += `<circle cx="${q[0]}" cy="${q[1]}" r="${main ? 17 : 15}" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.5"/>${ico}`
-          + `<rect x="${q[0] + 20}" y="${q[1] - 11}" width="${w}" height="22" rx="11" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#dce5f2'}"/><text x="${q[0] + 20 + w / 2}" y="${q[1] + 4}" font-size="12" text-anchor="middle" fill="${main ? '#fff' : '#36507a'}">${main ? '★ ' : ''}${u.label}</text>`;
-        top += `<g class="hs-use${fresh}" opacity="${cfg.p.length > 1 && !main ? .82 : 1}" style="transform-origin:${q[0]}px ${q[1]}px">${g}</g>`;
+        const u = USES[i], q = p(u.at[0], u.at[1], 30), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
+        const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 8}" y="${q[1] - 8}" width="16" height="16" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" `);
+        top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="13" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.5" filter="drop-shadow(0 2px 3px #2c4a7a22)"/>${ico}</g>`;
       });
       gTop.innerHTML = top;
       shownUses = new Set(cfg.p); lastFloors = cfg.floors;
