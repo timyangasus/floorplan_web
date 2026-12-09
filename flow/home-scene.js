@@ -39,7 +39,9 @@
     ],
   };
   const CARDS = {
-    form: () => `<div class="dc-row"><span>室內面積</span><b>30 坪 · 2 層</b></div><div class="dc-chips">${['全屋覆蓋', '遊戲', '居家工作', '影音串流'].map((t, i) => `<span class="dc-chip${i === 0 || i === 2 ? ' pick' : ''}" style="animation-delay:${.5 + i * .45}s">${t}</span>`).join('')}</div>`,
+    // 填寫需求: a checklist that ticks itself off, so the page moves as soon as it opens
+    form: () => '<div class="dc-head">你的需求清單</div>' + [['室內面積', '30 坪'], ['樓層', '2 層'], ['使用情境', '全屋覆蓋・居家工作'], ['你還在意', '家庭管理與安全']].map(([k, v], i) => `<div class="dc-check" style="--d:${.35 + i * .6}s"><span class="dc-box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4 6.6 11.3 12.6 4.8"/></svg></span><span>${k}</span><b>${v}</b></div>`).join('')
+      + '<div class="dc-done" style="--d:2.85s">✓ 已完成，估算 2 台</div>',
     rank: () => [['GT-BE19000AI', '本期主打'], ['BT8', 'Mesh 套組'], ['GT-BE98', '四頻']].map(([m, t], i) => `<div class="dc-rank" style="animation-delay:${.3 + i * .35}s"><span class="dc-no">${i + 1}</span><b>${m}</b><small>${t}</small></div>`).join(''),
     source: () => ['預設格局', '上傳圖檔', '積木拼平面圖'].map((t, i) => `<span class="dc-src" style="animation-delay:${i * 1.2}s">${t}</span>`).join(''),
     devices: () => `<div class="dc-row"><span>主路由器</span><b>GT-BE19000AI × 1</b></div><div class="dc-row"><span>Mesh 節點</span><b class="dc-count">BT8 × <i>0</i></b><span class="dc-plus">＋</span></div>`,
