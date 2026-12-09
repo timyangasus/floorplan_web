@@ -1163,16 +1163,21 @@ svg { display: block; }
   .hx-row { flex-wrap: wrap; }
   .hx-row-actions { width: 100%; justify-content: flex-end; }
 }
-/* 我的規劃: one section per source */
-.hx-sec { margin-bottom: 34px; }
-.hx-sec-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 0 14px; margin-bottom: 16px; border-bottom: 2px solid #182537; }
-.hx-sec-recommend .hx-sec-head { border-bottom-color: #2459ed; }
-.hx-sec-head .hx-origin { font-size: 17px; padding: 5px 14px 5px 5px; }
-.hx-sec-head .hx-origin i { width: 30px; height: 30px; border-radius: 8px; }
-.hx-sec-head .hx-origin i svg { width: 18px; height: 18px; }
-.hx-sec-count { font-size: 14px; font-weight: 700; color: #2a3b55; }
-.hx-sec-head p { margin: 0; flex: 1; min-width: 240px; font-size: 14px; color: #4d6280; }
-.hx-sec-head .btn { flex: none; }
+/* 我的規劃: tabs 全部 / 需求分析與推薦 / 自行配置與模擬 */
 .hx-sec-empty { background: #fff; border: 1px dashed #c9d6e8; border-radius: 14px; padding: 26px; text-align: center; color: #56667d; font-size: 15px; }
 .hx-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
-.hx-tools { justify-content: flex-end; margin: 18px 0 20px; }
+.hx-tools { margin: 22px 0 20px; border-bottom: 1px solid #d6dfea; padding-bottom: 0; align-items: flex-end; }
+.hx-tools-right { display: flex; gap: 10px; align-items: center; padding-bottom: 10px; }
+.hx-tabs { gap: 2px; }
+.hx-tabs button { display: inline-flex; align-items: center; gap: 8px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 12px 16px; font-size: 16px; font-weight: 600; color: #4d6280; margin-bottom: -1px; }
+.hx-tabs button:hover { background: none; color: #182537; }
+.hx-tabs button i { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; background: #e6eaf0; color: #4d6280; }
+.hx-tabs button i svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; }
+.hx-tabs button span { font-size: 13px; background: #e6eaf0; color: #2a3b55; border-radius: 10px; padding: 1px 8px; }
+.hx-tabs button.selected { background: none; box-shadow: none; border-color: #182537; color: #182537; font-weight: 700; }
+.hx-tabs .hx-tab-recommend.selected { border-color: #2459ed; color: #1e46c8; }
+.hx-tabs .hx-tab-recommend.selected i { background: #2459ed; color: #fff; }
+.hx-tabs .hx-tab-recommend.selected span { background: #e4ebff; color: #1e46c8; }
+.hx-tabs .hx-tab-free.selected i { background: #182537; color: #fff; }
+.hx-preview { padding: 34px 20px 14px; height: 165px; }
+@media (max-width: 900px) { .hx-tools-right { width: 100%; } .hx-tabs button { padding: 10px; font-size: 14px; } }

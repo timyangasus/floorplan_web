@@ -837,14 +837,15 @@
     }
     const isNew = x => plansVisitNew.has(x.id);
     const items = store.plans.map(x => ({ x, origin: isPlan(x) ? 'free' : 'recommend' })).sort((a, b) => b.x.updatedAt - a.x.updatedAt);
-    const q = (state.hxQuery || '').trim().toLowerCase();
+    const filter = state.hxFilter || 'all', q = (state.hxQuery || '').trim().toLowerCase();
+    const nRec = items.filter(i => i.origin === 'recommend').length;
     const needs = pr => (pr.p || []).map(i => E.primaryNames[i]).join('、');
-    const list = items.filter(({ x }) => [x.name, x.label || '', x.bundle || '', ...(x.top || []), needs(x.prefs)].join(' ').toLowerCase().includes(q));
+    const list = items.filter(({ x, origin }) => (filter === 'all' || origin === filter) && [x.name, x.label || '', x.bundle || '', ...(x.top || []), needs(x.prefs)].join(' ').toLowerCase().includes(q));
     const nameRow = x => `<div class="hx-heading"><h2><span class="plan-name">${esc(x.name)}</span><button class="plan-icon" data-rename="${x.id}" title="改名" aria-label="改名">✎</button></h2>${isNew(x) ? '<span class="tag tag-new">NEW</span>' : ''}</div>`;
     const recCard = x => {
       const tried = triedPlans(x.prefs).sort((a, b) => b.updatedAt - a.updatedAt);
       return `<article class="hx-card hx-card-recommend${isNew(x) ? ' is-new' : ''}">
-        <div class="hx-preview hx-recommend">${(x.top || []).slice(0, 3).map((id, i) => `<figure class="hx-pick"><img src="${productImg(id)}" alt="" onerror="this.style.visibility='hidden'"><figcaption>${i + 1}. ${esc(id)}</figcaption></figure>`).join('')}</div>
+        <div class="hx-preview hx-recommend">${(x.top || []).slice(0, 3).map((id, i) => `<figure class="hx-pick"><img src="${productImg(id)}" alt="" onerror="this.style.visibility='hidden'"><figcaption>${i + 1}. ${esc(id)}</figcaption></figure>`).join('')}${originTag('recommend')}</div>
         <div class="hx-body">${nameRow(x)}
           <div class="hx-facts"><span>${hxArea(x.prefs)} · ${x.prefs.floors} 層</span><span>${esc(needs(x.prefs))}</span></div>
           <div class="hx-detail"><span>推薦第一名配置套組</span><strong>${esc(x.bundle || '—')}</strong>
@@ -856,7 +857,7 @@
     const planCard = x => {
       const src = recOf(x);
       return `<article class="hx-card hx-card-free${isNew(x) ? ' is-new' : ''}">
-        <div class="hx-preview hx-free">${planThumb(x)}</div>
+        <div class="hx-preview hx-free">${planThumb(x)}${originTag('free')}</div>
         <div class="hx-body">${nameRow(x)}
           <div class="hx-facts"><span>${hxArea(x.prefs)} · ${x.prefs.floors} 層</span><span>共 ${x.units || 0} 台</span></div>
           <div class="hx-detail"><span>目前設備</span><strong>${esc(x.label || '尚未放置設備')}</strong>
@@ -868,18 +869,14 @@
     el.innerHTML = `<div class="page hx-page">
       <div class="hx-head"><div><div class="eyebrow">YOUR WI-FI PLANS</div><h1 class="page-title">我的規劃紀錄<span class="hx-dot">。</span></h1><p class="page-sub">依照開始的方式，找回每一份推薦與擺放方案。</p></div>
 </div>
-      <div class="hx-tools"><input class="hx-search" id="hxSearch" aria-label="搜尋住宅、需求或機種" placeholder="搜尋住宅、需求或機種" value="${esc(state.hxQuery || '')}"></div>
-      ${items.length ? [['recommend', '每次查看推薦結果留下一筆：你的需求、推薦機種排行與配置套組。', '還沒有推薦紀錄。', '開始需求分析'], ['free', '住宅平面圖與設備擺放。從推薦「試擺」的方案也在這裡，換裝置會更新同一張卡。', '還沒有配置方案。', '自行配置']].map(([o, desc, none]) => {
-        const cards = list.filter(i => i.origin === o), total = items.filter(i => i.origin === o).length;
-        return `<section class="hx-sec hx-sec-${o}">
-          <div class="hx-sec-head">${originTag(o)}<span class="hx-sec-count">${total} 筆</span><p>${desc}</p>
-            <button class="btn btn-sm btn-outline" ${o === 'recommend' ? 'data-go-rec' : 'data-go-plan'}>＋ ${o === 'recommend' ? '新的需求分析' : '新的配置'}</button></div>
-          ${cards.length ? `<div class="hx-grid">${cards.map(i => (o === 'recommend' ? recCard(i.x) : planCard(i.x))).join('')}</div>` : `<div class="hx-sec-empty">${total ? '沒有符合搜尋的紀錄' : none}</div>`}
-        </section>`;
-      }).join('')
+      <div class="hx-tools"><div class="hx-tabs" role="tablist" aria-label="紀錄來源">${[['all', '全部', items.length], ['recommend', '需求分析與推薦', nRec], ['free', '自行配置與模擬', items.length - nRec]].map(([v, t, n]) => `<button role="tab" class="hx-tab-${v}${filter === v ? ' selected' : ''}" aria-selected="${filter === v}" data-hxf="${v}">${v === 'all' ? '' : `<i>${v === 'recommend' ? ROUTE_ICON.rec : ROUTE_ICON.plan}</i>`}${t}<span>${n}</span></button>`).join('')}</div>
+        <div class="hx-tools-right">${filter === 'recommend' ? '<button class="btn btn-sm btn-outline" data-go-rec>＋ 新的需求分析</button>' : filter === 'free' ? '<button class="btn btn-sm btn-outline" data-go-plan>＋ 新的配置</button>' : ''}<input class="hx-search" id="hxSearch" aria-label="搜尋住宅、需求或機種" placeholder="搜尋住宅、需求或機種" value="${esc(state.hxQuery || '')}"></div></div>
+      ${list.length ? `<div class="hx-grid">${list.map(i => (i.origin === 'recommend' ? recCard(i.x) : planCard(i.x))).join('')}</div>`
+        : items.length ? `<div class="hx-sec-empty">${q ? '沒有符合搜尋的紀錄' : filter === 'recommend' ? '還沒有推薦紀錄。' : '還沒有配置方案。'}</div>`
         : `<div class="hx-empty"><span class="hx-empty-glyph">⌂</span><h2>還沒有規劃紀錄</h2><p>查看推薦結果，或選好設備進入模擬，就會自動儲存。</p>${homeChoices()}</div>`}
       <div class="hx-foot">依最後修改時間排序</div>
     </div>`;
+    el.querySelectorAll('[data-hxf]').forEach(b => (b.onclick = () => { state.hxFilter = b.dataset.hxf; save(); rerenderKeepScroll(); }));
     const search = $('hxSearch');
     search.oninput = () => { state.hxQuery = search.value; const pos = search.selectionStart; rerenderKeepScroll(); const s2 = $('hxSearch'); s2.focus(); s2.setSelectionRange(pos, pos); };
     el.querySelectorAll('[data-rec]').forEach(b => (b.onclick = () => openRecord(b.dataset.rec)));
