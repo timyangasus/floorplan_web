@@ -313,8 +313,10 @@
     const sel = currentBundle(bundles);
     const label = b => `${esc(b.r.id)}${b.N > 1 ? `＋${esc(b.n.id)}` : ''}`;
     const req = [areaText(u.area), `${u.floors} 層`, u.p.map(i => E.primaryNames[i] + (i === u.top && u.p.length > 1 ? '★' : '')).join('、'), ...u.s.map(i => E.secondaryNames[i])].filter(Boolean).join(' · ');
-    const chips = (g, opts, cur, name) => `<div class="rs-filter"><span>${name}</span><div class="rs-chips"><button class="rs-chip${cur.length ? '' : ' on'}" data-f="${g}" data-v="">全部</button>${opts.map(([v, t]) => `<button class="rs-chip${cur.includes(v) ? ' on' : ''}" data-f="${g}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
-    const sortSeg = (k, opts, cur) => `<div class="rs-filter"><span>排序方式</span>${v25Seg(`data-sort-${k}`, opts, cur)}</div>`;
+    const chips = (g, opts, cur, name) => `<div class="rs-row"><span class="rs-lbl">${name}</span><div class="rs-chips"><button class="rs-chip${cur.length ? '' : ' on'}" data-f="${g}" data-v="">全部</button>${opts.map(([v, t]) => `<button class="rs-chip${cur.includes(v) ? ' on' : ''}" data-f="${g}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+    const sortSeg = (k, opts, cur, extra = '') => `<div class="rs-row rs-row-sort"><span class="rs-lbl">排序方式</span><div class="rs-chips">${v25Seg(`data-sort-${k}`, opts, cur)}${extra}</div></div>`;
+    // filters + sort as one aligned panel (label column | options); the long rules fold into 「篩選與排序說明」
+    const panel = (rows, note) => `<div class="rs-panel">${rows}</div><details class="rs-info"><summary>篩選與排序說明</summary><p>${note}</p></details>`;
     const brandOpts = BRANDS.map(v => [v, v]), tierOpts = TIERS.map(v => [v, E.tierNames[v]]);
     const spec = m => [`WiFi ${m.wifi}`, `${m.bands} 頻`, m.ai ? 'AI 核心' : '', m.special !== '無' ? m.special : ''].filter(Boolean).join(' · ');
     const bundleCard = (b, i) => `<article class="rs-card${sel && bundleKey(b) === bundleKey(sel) ? ' on' : ''}" data-pick="${i}" tabindex="0">
@@ -343,16 +345,15 @@
       ${u.country !== 'TW' ? '<div class="card empty">此地區尚未建立價表與可推薦機種，請改選台灣。</div>' : `
       <section class="rs-sec">
         <div class="rs-head"><h3>推薦配置套組<span>${bundles.length}</span></h3><small>主機＋Node 一次搭好，台數依面積逐層估算</small></div>
-        <div class="rs-filters">${chips('bbrand', brandOpts, state.bBrands, '主機品牌／系列')}${chips('btier', tierOpts, state.bTiers, '主機產品定位篩選')}${sortSeg('b', [['fit', '建議排序'], ['cost', '較低整組參考成本優先']], state.bSort)}</div>
-        <p class="rs-note">僅篩選主路由器；Node 依空間與需求搭配，可跨系列與定位。${state.bSort === 'cost' ? '成本排序：依整組參考成本由低到高（不顯示金額），主打不插隊。' : '建議排序：依需求適配、整組參考成本與本期主打加權。'}台數為面積模型估算（每層至少 1 台、最多 6 台），非實測保證。</p>
+        ${panel(chips('bbrand', brandOpts, state.bBrands, '主機品牌／系列') + chips('btier', tierOpts, state.bTiers, '主機產品定位') + sortSeg('b', [['fit', '建議排序'], ['cost', '較低整組參考成本優先']], state.bSort),
+          `僅篩選主路由器；Node 依空間與需求搭配，可跨系列與定位。${state.bSort === 'cost' ? '成本排序：依整組參考成本由低到高（不顯示金額），主打不插隊。' : '建議排序：依需求適配、整組參考成本與本期主打加權。'}台數為面積模型估算（每層至少 1 台、最多 6 台），非實測保證。`)}
         ${bundles.length ? `<div class="rs-list">${bundles.slice(0, showBundles ? 10 : B_SHOW).map(bundleCard).join('')}</div>
         ${bundles.length > B_SHOW ? `<button class="rs-more" id="moreBundles">${showBundles ? '收起 ▴' : `查看全部 ${bundles.length} 組 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前主機篩選的配置；請放寬篩選。</div>'}
       </section>
       <section class="rs-sec">
         <div class="rs-head"><h3>推薦機種排行<span>${models.length}</span></h3><small>優先考慮哪一型號（不代表一台就能覆蓋）</small></div>
-        <div class="rs-filters">${chips('brand', brandOpts, state.brands, '品牌／系列')}${chips('tier', tierOpts, state.tiers, '產品定位篩選')}${sortSeg('m', [['fit', '建議排序'], ['cost', '較低參考成本優先']], state.mSort)}
-          <label class="rs-check"><input type="checkbox" id="travel" ${state.includeTravel ? 'checked' : ''}>納入旅行系列</label></div>
-        <p class="rs-note">先選擇產品定位，再決定排列方式；成本排序只比較符合篩選條件的候選。${state.mSort === 'cost' ? '成本排序：依滿足室內面積所需的同型配置參考成本由低到高（並非單台售價、不顯示金額），主打與技術世代不插隊。' : '建議排序：本期主打 → 技術世代（WiFi＋AI 核心）→ 需求與成本綜合分；主打與技術世代優先會調整順位。'}所需台數請看「推薦配置套組」。</p>
+        ${panel(chips('brand', brandOpts, state.brands, '品牌／系列') + chips('tier', tierOpts, state.tiers, '產品定位') + sortSeg('m', [['fit', '建議排序'], ['cost', '較低參考成本優先']], state.mSort, `<label class="rs-check"><input type="checkbox" id="travel" ${state.includeTravel ? 'checked' : ''}>納入旅行系列</label>`),
+          `先選擇產品定位，再決定排列方式；成本排序只比較符合篩選條件的候選。${state.mSort === 'cost' ? '成本排序：依滿足室內面積所需的同型配置參考成本由低到高（並非單台售價、不顯示金額），主打與技術世代不插隊。' : '建議排序：本期主打 → 技術世代（WiFi＋AI 核心）→ 需求與成本綜合分；主打與技術世代優先會調整順位。'}所需台數請看「推薦配置套組」。`)}
         ${models.length ? `<div class="rs-list">${models.slice(0, showMoreModels ? 10 : M_SHOW).map(modelCard).join('')}</div>
         ${models.length > M_SHOW ? `<button class="rs-more" id="moreModels">${showMoreModels ? '收起 ▴' : `查看全部 ${models.length} 款 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前品牌與定位篩選的機種；請放寬篩選。</div>'}
       </section>
