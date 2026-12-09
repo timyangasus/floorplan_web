@@ -75,7 +75,7 @@
     { id: 'model', code: '2_020', rail: 'rank', description: '機種詳情：規格、功能與需求適配度，可前往購買或試擺', render: renderModel },
     { id: 'exit', code: '2_030', rail: 'rank', description: '購買（約 30%）：列出所選配置，按鈕開新分頁前往 ASUS 線上購物', render: renderExit },
     { id: 'floorplan', code: '3_010', rail: 'plan', description: 'Floor plan 操作環境（約 70%）：自動存成方案；「試其他套組」右側選單直接替換本方案裝置，「重置擺放」讓機器回預設位置', render: renderFloorplan },
-    { id: 'plans', code: '4_010', rail: 'plans', description: '我的規劃：資料夾分頁（推薦紀錄藍、自由配置綠），分頁內顯示該來源資訊與方案；推薦紀錄刪除後方案移到「自由配置」', render: renderPlans },
+    { id: 'plans', code: '4_010', rail: 'plans', description: '我的規劃紀錄（v2.5）：依開始方式分「需求分析與推薦／自行配置與模擬」，卡片代表一份需求規劃或一個住宅；點開看依推薦設備（或住宅）分組的擺放方案', render: renderPlans },
   ];
   const screenById = Object.fromEntries(SCREENS.map(s => [s.id, s]));
 
@@ -94,7 +94,7 @@
       + '<div class="rail-spacer"></div>'
       + `<button class="rail-btn" id="railSettings" data-tip="設定" aria-label="設定" aria-haspopup="dialog">${I.admin}</button>`
       + `<button class="rail-btn" id="railAccount" data-tip="帳號・登入（示意）" aria-label="帳號">${I.account}</button>`;
-    $('rail').querySelectorAll('[data-to]').forEach(b => (b.onclick = () => go(b.dataset.to)));
+    $('rail').querySelectorAll('[data-to]').forEach(b => (b.onclick = () => { if (b.dataset.to === 'plans' && state.planView) { state.planView = null; save(); if (currentId() === 'plans') render(); } go(b.dataset.to); }));
     $('railSettings').onclick = e => { e.stopPropagation(); toggleSettings(); };
     $('railAccount').onclick = () => toast('示意：開啟 ASUS 帳號登入');
   }
@@ -810,106 +810,192 @@
       + '</svg>';
   }
 
-  // ── 4_010 我的規劃 ──
-  // Grouped by 推薦紀錄: each record expands to the plans tried from it. Records and plans are
-  // deleted independently; plans whose record was deleted are gathered under 自由配置.
+  // ── 4_010 我的規劃（v2.5「我的規劃紀錄」）──
+  // Two kinds of records, as in v2.5:
+  //   需求分析與推薦 = one 推薦紀錄 (one set of answers); its plans are grouped by the recommended set/model.
+  //   自行配置與模擬 = one home (plans made without a 推薦紀錄, grouped by home inputs); all its plans in one group.
+  // The list shows one card per record; a card opens the record page with its groups and 擺放方案.
+  const hxHash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'h' + (h >>> 0).toString(36); };
+  function planProjects() {
+    const recs = store.plans.filter(x => !isPlan(x));
+    const out = recs.map(rc => ({ key: 'r' + rc.id, origin: 'recommend', rec: rc, title: rc.name, prefs: rc.prefs, plans: triedPlans(rc.prefs), createdAt: rc.createdAt, updatedAt: rc.updatedAt }));
+    const homes = new Map();
+    store.plans.filter(x => isPlan(x) && !recOf(x)).forEach(pl => {
+      const k = hxHash(prefSig(pl.prefs));
+      if (!homes.has(k)) homes.set(k, { key: k, origin: 'free', rec: null, title: (store.homeNames || {})[k] || '我的住宅', prefs: pl.prefs, plans: [], createdAt: pl.createdAt, updatedAt: 0 });
+      homes.get(k).plans.push(pl);
+    });
+    // unnamed homes: 我的住宅, 我的住宅 2, … (oldest first)
+    [...homes.values()].filter(h => !(store.homeNames || {})[h.key]).sort((a, b) => a.createdAt - b.createdAt).forEach((h, i) => { if (i) h.title = '我的住宅 ' + (i + 1); });
+    out.push(...homes.values());
+    out.forEach(p => {
+      p.plans.sort((a, b) => b.updatedAt - a.updatedAt);
+      p.updatedAt = Math.max(p.updatedAt || 0, ...p.plans.map(x => x.updatedAt));
+      // groups: per recommended set (recommend) / one 住宅配置 group (free)
+      const gm = new Map();
+      p.plans.slice().sort((a, b) => a.createdAt - b.createdAt).forEach(pl => {
+        const gk = p.origin === 'free' ? 'home' : pl.bundleId || pl.label;
+        if (!gm.has(gk)) gm.set(gk, { key: gk, plans: [] });
+        gm.get(gk).plans.push(pl);
+      });
+      p.groups = [...gm.values()];
+      p.groups.forEach(g => {
+        const n = +((g.plans[0].bundleId || '').split('|')[2]) || g.plans[0].units || 1;
+        g.n = n; g.kind = p.origin === 'free' ? '住宅模擬圖' : n > 1 ? '推薦配置套組' : '推薦機種';
+        g.label = p.origin === 'free' ? p.title : g.plans[0].label;
+        g.plans.sort((a, b) => b.updatedAt - a.updatedAt);
+      });
+    });
+    return out.sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+  const ORIGIN = { free: '自行配置與模擬', recommend: '需求分析與推薦' };
+  const hxArea = pr => (pr.areaUnit === 'ping' ? (pr.area / PING).toFixed(0) + ' 坪' : Math.round(pr.area) + ' m²');
+  const hxTime = ts => new Intl.DateTimeFormat('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ts));
+  function copyPlanEntry(pl, extra = {}) {
+    const n = JSON.parse(JSON.stringify(pl));
+    store.seq = (store.seq || 0) + 1;
+    Object.assign(n, { id: 'pl_' + Date.now() + '_' + store.seq, createdAt: Date.now(), updatedAt: Date.now() }, extra);
+    return n;
+  }
+
   function renderPlans(el) {
     capturePlan();
-    const recs = store.plans.filter(x => !isPlan(x)).sort((x, y) => y.updatedAt - x.updatedAt);
-    const plansOnly = store.plans.filter(isPlan);
-    const groups = recs.map(rc => ({ key: rc.id, rec: rc, plans: triedPlans(rc.prefs).sort((x, y) => y.updatedAt - x.updatedAt) }));
-    const orphans = plansOnly.filter(p => !recOf(p)).sort((x, y) => y.updatedAt - x.updatedAt);
-    // 自由配置 only appears when there are plans whose 推薦紀錄 was deleted.
-    if (orphans.length) groups.push({ key: 'other', rec: null, plans: orphans });
+    const projects = planProjects();
     // New since the last visit: worked out once when entering the page, so badges stay during this visit.
     if (screenEntered || !plansVisitNew) {
       const seen = store.seenAt || 0;
       plansVisitNew = new Set(store.plans.filter(x => x.createdAt > seen).map(x => x.id));
-      if (plansVisitNew.size) {
-        const newest = store.plans.filter(x => plansVisitNew.has(x.id)).sort((a, b) => b.createdAt - a.createdAt)[0];
-        const g = groups.find(x => (x.rec && x.rec.id === newest.id) || x.plans.some(p => p.id === newest.id));
-        if (g) state.openGroups = [g.key];
-      }
       store.seenAt = Date.now(); savePlans();
       renderRail('plans');
     }
-    const isNew = x => plansVisitNew.has(x.id);
-    const newTag = '<span class="tag tag-new">NEW</span>';
-    // Open groups: remembered per viewer; by default the group holding the open plan (or the first).
-    if (Array.isArray(state.openGroups) && state.openGroups.length > 1) state.openGroups = state.openGroups.slice(-1);
-    if (!Array.isArray(state.openGroups)) {
-      const cur = activePlan(), g = groups.find(x => cur && x.plans.includes(cur)) || groups[0];
-      state.openGroups = g ? [g.key] : [];
-    }
-    const areaOf = pr => (pr.areaUnit === 'ping' ? (pr.area / PING).toFixed(0) + ' 坪' : Math.round(pr.area) + ' m²');
-    const renameBtn = x => `<button class="plan-icon" data-rename="${x.id}" title="改名" aria-label="改名">✎</button>`;
-    const delBtn = x => `<button class="plan-icon plan-del" data-del="${x.id}" title="刪除" aria-label="刪除"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M7,21q-0.82,0-1.41-0.59T5,19V6H4V4H9V3h6V4h5V6H19V19q0,0.82-0.59,1.41T17,21H7ZM17,6H7V19H17V6ZM9,17h2V8H9v9Zm4,0h2V8H13v9ZM7,6V19V6Z"/></svg></button>`;
-    const created = (x, cls = '') => `<span class="plan-time ${cls}" title="建立時間">${fmtTime(x.createdAt)}</span>`;
-    const planCard = pl => `<div class="plan-card${isNew(pl) ? ' is-new' : ''}">
-        <div class="plan-thumb">${planThumb(pl)}</div>
-        <div class="plan-body">
-          <div class="plan-name-row">${isNew(pl) ? newTag : ''}<span class="plan-name">${esc(pl.name)}</span>${renameBtn(pl)}${created(pl, 'plan-time-inline')}</div>
-          <div class="plan-meta plan-devices">${esc(pl.label)}</div>
-          <div class="plan-meta muted">共 ${pl.units} 台 · ${areaOf(pl.prefs)} · ${pl.prefs.floors} 層</div>
-          <div class="plan-actions"><button class="btn btn-sm" data-open="${pl.id}">開啟</button>${delBtn(pl)}</div>
-        </div></div>`;
-    // Folder tabs: one tab per source (推薦紀錄 = blue, 自由配置 = teal); the selected tab opens into a
-    // panel holding that source's info and its plans, so the plans visibly belong to it.
-    const selKey = (state.openGroups || []).find(k => groups.some(g => g.key === k)) || (groups[0] && groups[0].key);
-    const sel = groups.find(g => g.key === selKey);
-    const tab = g => {
-      const on = g.key === selKey, fresh = (g.rec && isNew(g.rec)) || g.plans.some(isNew);
-      return `<div class="ftab ${g.rec ? 'ftab-rec' : 'ftab-free'}${on ? ' on' : ''}" data-toggle="${g.key}" role="tab" tabindex="0" aria-selected="${on}">
-          <span class="ftab-dot"></span><span class="ftab-name">${esc(g.rec ? g.rec.name : '自由配置')}</span><span class="ftab-count">${g.plans.length}</span>${fresh ? '<span class="ftab-new" title="有新資料"></span>' : ''}
-        </div>`;
+    const isNew = p => (p.rec && plansVisitNew.has(p.rec.id)) || p.plans.some(x => plansVisitNew.has(x.id));
+    const cur = projects.find(p => p.key === state.planView);
+    if (cur) return renderPlanProject(el, cur, isNew);
+    state.planView = null;
+    const filter = state.hxFilter || 'all', q = (state.hxQuery || '').trim().toLowerCase();
+    const free = projects.filter(p => p.origin === 'free').length;
+    const list = projects.filter(p => (filter === 'all' || p.origin === filter)
+      && [p.title, ...p.groups.map(g => g.label), ...p.plans.map(x => x.name), ...(p.prefs.p || []).map(i => E.primaryNames[i])].join(' ').toLowerCase().includes(q));
+    const card = p => {
+      const rec = p.origin === 'recommend', last = p.plans[0];
+      const tried = p.groups.length;
+      return `<article class="hx-card${isNew(p) ? ' is-new' : ''}">
+        <div class="hx-preview hx-${p.origin}">${last ? planThumb(last) : `<span class="hx-glyph">${rec ? ROUTE_ICON.rec : ROUTE_ICON.plan}</span>`}
+          <span class="hx-origin hx-origin-${p.origin}">${ORIGIN[p.origin]}</span>${isNew(p) ? '<span class="tag tag-new hx-newtag">NEW</span>' : ''}</div>
+        <div class="hx-body">
+          <div class="hx-heading"><h2>${esc(p.title)}</h2><span class="hx-stage">${rec ? '以推薦設備分組' : '以住宅分組'}</span></div>
+          <div class="hx-facts"><span>${hxArea(p.prefs)} · ${p.prefs.floors} 層${rec ? '需求' : ''}</span><span>${rec ? `${tried} 組已試擺 · ${p.plans.length} 個方案` : `${p.plans.length} 個配置方案`}</span></div>
+          <div class="hx-detail"><span>${rec ? '這份需求的設備比較' : '這個家的設備配置'}</span>
+            <strong>${esc(rec ? p.groups.map(g => g.label).join('、') || '尚未選擇推薦設備' : [...new Set(p.plans.map(x => x.label))].join('、'))}</strong>
+            <p>${rec ? '各推薦機種／配置套組分組保存，不覆蓋之前的擺放。' : '在同一張住宅圖中，保存不同機種與擺法。'}</p></div>
+          <div class="hx-time">最後修改 ${hxTime(p.updatedAt)}</div>
+          <div class="hx-actions"><button class="btn btn-sm hx-main" data-proj="${p.key}">${rec ? '查看機種與方案' : '查看住宅配置'}</button>${rec ? `<button class="btn btn-sm btn-outline" data-rec="${p.rec.id}">推薦清單</button>` : ''}</div>
+          <div class="hx-secondary"><button class="link-btn" data-dup="${p.key}">複製整份規劃</button><button class="link-btn hx-del" data-delproj="${p.key}">刪除</button></div>
+        </div></article>`;
     };
-    const panelHead = !sel ? '' : sel.rec
-      ? `<div class="fpanel-head">
-          <div class="fpanel-ico">${sel.rec.top && sel.rec.top[0] ? `<img src="${productImg(sel.rec.top[0])}" alt="" onerror="this.style.visibility='hidden'">` : ''}</div>
-          <div class="fpanel-main">
-            <div class="plan-name-row"><span class="src-kind">推薦紀錄</span>${isNew(sel.rec) ? newTag : ''}<span class="plan-name">${esc(sel.rec.name)}</span>${renameBtn(sel.rec)}</div>
-            <div class="plan-meta"><b>${esc((sel.rec.top || [])[0] || '')}</b>　<span class="muted">${esc(sel.rec.prefs.p.map(i => E.primaryNames[i]).join('、'))} · ${areaOf(sel.rec.prefs)} · ${sel.rec.prefs.floors} 層</span></div>
-          </div>
-          <div class="fpanel-actions">${created(sel.rec, 'plan-time-inline')}<button class="btn btn-ghost btn-sm" data-rec="${sel.rec.id}">查看推薦</button>${delBtn(sel.rec)}</div>
-        </div>`
-      : `<div class="fpanel-head">
-          <div class="fpanel-ico fpanel-ico-free">${I.plans}</div>
-          <div class="fpanel-main"><div class="plan-name-row"><span class="src-kind">自由配置</span></div><div class="plan-meta muted">直接居家配置，或推薦紀錄已刪除的方案</div></div>
-        </div>`;
-    const panel = !sel ? '' : `<div class="fpanel ${sel.rec ? 'fpanel-rec' : 'fpanel-free'}" role="tabpanel">
-        ${panelHead}
-        <div class="fpanel-sub">${sel.plans.length ? `${sel.plans.length} 個方案` : ''}</div>
-        ${sel.plans.length ? `<div class="plan-grid">${sel.plans.map(planCard).join('')}</div>`
-          : `<div class="src-empty"><p>尚無方案</p>${sel.rec ? `<button class="btn btn-sm" data-rec-try="${sel.rec.id}">在我家試擺</button>` : ''}</div>`}
-      </div>`;
-    const counts = [recs.length ? `${recs.length} 筆推薦紀錄` : '', plansOnly.length ? `${plansOnly.length} 個方案` : ''].filter(Boolean).join(' · ');
-    el.innerHTML = `<div class="page">
-      <div class="res-head"><div><div class="eyebrow">我的規劃</div><h1 class="page-title" style="margin-top:6px">我的家</h1>
-        <p class="page-sub">${groups.length ? counts + '；點分頁查看它的方案' : '還沒有紀錄。看完推薦結果或進入居家配置後，會自動存在這裡。'}</p></div>
-        ${groups.length ? '<div class="plans-new"><button class="btn btn-sm btn-outline" data-go-rec>＋ 推薦機種</button><button class="btn btn-sm btn-outline btn-outline-teal" data-go-plan>＋ 居家配置</button></div>' : ''}</div>
-      ${groups.length ? `<div class="folder"><div class="ftabs" role="tablist">${groups.map(tab).join('')}</div>${panel}</div>` : homeChoices()}
+    el.innerHTML = `<div class="page hx-page">
+      <div class="hx-head"><div><div class="eyebrow">YOUR WI-FI PLANS</div><h1 class="page-title">我的規劃紀錄<span class="hx-dot">。</span></h1><p class="page-sub">依照開始的方式，找回每一個比較與擺放方案。</p></div>
+        <button class="btn hx-new" data-go-home>＋ 建立新規劃</button></div>
+      <div class="hx-notice"><b>本機儲存示範</b><p>紀錄儲存在目前瀏覽器，尚未串接帳號同步。</p></div>
+      <div class="hx-guide">
+        <div><span class="hx-origin hx-origin-free">自行配置與模擬</span><p>住宅模擬圖 <i>／</i> 配置與擺放方案</p></div>
+        <div><span class="hx-origin hx-origin-recommend">需求分析與推薦</span><p>需求規劃 <i>／</i> 推薦機種或配置套組 <i>／</i> 擺放方案</p></div>
+      </div>
+      <div class="hx-tools"><div class="hx-tabs" role="group" aria-label="紀錄來源篩選">${[['all', '全部紀錄', projects.length], ['free', '自行配置與模擬', free], ['recommend', '需求分析與推薦', projects.length - free]].map(([v, t, n]) => `<button class="${filter === v ? 'selected' : ''}" aria-pressed="${filter === v}" data-hxf="${v}">${t}<span>${n}</span></button>`).join('')}</div>
+        <input class="hx-search" id="hxSearch" aria-label="搜尋住宅、需求或機種" placeholder="搜尋住宅、需求或機種" value="${esc(state.hxQuery || '')}"></div>
+      ${list.length ? `<div class="hx-grid">${list.map(card).join('')}</div>`
+        : `<div class="hx-empty"><span class="hx-empty-glyph">⌂</span><h2>${projects.length ? '沒有符合的紀錄' : '還沒有規劃紀錄'}</h2><p>完成需求推薦，或選好路由器進入模擬，就會自動儲存。</p>${projects.length ? '' : homeChoices()}</div>`}
+      <div class="hx-foot">依最後修改時間排序 · 每張卡片代表一份需求規劃或一個住宅</div>
     </div>`;
-    el.querySelectorAll('[data-toggle]').forEach(h => (h.onclick = e => {
-      if (e.target.closest('button, input')) return;
-      state.openGroups = [h.dataset.toggle]; // one tab selected at a time
-      save(); rerenderKeepScroll();
-    }));
-    el.querySelectorAll('.ftab').forEach(t => (t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
-    el.querySelectorAll('[data-rec-try]').forEach(b => (b.onclick = () => openRecord(b.dataset.recTry, true)));
-    el.querySelectorAll('[data-open]').forEach(b => (b.onclick = () => openPlan(b.dataset.open)));
+    el.querySelectorAll('[data-hxf]').forEach(b => (b.onclick = () => { state.hxFilter = b.dataset.hxf; save(); rerenderKeepScroll(); }));
+    const search = $('hxSearch');
+    search.oninput = () => { state.hxQuery = search.value; const pos = search.selectionStart; rerenderKeepScroll(); const s2 = $('hxSearch'); s2.focus(); s2.setSelectionRange(pos, pos); };
+    el.querySelectorAll('[data-go-home]').forEach(b => (b.onclick = () => go('home')));
+    el.querySelectorAll('[data-proj]').forEach(b => (b.onclick = () => { state.planView = b.dataset.proj; save(); render(); $('screen').scrollTop = 0; }));
     el.querySelectorAll('[data-rec]').forEach(b => (b.onclick = () => openRecord(b.dataset.rec)));
-    el.querySelectorAll('[data-del]').forEach(b => (b.onclick = async e => {
-      e.stopPropagation();
-      const x = store.plans.find(y => y.id === b.dataset.del);
-      if (!x) return;
-      const n = isPlan(x) ? 0 : triedPlans(x.prefs).length;
-      const ok = await askConfirm(`刪除「${x.name}」？`, isPlan(x) ? '刪除後無法復原。' : n ? `底下 ${n} 個方案不會刪除，會移到「自由配置」。` : '刪除後無法復原。');
-      if (!ok) return;
+    el.querySelectorAll('[data-dup]').forEach(b => (b.onclick = () => {
+      const p = projects.find(x => x.key === b.dataset.dup); if (!p) return;
+      // a new 'round' keeps the copy apart from the original (records are grouped by their answers)
+      const round = 'dup_' + Date.now(), prefs = Object.assign(JSON.parse(JSON.stringify(p.prefs)), { round });
+      const title = (p.title + '（副本）').slice(0, 30);
+      const plans = p.plans.map(pl => copyPlanEntry(pl, { prefs: Object.assign(JSON.parse(JSON.stringify(pl.prefs)), { round }) }));
+      if (p.rec) store.plans.unshift(Object.assign(JSON.parse(JSON.stringify(p.rec)), { id: 'rc_' + Date.now(), name: title, prefs, createdAt: Date.now(), updatedAt: Date.now() }));
+      else { store.homeNames = store.homeNames || {}; store.homeNames[hxHash(prefSig(plans[0].prefs))] = title; }
+      store.plans.unshift(...plans);
+      savePlans(); render(); toast(`已複製「${p.title}」`);
+    }));
+    el.querySelectorAll('[data-delproj]').forEach(b => (b.onclick = async () => {
+      const p = projects.find(x => x.key === b.dataset.delproj); if (!p) return;
+      if (!(await askConfirm(`刪除「${p.title}」？`, `${p.plans.length ? `連同全部 ${p.plans.length} 個方案一起刪除，` : ''}刪除後無法復原。`))) return;
+      const ids = new Set([...(p.rec ? [p.rec.id] : []), ...p.plans.map(x => x.id)]);
+      store.plans = store.plans.filter(y => !ids.has(y.id));
+      if (ids.has(store.activeId)) { store.activeId = null; state.loadedPlanId = null; save(); }
+      savePlans(); render(); toast(`已刪除「${p.title}」`);
+    }));
+    bindChoices(el);
+  }
+
+  // Record page: the groups of one record and their 擺放方案.
+  function renderPlanProject(el, p, isNew) {
+    const rec = p.origin === 'recommend';
+    const row = (g, pl) => `<div class="hx-row${plansVisitNew.has(pl.id) ? ' is-new' : ''}">
+        <div class="hx-row-thumb">${planThumb(pl)}</div>
+        <div class="hx-row-info"><strong>${plansVisitNew.has(pl.id) ? '<span class="tag tag-new">NEW</span>' : ''}<span class="plan-name">${esc(pl.name)}</span><button class="plan-icon" data-rename="${pl.id}" title="改名" aria-label="改名">✎</button></strong>
+          <span>${esc(pl.label)} · 共 ${pl.units} 台</span><small>最後修改 ${hxTime(pl.updatedAt)}</small></div>
+        <div class="hx-row-actions"><button class="btn btn-sm btn-outline" data-open="${pl.id}">繼續模擬</button><button class="link-btn" data-copy="${pl.id}">複製方案</button><button class="link-btn hx-del" data-del="${pl.id}">刪除</button></div>
+      </div>`;
+    const sub = g => (rec ? (g.n > 1 ? `建議最低 ${g.n} 台` : '從 1 台開始試擺') : '機種與台數由你選擇') + ` · ${g.plans.length} 個方案`;
+    el.innerHTML = `<div class="page hx-page">
+      <button class="hx-back" id="hxBack"><span aria-hidden="true">←</span> 返回所有規劃紀錄</button>
+      <div class="hx-head"><div class="hx-head-main"><span class="hx-origin hx-origin-${p.origin}">${ORIGIN[p.origin]}</span>
+          <input class="hx-name" id="hxName" aria-label="${rec ? '需求規劃名稱' : '住宅名稱'}" maxlength="30" value="${esc(p.title)}">
+          <p class="page-sub">${rec ? `${esc((p.prefs.p || []).map(i => E.primaryNames[i]).join('、'))} · ${hxArea(p.prefs)} · ${p.prefs.floors} 層 · 同一份需求的不同推薦設備` : `${hxArea(p.prefs)} · ${p.prefs.floors} 層 · 同一住宅，各種設備配置與擺放方案。`}</p></div>
+        <button class="btn hx-new" id="hxHeadBtn">${rec ? '返回推薦清單' : '＋ 新增住宅配置'}</button></div>
+      <div class="hx-summary">${rec ? `${p.groups.length} 個機種／套組已試擺，共 ${p.plans.length} 個擺放方案` : `${p.plans.length} 個配置方案，共用這張住宅模擬圖`}<span>修改擺放會更新目前方案；使用「新增擺放方案」或「複製方案」可保留另一種擺法。</span></div>
+      <div class="hx-groups">${p.groups.length ? p.groups.map(g => `<section class="hx-group">
+          <div class="hx-group-head"><div><span class="hx-kind">${g.kind}</span><h2>${esc(g.label)}</h2><p>${sub(g)}</p></div>
+            ${rec ? `<button class="btn btn-sm btn-outline" data-addv="${esc(g.key)}">新增擺放方案</button>` : ''}</div>
+          ${g.plans.map(pl => row(g, pl)).join('')}
+        </section>`).join('')
+        : `<div class="hx-empty"><span class="hx-empty-glyph">⌂</span><h2>還沒有選擇推薦設備</h2><p>回到推薦清單，從機種排行或配置套組選一個開始試擺。</p><button class="btn" data-rec="${rec ? p.rec.id : ''}">查看推薦清單</button></div>`}</div>
+      <p class="hx-foot">機種能力參考官方規格；有效覆蓋與定價為示範假設值，紀錄只儲存在目前瀏覽器。</p>
+    </div>`;
+    $('hxBack').onclick = () => { state.planView = null; save(); render(); $('screen').scrollTop = 0; };
+    const name = $('hxName');
+    name.onchange = () => {
+      const v = name.value.trim().slice(0, 30) || (rec ? p.rec.name : '我的住宅');
+      if (rec) p.rec.name = v; else { store.homeNames = store.homeNames || {}; store.homeNames[p.key] = v; }
+      savePlans(); toast('已儲存名稱');
+    };
+    name.onkeydown = e => { if (e.key === 'Enter') name.blur(); };
+    $('hxHeadBtn').onclick = () => {
+      if (rec) { openRecord(p.rec.id); return; }
+      // 新增住宅配置: a new plan on the same home (copies the latest plan's layout and devices)
+      const src = p.plans[0]; if (!src) return;
+      const n = copyPlanEntry(src, { name: '方案 ' + ((store.seq || 0) + 1) });
+      store.plans.unshift(n); savePlans(); openPlan(n.id);
+    };
+    el.querySelectorAll('[data-rec]').forEach(b => (b.onclick = () => b.dataset.rec && openRecord(b.dataset.rec)));
+    el.querySelectorAll('[data-open]').forEach(b => (b.onclick = () => openPlan(b.dataset.open)));
+    el.querySelectorAll('[data-addv]').forEach(b => (b.onclick = () => {
+      // 新增擺放方案: same set, same layout, a new plan (the floor plan page copies the source's layout)
+      const g = p.groups.find(x => x.key === b.dataset.addv), src = g && g.plans[0]; if (!src) return;
+      capturePlan();
+      Object.assign(state, JSON.parse(JSON.stringify(src.prefs)), { round: src.prefs.round });
+      state.prefsDone = true; state.bundleId = src.bundleId; state.newPlanFrom = src.id; state.inProgress = false; save();
+      go('floorplan');
+    }));
+    el.querySelectorAll('[data-copy]').forEach(b => (b.onclick = () => {
+      const src = store.plans.find(x => x.id === b.dataset.copy); if (!src) return;
+      store.plans.unshift(copyPlanEntry(src, { name: (src.name + '（副本）').slice(0, 30) }));
+      savePlans(); rerenderKeepScroll(); toast(`已複製「${src.name}」`);
+    }));
+    el.querySelectorAll('[data-del]').forEach(b => (b.onclick = async () => {
+      const x = store.plans.find(y => y.id === b.dataset.del); if (!x) return;
+      if (!(await askConfirm(`刪除擺放方案「${x.name}」？`, '其他方案會保留，刪除後無法復原。'))) return;
       store.plans = store.plans.filter(y => y.id !== x.id);
-      if (store.activeId === x.id) { const nxt = store.plans.find(isPlan); store.activeId = nxt ? nxt.id : null; state.loadedPlanId = null; save(); }
-      if (!isPlan(x) && n) { state.openGroups = ['other']; save(); }
-      savePlans(); render();
-      toast(`已刪除「${x.name}」`);
+      if (store.activeId === x.id) { store.activeId = null; state.loadedPlanId = null; save(); }
+      savePlans(); rerenderKeepScroll(); toast(`已刪除「${x.name}」`);
     }));
     el.querySelectorAll('[data-rename]').forEach(b => (b.onclick = () => {
       const x = store.plans.find(y => y.id === b.dataset.rename);
@@ -917,12 +1003,10 @@
       const input = document.createElement('input');
       input.className = 'plan-name-input'; input.value = x.name; input.maxLength = 30;
       span.replaceWith(input); b.hidden = true; input.focus(); input.select();
-      input.onclick = e => e.stopPropagation();
       const done = ok => { if (ok && input.value.trim()) { x.name = input.value.trim(); savePlans(); } render(); };
       input.onkeydown = e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); };
       input.onblur = () => done(true);
     }));
-    bindChoices(el);
   }
 
   function renderFloorplan(el) {
