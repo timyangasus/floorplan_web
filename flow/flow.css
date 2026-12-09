@@ -1244,3 +1244,19 @@ svg { display: block; }
 @keyframes dcDot { 60% { transform: scale(1.25); } to { transform: scale(1); } }
 @keyframes dcBadge { to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .dc-opt, .dc-tile, .dc-radio::after, .dc-tile::after, .dc-picked { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* 首頁 buttons: no outlines — states are told apart by colour only */
+.route[data-demo], .route[data-demo]:focus { outline: none; }
+.route[data-demo="rec"] { background: linear-gradient(135deg, #3d84ff, #2459ed); box-shadow: 0 6px 18px #1663f01f; }
+.route[data-demo="plan"] { background: linear-gradient(135deg, #14a99c, #0b8a84); box-shadow: 0 6px 18px #0e9f9a1f; }
+.route[data-demo="rec"]:hover, .route[data-demo="rec"].active { background: linear-gradient(135deg, #1d5fe6, #0d38b0); box-shadow: 0 12px 28px #1663f040; }
+.route[data-demo="plan"]:hover, .route[data-demo="plan"].active { background: linear-gradient(135deg, #0a9a90, #06706a); box-shadow: 0 12px 28px #0e9f9a40; }
+.route[data-demo]:hover { filter: none; }
+.route[data-demo].active { outline: none; }
+.route[data-demo]:focus-visible { box-shadow: 0 12px 28px #1663f040, 0 0 0 3px #9cc0ff; }
+.home2-demo .pill { border: 0; background: #e8eef7; color: #5d7394; }
+.home2-demo .pill:hover { background: #dbe5f3; color: #3f5677; }
+.home2-demo .pill.on { background: #dce7ff; color: #2459ed; }
+.home2-demo .pill:focus { outline: none; }
+.demo-left .view-toggle { border: 0; background: #e8eef7; }
+.home2-demo .view-toggle button:hover:not(.selected) { background: #dbe5f3; color: #20334c; }
