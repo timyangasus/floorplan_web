@@ -322,8 +322,25 @@
     // by widening the view box around the house; glides between sizes so the change is felt.
     const VB = [0, 30, 740, 560], VC = [VB[0] + VB[2] / 2, VB[1] + VB[3] / 2 + 10];
     let zoomCur = null, zoomRaf = 0;
-    const zoomFor = ping => (ping > 0 ? Math.max(.62, Math.min(1, .62 + (ping - 20) / 40 * .38)) : .8);
-    const setVB = z => svg.setAttribute('viewBox', `${VC[0] - VB[2] / z / 2} ${VC[1] - VB[3] / z / 2} ${VB[2] / z} ${VB[3] / z}`);
+    const zoomFor = ping => (ping > 0 ? Math.max(.78, Math.min(1, .78 + (ping - 20) / 40 * .22)) : .85);
+    // z = 1 fills the free part of the panel (between the top bar and the floor buttons / action button)
+    // as far as it goes without spilling out; smaller homes are shown at z of that.
+    const fitVB = z => {
+      const r = svg.getBoundingClientRect(), b = gHouse.getBBox();
+      if (!r.width || !r.height || !b.width) return null;
+      const box = sel => { const e = root.querySelector(sel); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
+      const topBar = box('.scene-top'), note = box('.q-note'), floors = box('.q-floors'), go = box('.q-go');
+      const T0 = (topBar ? topBar.bottom - r.top : 60) + 6;
+      // size: also leave room under the note (it may overlap the empty back corner a little); centre: between the top bar and the floor buttons
+      const T = Math.max(T0, note ? note.bottom - r.top - 34 : 0);
+      const B = Math.min(floors ? floors.top - r.top : r.height - 60, go ? go.top - r.top : 1e9) - 6;
+      const L = 18, Rr = r.width - 18;
+      const k = Math.min((Rr - L) / b.width, (B - T) / b.height) * z * .98; // px per svg unit (a little air so the summary card never touches a wall)
+      const cx = b.x + b.width / 2, cy = b.y + b.height / 2, sx = (L + Rr) / 2, sy = (T0 + B) / 2;
+      return `${cx - sx / k} ${cy - sy / k} ${r.width / k} ${r.height / k}`;
+    };
+    const setVB = z => svg.setAttribute('viewBox', fitVB(z) || `${VC[0] - VB[2] / z / 2} ${VC[1] - VB[3] / z / 2} ${VB[2] / z} ${VB[3] / z}`);
+    if (opts.static && window.ResizeObserver) new ResizeObserver(() => { if (zoomCur !== null) setVB(zoomCur); }).observe(svg);
     function zoomTo(ping) {
       const to = zoomFor(ping);
       if (zoomCur === null) { zoomCur = to; setVB(to); return; }
@@ -338,6 +355,7 @@
       const setNote = (t, sub) => { root.querySelector('.q-note b').textContent = t; root.querySelector('.q-note span').textContent = sub || ''; };
       setNote(opts.title || '', opts.sub);
       drawHouse(); drawStatic();
+      if (opts.draggable) { zoomCur = 1; setVB(1); } // 推薦結果: as large as the panel allows
       let primed = false;
       if (opts.action) root.querySelector('.q-go').onclick = () => opts.action.onClick();
       // drag hint: a bubble under the host device (until the user has dragged once)
