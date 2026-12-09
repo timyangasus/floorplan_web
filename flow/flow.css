@@ -809,7 +809,44 @@ svg { display: block; }
 .home2-demo .scene-note { position: absolute; bottom: 22px; left: 28px; right: 28px; display: flex; justify-content: space-between; align-items: end; gap: 10px; font-size: 12px; color: #77869c; z-index: 2; }
 .home2-demo .legend { display: flex; gap: 10px; align-items: center; }
 .home2-demo .legend-bar { width: 77px; height: 5px; border-radius: 8px; background: linear-gradient(90deg, #f8b37d, #e0ce75, #71c9ae); }
-.hs-node { animation: hsIn .5s ease both; }
+.hs-node.fresh { animation: hsIn .5s ease both; }
+.home2-demo .scene-svg { pointer-events: none; }
+.demo-badge { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .5px; color: #2459ed; background: #ffffffcc; border: 1px solid #d6e2fb; border-radius: 20px; padding: 4px 12px 4px 10px; }
+.demo-dot { width: 7px; height: 7px; border-radius: 50%; background: #ef5a5a; box-shadow: 0 0 0 0 #ef5a5a88; animation: demoRec 1.6s infinite; }
+@keyframes demoRec { 70% { box-shadow: 0 0 0 7px #ef5a5a00; } 100% { box-shadow: 0 0 0 0 #ef5a5a00; } }
+.home2-demo .float-note .fn-step { display: block; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #2459ed; margin-bottom: 2px; }
+.home2-demo .float-note { animation: fnIn .35s ease; }
+@keyframes fnIn { from { opacity: 0; transform: translateY(-4px); } }
+.home2-demo .pill { position: relative; overflow: hidden; }
+.home2-demo .pill span { position: relative; z-index: 1; }
+.home2-demo .pill i { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: #2459ed; }
+.home2-demo .pill.on i { animation: pillFill linear forwards; }
+.home2-demo .pill.done { color: #2459ed; }
+@keyframes pillFill { to { width: 100%; } }
+/* mock UI card per step */
+.demo-card { position: absolute; right: 28px; top: 80px; width: 230px; background: #fff; border: 1px solid #e2e9f4; border-radius: 12px; box-shadow: 0 14px 30px #334c6b14; padding: 12px 14px; z-index: 2; font-size: 12px; color: #536781; animation: fnIn .35s ease; display: flex; flex-direction: column; gap: 8px; }
+.demo-card.dc-source { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.dc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dc-row b { color: #182537; font-size: 13px; }
+.dc-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.dc-chip { border: 1px solid #dbe3ee; border-radius: 6px; padding: 2px 8px; }
+.dc-chip.pick { animation: dcPick .3s ease forwards; }
+@keyframes dcPick { to { background: #eef3ff; border-color: #2459ed; color: #2459ed; } }
+.dc-rank { display: flex; align-items: center; gap: 8px; opacity: 0; animation: dcIn .35s ease forwards; }
+.dc-rank b { color: #182537; font-size: 13px; }
+.dc-rank small { margin-left: auto; color: #8a97ab; }
+.dc-no { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #fff2e2; color: #e08a2b; font-weight: 700; font-size: 11px; }
+@keyframes dcIn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+.dc-src { border: 1px solid #dbe3ee; border-radius: 8px; padding: 6px 9px; animation: dcSrc 3.6s ease infinite; }
+@keyframes dcSrc { 0%, 30% { background: #eef3ff; border-color: #2459ed; color: #2459ed; } 34%, 100% { background: #fff; border-color: #dbe3ee; color: #536781; } }
+.dc-count i { font-style: normal; }
+.dc-plus { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: #eef3ff; color: #2459ed; font-weight: 700; }
+.dc-plus.hit { animation: dcHit .4s ease; background: #2459ed; color: #fff; }
+@keyframes dcHit { 50% { transform: scale(.85); } }
+.dc-bar { height: 6px; border-radius: 4px; background: #edf1f6; overflow: hidden; }
+.dc-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #e0ce75, #38bc97); transition: width .8s ease; }
+.dc-pct { color: #13a37f !important; }
+@media (max-width: 1200px) { .demo-card { top: auto; bottom: 104px; right: 18px; width: 210px; } }
 @keyframes hsIn { from { opacity: 0; transform: translateY(-6px); } }
 @media (max-width: 1000px) { .home2 { grid-template-columns: 1fr; gap: 26px; padding: 26px 18px; } .home2-demo { height: 440px; } }
 @media (max-width: 760px) { .rail-logo { display: none; } }

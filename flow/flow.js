@@ -67,7 +67,7 @@
 
   // ── Screens ──
   const SCREENS = [
-    { id: 'home', code: '0_010', rail: 'home', description: '首頁（v2.5 樣式）：左側標題＋兩種開始方式（需求分析與推薦／自行配置與模擬），右側 demo 區塊輪播對應的功能特色，可切 3D／2D', render: renderHome },
+    { id: 'home', code: '0_010', rail: 'home', description: '首頁（v2.5 樣式）：左側標題＋兩種開始方式（需求分析與推薦／自行配置與模擬），右側「功能預覽 · 自動播放」示意動畫：每步有進度條、模擬游標拖曳設備與小型介面卡，非實際操作，可切 3D／2D', render: renderHome },
     { id: 'needs', code: '1_010', rail: 'prefs', description: '偏好 1/3：主要用途（可複選，標記最重要的一項）', render: renderNeeds },
     { id: 'care', code: '1_020', rail: 'prefs', description: '偏好 2/3：還在意什麼、外觀偏好、旅行機種', render: renderCare },
     { id: 'home-size', code: '1_030', rail: 'prefs', description: '偏好 3/3：我家的樣子（面積、樓層、回程、地區）', render: renderHomeSize },
@@ -152,8 +152,7 @@
     return `<div class="routes">
         ${route('start', 'rec', '需求分析與推薦', '根據住宅與使用需求，推薦機種排行與配置套組。', '從需求開始', true)}
         ${route('startPlan', 'plan', '自行配置與模擬', '從 10 款示範機種挑選設備與台數，看看訊號如何覆蓋。', '從空間開始', false)}
-      </div>
-      <p class="micro"><svg viewBox="0 0 20 20"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M6 8V5a4 4 0 0 1 8 0v3"/></svg>兩種開始方式，同一份機種資料與覆蓋估算。</p>`;
+      </div>`;
   }
   function bindChoices(el) {
     el.querySelectorAll('#start, [data-go-rec]').forEach(b => (b.onclick = startFresh));
