@@ -180,7 +180,7 @@
 
 
   // Questionnaire pages: questions left, the v2.5 house scene right (illustration that stays put).
-  function withScene(el, sub) {
+  function withScene(el, sub, extra = {}) {
     const page = el.querySelector('.page'), main = document.createElement('div'), vis = document.createElement('section');
     main.className = 'q-main';
     while (page.firstChild) main.appendChild(page.firstChild);
@@ -188,7 +188,7 @@
     vis.setAttribute('aria-label', '住宅示意');
     page.classList.add('q-split');
     page.append(main, vis);
-    const scene = window.FPWHomeScene ? window.FPWHomeScene.mount(vis, { static: true, icons: primaryIcons, title: '規劃，從認識你的家開始', sub: sub || sceneSub() }) : null;
+    const scene = window.FPWHomeScene ? window.FPWHomeScene.mount(vis, { ...extra, static: true, icons: primaryIcons, title: '規劃，從認識你的家開始', sub: sub || sceneSub() }) : null;
     syncScene(scene);
     return scene;
   }
@@ -312,6 +312,8 @@
     if (state.inProgress) { state.inProgress = false; save(); }
     const sel = currentBundle(bundles);
     const label = b => `${esc(b.r.id)}${b.N > 1 ? `＋${esc(b.n.id)}` : ''}`;
+    // which one is the host and which one is the node
+    const roleLabel = b => `<span class="rs-role">主機</span>${esc(b.r.id)}${b.N > 1 ? `<span class="rs-plus">＋</span><span class="rs-role node">節點</span>${esc(b.n.id)}` : ''}`;
     const req = [areaText(u.area), `${u.floors} 層`, u.p.map(i => E.primaryNames[i] + (i === u.top && u.p.length > 1 ? '★' : '')).join('、'), ...u.s.map(i => E.secondaryNames[i])].filter(Boolean).join(' · ');
     const chips = (g, opts, cur, name) => `<div class="rs-row"><span class="rs-lbl">${name}</span><div class="rs-chips"><button class="rs-chip${cur.length ? '' : ' on'}" data-f="${g}" data-v="">全部</button>${opts.map(([v, t]) => `<button class="rs-chip${cur.includes(v) ? ' on' : ''}" data-f="${g}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
     const sortSeg = (k, opts, cur, extra = '') => `<div class="rs-row rs-row-sort"><span class="rs-lbl">排序方式</span><div class="rs-chips">${v25Seg(`data-sort-${k}`, opts, cur)}${extra}</div></div>`;
@@ -321,11 +323,11 @@
     const spec = m => [`WiFi ${m.wifi}`, `${m.bands} 頻`, m.ai ? 'AI 核心' : '', m.special !== '無' ? m.special : ''].filter(Boolean).join(' · ');
     const bundleCard = (b, i) => `<article class="rs-card${sel && bundleKey(b) === bundleKey(sel) ? ' on' : ''}" data-pick="${i}" tabindex="0">
         <div class="rs-no">${String(i + 1).padStart(2, '0')}</div>
-        <div class="rs-body"><h3>${label(b)}</h3>
+        <div class="rs-body"><h3>${roleLabel(b)}</h3>
           <div class="rs-tags"><span>${b.N === 1 ? '單機' : 'AiMesh'}</span><span>主機定位：${esc(E.tierNames[b.r.positioning] || E.tierNames['未設定'])}</span>${b.boost || b.reserved ? '<span class="rs-promo">本期主打</span>' : ''}</div>
           ${b.floorUnits.length > 1 ? `<span class="rs-line">室內各樓層 ${b.floorUnits.map((k, f) => `${f + 1}F ${k} 台`).join(' · ')}</span>` : ''}
           <div class="rs-actions"><button class="btn btn-sm" data-try="${i}">${tryLabel(b)}</button>${cartBtn(`data-buy-bundle="${i}"`)}</div></div>
-        <div class="rs-side"><small>依面積估算台數</small><b>${b.N} 台</b><small>1 主機${b.N > 1 ? `＋${b.N - 1} Node` : ''}</small></div>
+        <div class="rs-side"><small>依面積估算台數</small><b>${b.N} 台</b><small>1 主機${b.N > 1 ? `＋${b.N - 1} 節點` : ''}</small></div>
       </article>`;
     // 機種榜：一型一筆、不顯示台數（spec §12.5）；Z 作綜合分
     const modelCard = (m, i) => `<article class="rs-card rs-model" data-model="${esc(m.id)}" tabindex="0">
@@ -362,11 +364,11 @@
       <p class="v25-hint">機種能力參考官方規格；有效覆蓋、混搭相容與定價為示範假設值，結果不顯示金額。</p>`}
     </div></div>`;
     // right: the home with the selected bundle (router + nodes per floor)
-    const scene = withScene(el);
+    const scene = withScene(el, null, { draggable: true });
     const show = b => {
       if (!scene) return;
       scene.update({ p: state.p, top: state.top, floors: state.floors, n: b ? b.N : 1, ping: state.area / PING, floorUnits: b ? b.floorUnits : null, names: b ? [b.r.id, b.N > 1 ? b.n.id : b.r.id] : null });
-      scene.setNote(b ? label(b) : '推薦配置預覽', b ? `${areaText(state.area)} · ${state.floors} 層 · 共 ${b.N} 台${b.N > 1 ? `（1 主機＋${b.N - 1} Node）` : ''}` : '沒有符合條件的配置');
+      scene.setNote(b ? `主機 ${b.r.id}${b.N > 1 ? ` ＋ 節點 ${b.n.id}` : ''}` : '推薦配置預覽', b ? `${areaText(state.area)} · ${state.floors} 層 · 共 ${b.N} 台${b.N > 1 ? `（1 主機＋${b.N - 1} 節點）` : ''}` : '沒有符合條件的配置');
     };
     show(sel);
     $('back').onclick = () => go('needs');

@@ -1014,3 +1014,19 @@ svg { display: block; }
 .rs-title .v25-h2 { margin: 0; }
 .rs-edit { flex-shrink: 0; border: 1px solid var(--v-blue); color: var(--v-blue); background: #fff; border-radius: 9px; padding: 7px 16px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .rs-edit:hover { background: #eef3ff; }
+/* host / node labels */
+.rs-role { display: inline-block; font-size: 11px; font-weight: 600; color: #fff; background: var(--v-blue); border-radius: 5px; padding: 1px 6px; margin-right: 5px; vertical-align: 2px; }
+.rs-role.node { background: #eef3ff; color: var(--v-blue); border: 1px solid #b6caf8; }
+.rs-plus { color: #9aa8bb; margin: 0 6px; font-weight: 400; }
+/* draggable devices + live coverage on the results scene */
+.scene-svg .hs-node.drag { cursor: grab; }
+.scene-svg.dragging, .scene-svg.dragging .hs-node.drag { cursor: grabbing; }
+.scene-svg.dragging { touch-action: none; }
+.scene-svg .hs-ghost { cursor: pointer; }
+.scene-svg .hs-ghost:hover ellipse { stroke: var(--v-blue); }
+.q-cov { margin-top: 8px; display: grid; gap: 4px; min-width: 240px; }
+.q-cov-bar { height: 5px; background: #e8edf4; border-radius: 9px; overflow: hidden; }
+.q-cov-bar i { display: block; height: 100%; border-radius: 9px; transition: width .2s; }
+.q-cov-bar i.ok { background: #38bc97; } .q-cov-bar i.mid { background: #dfc35a; } .q-cov-bar i.low { background: #e9915a; }
+.q-cov span { font-size: 11px; color: #76869e; }
+.home2-demo.q-visual .scene-svg { pointer-events: auto; }
