@@ -1031,3 +1031,25 @@ svg { display: block; }
 .q-go { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 3; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: var(--v-blue, #2459ed); color: #fff; font: inherit; font-size: 16px; font-weight: 700; padding: 13px 26px; cursor: pointer; box-shadow: 0 10px 26px #2459ed55, 0 0 0 4px #ffffffcc; white-space: nowrap; animation: qGoPulse 2.4s ease-out 1s 3; }
 .q-go:hover { background: #1644cb; transform: translateX(-50%) translateY(-1px); }
 @keyframes qGoPulse { 0% { box-shadow: 0 10px 26px #2459ed55, 0 0 0 4px #ffffffcc, 0 0 0 4px #2459ed55; } 100% { box-shadow: 0 10px 26px #2459ed55, 0 0 0 4px #ffffffcc, 0 0 0 18px #2459ed00; } }
+
+/* results scene: "可互動" badge, intro build-up, drag hint */
+.q-live { font-style: normal; margin-left: 10px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: 0; font-weight: 700; color: #1d7a5c; background: #e3f6ee; border: 1px solid #b5e3cf; border-radius: 999px; padding: 2px 9px; vertical-align: 1px; }
+.q-live i { width: 7px; height: 7px; border-radius: 50%; background: #23a476; box-shadow: 0 0 0 0 #23a47680; animation: qLive 1.8s ease-out infinite; }
+@keyframes qLive { to { box-shadow: 0 0 0 7px #23a47600; } }
+.scene-intro .hs-house { transform-box: fill-box; transform-origin: 50% 100%; animation: qRise .9s cubic-bezier(.2, .8, .2, 1) both; }
+.scene-intro .hs-dyn g[clip-path], .scene-intro .hs-dyn > ellipse { transform-box: fill-box; transform-origin: center; animation: qCloud .8s ease-out 1.45s both; }
+.scene-intro .hs-node, .scene-intro .hs-ghost { animation: qDrop .7s cubic-bezier(.3, 1.4, .5, 1) 1s both; }
+.scene-intro .hs-node + .hs-node { animation-delay: 1.15s; }
+@keyframes qRise { 0% { opacity: 0; transform: translateY(26px) scaleY(.15); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes qDrop { 0% { opacity: 0; transform: translateY(-90px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes qCloud { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+.q-hint { position: absolute; z-index: 4; transform: translateY(-50%); display: flex; align-items: center; gap: 10px; background: #182537; color: #fff; border-radius: 12px; padding: 10px 12px 10px 14px; font-size: 14px; line-height: 1.4; box-shadow: 0 12px 28px #0f1d3540; animation: qHintIn .35s ease-out both; white-space: nowrap; }
+.q-hint::before { content: ""; position: absolute; left: -6px; top: 50%; width: 12px; height: 12px; background: #182537; transform: translateY(-50%) rotate(45deg); border-radius: 2px; }
+.q-hint b { display: block; font-size: 14.5px; }
+.q-hint span span, .q-hint > span:nth-child(2) { color: #d6e0f0; }
+.q-hint > span:nth-child(2) b { color: #fff; }
+.q-hint-hand { font-size: 20px; display: inline-block; animation: qHand 1.6s ease-in-out infinite; }
+.q-hint button { border: 0; background: #ffffff1f; color: #fff; border-radius: 6px; width: 24px; height: 24px; cursor: pointer; font-size: 12px; }
+@keyframes qHintIn { from { opacity: 0; transform: translate(8px, -50%); } to { opacity: 1; transform: translateY(-50%); } }
+@keyframes qHand { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .scene-intro *, .q-hint, .q-hint-hand, .q-live i { animation: none !important; } }

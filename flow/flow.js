@@ -295,7 +295,7 @@
     $('next').onclick = () => {
       if (!state.p.length) return;
       if (!(state.area > 0)) { toast('請先完成室內面積'); return go('home-size'); }
-      state.bundleId = null; state.prefsDone = true; if (state.seededKey === 'blank') state.seededKey = null; save(); go('results');
+      state.bundleId = null; state.prefsDone = true; if (state.seededKey === 'blank') state.seededKey = null; save(); try { sessionStorage.setItem('fpw_intro', '1'); } catch (e) { /* ignore */ } go('results');
     };
   }
 
@@ -366,7 +366,8 @@
     </div></div>`;
     // right: the home with the selected bundle (router + nodes per floor)
     // the scene's own button opens the real floor plan (3_010 居家配置) with the selected set
-    const scene = withScene(el, null, { draggable: true, action: { label: '進入居家配置 →', onClick: () => { pickBundle(ctaBundle || currentBundle(bundles)); go('floorplan'); } } });
+    let intro = false; try { intro = sessionStorage.getItem('fpw_intro') === '1'; sessionStorage.removeItem('fpw_intro'); } catch (e) { /* ignore */ }
+    const scene = withScene(el, null, { draggable: true, intro, action: { label: '進入居家配置 →', onClick: () => { pickBundle(ctaBundle || currentBundle(bundles)); go('floorplan'); } } });
     const show = b => {
       if (!scene) return;
       scene.update({ p: state.p, top: state.top, floors: state.floors, n: b ? b.N : 1, ping: state.area / PING, floorUnits: b ? b.floorUnits : null, names: b ? [b.r.id, b.N > 1 ? b.n.id : b.r.id] : null });

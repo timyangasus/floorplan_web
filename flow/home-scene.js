@@ -50,7 +50,7 @@
   function mount(root, opts = {}) {
     const st = { mode: 'rec', step: 0, flat: false, pos: [], seg: 0 };
     const STATIC = { range: 115 };
-    if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME</span><div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div></div>
+    if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME${opts.draggable ? '<em class="q-live"><i></i>可互動</em>' : ''}</span><div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div></div>
       <div class="q-note" aria-live="polite"><b></b><span></span></div>${opts.action ? `<button class="q-go" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>${opts.action.label}</button>` : ''}
       <svg class="scene-svg" viewBox="0 30 740 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g><g class="hs-up"></g><g class="hs-top"></g></svg>
       <div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>`;
@@ -321,6 +321,36 @@
       drawHouse(); drawStatic();
       let primed = false;
       if (opts.action) root.querySelector('.q-go').onclick = () => opts.action.onClick();
+      // drag hint: a bubble under the host device (until the user has dragged once)
+      const HINT_KEY = 'fpw_drag_hint_done';
+      let hintEl = null;
+      const hideHint = () => { if (hintEl) { hintEl.remove(); hintEl = null; } };
+      const showHint = () => {
+        if (!opts.draggable || hintEl) return;
+        const host = st.pos[0]; if (!host) return;
+        // place from the plan coordinates (not the element box, which moves during the drop-in animation)
+        const q = p(host.x, host.y, 16), pt = svg.createSVGPoint(); pt.x = q[0]; pt.y = q[1];
+        const c = pt.matrixTransform(svg.getScreenCTM()), b = root.getBoundingClientRect();
+        hintEl = document.createElement('div');
+        hintEl.className = 'q-hint';
+        // to the right of the host, vertically centred on it (the label sits above, other floors' markers below)
+        hintEl.style.left = (c.x - b.left + 36) + 'px';
+        hintEl.style.top = (c.y - b.top) + 'px';
+        hintEl.innerHTML = '<span class="q-hint-hand" aria-hidden="true">☝</span><span><b>拖曳裝置試試看</b>訊號範圍會跟著變化</span><button type="button" aria-label="關閉提示">✕</button>';
+        hintEl.querySelector('button').onclick = () => { hideHint(); try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* ignore */ } };
+        root.appendChild(hintEl);
+      };
+      if (opts.draggable) {
+        svg.addEventListener('pointerdown', ev => { if (ev.target.closest('.hs-node.drag')) { hideHint(); try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* ignore */ } } });
+        root.addEventListener('click', e => { if (e.target.closest('[data-vf], [data-flat]')) hideHint(); });
+        let seen = false; try { seen = localStorage.getItem(HINT_KEY) === '1'; } catch (e) { /* ignore */ }
+        // intro (arriving from the questionnaire): the home rises from the floor, devices drop in, clouds spread, then the hint
+        if (opts.intro) {
+          svg.classList.add('scene-intro');
+          setTimeout(() => svg.classList.remove('scene-intro'), 2600);
+          setTimeout(showHint, 2300);
+        } else if (!seen) setTimeout(showHint, 400);
+      }
       if (opts.draggable) {
         // drag a device: screen point → house floor coords (inverse of p at z=3); clouds and coverage follow
         const toHouse = ev => {
