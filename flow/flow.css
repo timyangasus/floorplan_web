@@ -871,3 +871,9 @@ svg { display: block; }
 .q-split .star { grid-area: star; justify-self: start; margin: 8px 0 0 48px; transform: none; padding: 2px 9px; font-size: 11px; }
 .q-split .q-head { margin-bottom: 18px; }
 .q-split .q-foot { margin-top: 24px; }
+.q-label { display: block; font-size: 14px; font-weight: 600; color: var(--ink-2); margin: 0 0 10px; }
+.q-label .opt, .subopt-label .opt { font-weight: 400; font-size: 12px; color: var(--ink-3); margin-left: 8px; }
+.q-top { margin-top: 14px; }
+.q-mini { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+.q-split .tile { grid-template-areas: "ico title check"; padding: 12px 14px; }
+.q-split .tile-title { align-self: center; }
