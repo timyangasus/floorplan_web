@@ -67,7 +67,7 @@
 
   // ── Screens ──
   const SCREENS = [
-    { id: 'home', code: '0_010', rail: 'home', description: '首頁：大字標題＋兩個方形大按鈕（推薦機種／居家配置，各附一句說明），下方為功能 banner（未完成的進度在「我的規劃」）', render: renderHome },
+    { id: 'home', code: '0_010', rail: 'home', description: '首頁（v2.5 樣式）：左側標題＋兩種開始方式（需求分析與推薦／自行配置與模擬），右側 demo 區塊輪播對應的功能特色，可切 3D／2D', render: renderHome },
     { id: 'needs', code: '1_010', rail: 'prefs', description: '偏好 1/3：主要用途（可複選，標記最重要的一項）', render: renderNeeds },
     { id: 'care', code: '1_020', rail: 'prefs', description: '偏好 2/3：還在意什麼、外觀偏好、旅行機種', render: renderCare },
     { id: 'home-size', code: '1_030', rail: 'prefs', description: '偏好 3/3：我家的樣子（面積、樓層、回程、地區）', render: renderHomeSize },
@@ -142,21 +142,18 @@
 
   // The two ways in (推薦機種 / 居家配置), shared by 首頁 and 我的規劃's empty state.
   let tryReturn = null; // page to stay on while the 居家配置 dialog is open
+  // The two ways to start (text from the v2.5 concept). Hover/focus also switches the home demo block.
+  const ROUTE_ICON = {
+    rec: '<svg viewBox="0 0 26 26"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="m20 16 .8 2.2L23 19l-2.2.8L20 22l-.8-2.2L17 19l2.2-.8Z"/></svg>',
+    plan: '<svg viewBox="0 0 26 26"><path d="m3 9 9-6 9 6v12H3Z"/><path d="M9 21v-8h6v8M7 9h10"/></svg>',
+  };
   function homeChoices() {
-    return `<div class="hero-choices">
-          <button class="choice choice-rec" id="start">
-            <span class="choice-ico">${I.router}</span>
-            <span class="choice-title">推薦機種</span>
-            <span class="choice-desc">還不知道買哪台？回答幾個問題，推薦適合你家的機種與台數。</span>
-            <span class="choice-go">→</span>
-          </button>
-          <button class="choice choice-plan" id="startPlan">
-            <span class="choice-ico">${I.plan}</span>
-            <span class="choice-title">居家配置</span>
-            <span class="choice-desc">已經有路由器？直接在平面圖上擺放，查看每個房間的訊號覆蓋。</span>
-            <span class="choice-go">→</span>
-          </button>
-        </div>`;
+    const route = (id, k, title, desc, tag, on) => `<button class="route${on ? ' active' : ''}" id="${id}" data-demo="${k}"><span class="route-ico">${ROUTE_ICON[k]}</span><span class="route-text"><strong>${title}</strong><small>${desc}</small></span><span class="route-id">${tag}</span></button>`;
+    return `<div class="routes">
+        ${route('start', 'rec', '需求分析與推薦', '根據住宅與使用需求，推薦機種排行與配置套組。', '從需求開始', true)}
+        ${route('startPlan', 'plan', '自行配置與模擬', '從 10 款示範機種挑選設備與台數，看看訊號如何覆蓋。', '從空間開始', false)}
+      </div>
+      <p class="micro"><svg viewBox="0 0 20 20"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M6 8V5a4 4 0 0 1 8 0v3"/></svg>兩種開始方式，同一份機種資料與覆蓋估算。</p>`;
   }
   function bindChoices(el) {
     el.querySelectorAll('#start, [data-go-rec]').forEach(b => (b.onclick = startFresh));
@@ -165,43 +162,22 @@
 
   // ── 0_010 Home ──
   function renderHome(el) {
-    el.innerHTML = `<div class="page">
-      <section class="hero">
-        <h1 class="hero-title">嗨，<br>來規劃你家的 WiFi</h1>
+    el.innerHTML = `<div class="home2">
+      <section class="home2-left">
+        <div class="home2-eyebrow">PLAN YOUR PERFECT WI-FI</div>
+        <h1 class="home2-title">你的空間，<br><span>理想的連線。</span></h1>
+        <p class="home2-intro">找到適合你家的 Wi-Fi 配置。<br>從需求出發，或直接探索設備的最佳位置。</p>
         ${homeChoices()}
       </section>
-      <div class="home-strip"><div><div class="eyebrow">能幫你做什麼</div><h2 class="promo-heading">從挑機種到擺位置，一次搞定</h2></div></div>
-      ${promoBanners()}
+      <section class="home2-demo" id="homeDemo" aria-label="功能特色展示"></section>
     </div>`;
     bindChoices(el);
-    el.querySelectorAll('[data-promo]').forEach(b => (b.onclick = startFresh));
-  }
-
-  // Home "能幫你做什麼" — illustrated promo banners (bento layout). All banners start the flow at step 1.
-  function promoBanners() {
-    const usage = [I.wifi, I.game, I.work, I.stream, I.live, I.smart];
-    const orbit = usage.map((ico, i) => {
-      const a = (i / usage.length) * Math.PI * 2 - Math.PI / 2, x = 50 + 38 * Math.cos(a), y = 50 + 38 * Math.sin(a);
-      return `<span class="orbit-ico" style="left:${x}%;top:${y}%;animation-delay:${-i * .5}s">${ico}</span>`;
-    }).join('');
-    return `<div class="promo">
-      <button class="promo-card promo-a" data-promo>
-        <div class="promo-text"><span class="promo-kicker">STEP 1 · 偏好設定</span><h3>6 種生活情境<br>挑出最適合你的</h3><p>遊戲、居家工作、追劇、直播…選你最常用的，我們幫你算。</p><span class="promo-cta">開始規劃 →</span></div>
-        <div class="promo-art art-orbit"><svg class="orbit-house" viewBox="0 0 120 120"><path d="M20 58 60 24l40 34v40a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="#fff" fill-opacity=".95"/><path d="M48 102V76h24v26" fill="#d6e8ff"/><g fill="none" stroke="#1982ff" stroke-width="4" stroke-linecap="round"><path class="wave w1" d="M46 60a20 20 0 0 1 28 0"/><path class="wave w2" d="M38 52a31 31 0 0 1 44 0"/></g><circle cx="60" cy="67" r="4" fill="#1982ff"/></svg>${orbit}</div>
-      </button>
-      <button class="promo-card promo-b" data-promo>
-        <div class="promo-text"><span class="promo-kicker">STEP 1 · 我家的樣子</span><h3>1–6 層樓都能算</h3><p>坪數 × 樓層，估出最少要幾台。</p></div>
-        <div class="promo-art"><svg viewBox="0 0 140 110"><g class="floor f3"><path d="M70 14 120 34 70 54 20 34z" fill="#fff"/><path d="M20 34v6l50 20v-6zM120 34v6L70 60v-6z" fill="#9fdcc9"/></g><g class="floor f2"><path d="M70 38 120 58 70 78 20 58z" fill="#fff"/><path d="M20 58v6l50 20v-6zM120 58v6L70 84v-6z" fill="#9fdcc9"/></g><g class="floor f1"><path d="M70 62 120 82 70 102 20 82z" fill="#fff"/><path d="M20 82v6l50 20v-6zM120 82v6l-50 20v-6z" fill="#9fdcc9"/></g><circle class="ping" cx="70" cy="34" r="5" fill="#13a37f"/><circle class="ping p2" cx="70" cy="58" r="5" fill="#13a37f"/><circle class="ping p3" cx="70" cy="82" r="5" fill="#13a37f"/></svg></div>
-      </button>
-      <button class="promo-card promo-c" data-promo>
-        <div class="promo-text"><span class="promo-kicker">STEP 2 · 推薦結果</span><h3>Top 10 配置套組</h3><p>主機＋Node 怎麼搭、要幾台，一次排好。</p></div>
-        <div class="promo-art"><svg viewBox="0 0 140 110"><rect x="12" y="62" width="36" height="40" rx="4" fill="#fff" fill-opacity=".8"/><rect x="52" y="44" width="36" height="58" rx="4" fill="#fff"/><rect x="92" y="74" width="36" height="28" rx="4" fill="#fff" fill-opacity=".7"/><text x="30" y="88" text-anchor="middle" font-size="16" fill="#e08a2b" font-weight="600">2</text><text x="70" y="80" text-anchor="middle" font-size="20" fill="#e08a2b" font-weight="700">1</text><text x="110" y="94" text-anchor="middle" font-size="14" fill="#e08a2b" font-weight="600">3</text><g class="trophy"><rect x="54" y="26" width="32" height="12" rx="3" fill="#2b2f36"/><path d="M60 26 56 16M80 26l4-10" stroke="#2b2f36" stroke-width="2.5" stroke-linecap="round"/><circle cx="62" cy="32" r="1.6" fill="#7ee0a1"/><circle cx="68" cy="32" r="1.6" fill="#7ee0a1"/></g><path class="spark s1" d="M100 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/><path class="spark s2" d="M34 34l1.5 3.5 3.5 1.5-3.5 1.5L34 44l-1.5-3.5L29 39l3.5-1.5z" fill="#fff"/></svg></div>
-      </button>
-      <button class="promo-card promo-d" data-promo>
-        <div class="promo-text"><span class="promo-kicker">STEP 3 · 居家配置</span><h3>把推薦放進你家</h3><p>推薦套組自動擺進平面圖，2D／3D 覆蓋一眼看出死角。</p><span class="promo-cta light">開始規劃 →</span></div>
-        <div class="promo-art art-plan"><svg viewBox="0 0 240 130"><defs><radialGradient id="heat"><stop offset="0" stop-color="#4be3a0" stop-opacity=".95"/><stop offset=".55" stop-color="#ffd25e" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a7a" stop-opacity="0"/></radialGradient></defs><rect x="10" y="10" width="220" height="110" rx="6" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".85" stroke-width="3"/><path d="M110 10v62M10 66h60M110 72h70M180 72v48" stroke="#fff" stroke-opacity=".7" stroke-width="2.5"/><circle class="heat h1" cx="62" cy="40" r="56" fill="url(#heat)"/><circle class="heat h2" cx="170" cy="88" r="56" fill="url(#heat)"/><g class="node"><circle cx="62" cy="40" r="9" fill="#fff"/><circle cx="62" cy="40" r="4" fill="#5b5bd6"/></g><g class="node"><circle cx="170" cy="88" r="9" fill="#fff"/><circle cx="170" cy="88" r="4" fill="#5b5bd6"/></g><path class="mesh" d="M70 44 162 84" stroke="#fff" stroke-width="2" stroke-dasharray="5 6"/></svg></div>
-      </button>
-    </div>`;
+    // Right side: demo block showing the selling points of the hovered start.
+    const demo = window.FPWHomeScene ? window.FPWHomeScene.mount($('homeDemo')) : null;
+    el.querySelectorAll('.route').forEach(b => {
+      const pick = () => { el.querySelectorAll('.route').forEach(x => x.classList.toggle('active', x === b)); if (demo) demo.setMode(b.dataset.demo); };
+      b.addEventListener('mouseenter', pick); b.addEventListener('focus', pick);
+    });
   }
 
   function qHeader(step, title, sub) {
