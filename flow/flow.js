@@ -67,7 +67,7 @@
 
   // ── Screens ──
   const SCREENS = [
-    { id: 'home', code: '0_010', rail: 'home', description: '首頁（v2.5 樣式）：左側標題＋兩種開始方式（需求分析與推薦／自行配置與模擬），右側「功能預覽 · 自動播放」示意動畫：每步有進度條、模擬游標拖曳設備與小型介面卡，非實際操作，可切 3D／2D', render: renderHome },
+    { id: 'home', code: '0_010', rail: 'home', description: '首頁（v2.5 樣式）：左側標題＋兩種開始方式（需求分析與推薦／自行配置與模擬），右側「功能預覽 · 自動播放」兩欄式示意動畫（左：步驟與介面卡；右：住宅圖）：每步有進度條、模擬游標拖曳設備與小型介面卡，非實際操作，可切 3D／2D', render: renderHome },
     { id: 'needs', code: '1_010', rail: 'prefs', description: '偏好 1/3：主要用途（可複選，標記最重要的一項）', render: renderNeeds },
     { id: 'care', code: '1_020', rail: 'prefs', description: '偏好 2/3：還在意什麼、外觀偏好、旅行機種', render: renderCare },
     { id: 'home-size', code: '1_030', rail: 'prefs', description: '偏好 3/3：我家的樣子（面積、樓層、回程、地區）', render: renderHomeSize },
