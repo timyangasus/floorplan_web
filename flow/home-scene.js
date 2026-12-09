@@ -51,7 +51,7 @@
     const st = { mode: 'rec', step: 0, flat: false, pos: [], seg: 0 };
     const STATIC = { range: 115 };
     if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME</span><div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div></div>
-      <div class="q-note" aria-live="polite"><b></b><span></span></div>
+      <div class="q-note" aria-live="polite"><b></b><span></span>${opts.action ? `<button class="q-go" type="button">${opts.action.label}</button>` : ''}</div>
       <svg class="scene-svg" viewBox="0 30 740 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g><g class="hs-up"></g><g class="hs-top"></g></svg>
       <div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>`;
     else
@@ -320,6 +320,7 @@
       setNote(opts.title || '', opts.sub);
       drawHouse(); drawStatic();
       let primed = false;
+      if (opts.action) root.querySelector('.q-go').onclick = () => opts.action.onClick();
       if (opts.draggable) {
         // drag a device: screen point → house floor coords (inverse of p at z=3); clouds and coverage follow
         const toHouse = ev => {

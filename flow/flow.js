@@ -311,6 +311,7 @@
     if (u.country === 'TW') recordRecommendation(models, bundles);
     if (state.inProgress) { state.inProgress = false; save(); }
     const sel = currentBundle(bundles);
+    let ctaBundle = sel;
     const label = b => `${esc(b.r.id)}${b.N > 1 ? `＋${esc(b.n.id)}` : ''}`;
     // which one is the host and which one is the node
     const roleLabel = b => `<span class="rs-role">主機</span>${esc(b.r.id)}${b.N > 1 ? `<span class="rs-plus">＋</span><span class="rs-role node">節點</span>${esc(b.n.id)}` : ''}`;
@@ -364,7 +365,8 @@
       <p class="v25-hint">機種能力參考官方規格；有效覆蓋、混搭相容與定價為示範假設值，結果不顯示金額。</p>`}
     </div></div>`;
     // right: the home with the selected bundle (router + nodes per floor)
-    const scene = withScene(el, null, { draggable: true });
+    // the scene's own button opens the real floor plan (3_010 居家配置) with the selected set
+    const scene = withScene(el, null, { draggable: true, action: { label: '進入居家配置 →', onClick: () => { pickBundle(ctaBundle || currentBundle(bundles)); go('floorplan'); } } });
     const show = b => {
       if (!scene) return;
       scene.update({ p: state.p, top: state.top, floors: state.floors, n: b ? b.N : 1, ping: state.area / PING, floorUnits: b ? b.floorUnits : null, names: b ? [b.r.id, b.N > 1 ? b.n.id : b.r.id] : null });
@@ -377,7 +379,6 @@
       scene.setNote(`機種 ${m.id}`, '從 1 台開始試擺 · 所需台數請看「推薦配置套組」');
     };
     const ctaFor = name => { if ($('cta')) $('cta').textContent = `用「${name}」開始居家配置 →`; };
-    let ctaBundle = sel;
     show(sel);
     $('back').onclick = () => go('needs');
     $('edit').onclick = () => go('home-size');

@@ -1027,3 +1027,6 @@ svg { display: block; }
 .home2-demo.q-visual .scene-svg { pointer-events: auto; }
 .rs-detail { border: 0; background: none; color: var(--v-blue); font: inherit; font-size: 14px; font-weight: 600; padding: 4px 2px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .rs-detail:hover { color: #1644cb; }
+/* results scene: open the real floor plan */
+.q-go { display: block; margin-top: 10px; border: 0; border-radius: 9px; background: var(--v-blue, #2459ed); color: #fff; font: inherit; font-size: 14px; font-weight: 700; padding: 8px 16px; cursor: pointer; box-shadow: 0 6px 16px #2459ed33; }
+.q-go:hover { background: #1644cb; }
