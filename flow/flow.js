@@ -340,8 +340,9 @@
     const B_SHOW = 3, M_SHOW = 5;
     el.innerHTML = `<div class="page"><div class="v25 rs">
       <button class="v25-back" id="back">${BACK_ICO}上一步</button>
-      <div class="v25-eyebrow">CHOOSE. PLACE. COMPARE.</div><h2 class="v25-h2">為你的家推薦的設備。</h2>
-      <div class="rs-req"><span><b>你的需求</b>${esc(req)}</span><button class="link-btn" id="edit">修改需求</button></div>
+      <div class="v25-eyebrow">CHOOSE. PLACE. COMPARE.</div>
+      <div class="rs-title"><h2 class="v25-h2">為你的家推薦的設備。</h2><button class="rs-edit" id="edit">修改需求</button></div>
+      <div class="rs-req"><span><b>你的需求</b>${esc(req)}</span></div>
       ${u.country !== 'TW' ? '<div class="card empty">此地區尚未建立價表與可推薦機種，請改選台灣。</div>' : `
       <section class="rs-sec">
         <div class="rs-head"><h3>推薦配置套組<span>${bundles.length}</span></h3><small>主機＋Node 一次搭好，台數依面積逐層估算</small></div>
