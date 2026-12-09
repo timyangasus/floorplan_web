@@ -376,6 +376,8 @@
       }
       return {
         setNote,
+        // replay the drop-in (used when the user picks another set or model)
+        drop() { svg.classList.remove('scene-drop'); void svg.getBBox(); svg.classList.add('scene-drop'); clearTimeout(this._t); this._t = setTimeout(() => svg.classList.remove('scene-drop'), 1100); },
         update(c) {
           const before = cfg.p.slice();
           const sig = JSON.stringify([c.floorUnits, c.names, c.floors]);

@@ -398,14 +398,14 @@
       if (e.target.closest('button')) return;
       const b = bundles[+c.dataset.pick]; pickBundle(b); ctaBundle = b;
       el.querySelectorAll('.rs-card').forEach(x => x.classList.toggle('on', x === c));
-      show(b); ctaFor(`${b.r.id}${b.N > 1 ? '＋' + b.n.id : ''}`);
+      show(b); if (scene) scene.drop(); ctaFor(`${b.r.id}${b.N > 1 ? '＋' + b.n.id : ''}`);
     }));
     // pick a ranked model → same behaviour: highlight + show it on the home; details sit behind their own button
     el.querySelectorAll('[data-pickm]').forEach(c => (c.onclick = e => {
       if (e.target.closest('button')) return;
       const m = models[+c.dataset.pickm];
       el.querySelectorAll('.rs-card').forEach(x => x.classList.toggle('on', x === c));
-      showModel(m); ctaBundle = bestFor(m.id); ctaFor(m.id);
+      showModel(m); if (scene) scene.drop(); ctaBundle = bestFor(m.id); ctaFor(m.id);
       if ($('cta')) $('cta').disabled = !ctaBundle;
     }));
     el.querySelectorAll('[data-model]').forEach(b => (b.onclick = () => { state.modelId = b.dataset.model; save(); go('model'); }));
