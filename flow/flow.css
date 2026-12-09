@@ -1260,3 +1260,8 @@ svg { display: block; }
 .home2-demo .pill:focus { outline: none; }
 .demo-left .view-toggle { border: 0; background: #e8eef7; }
 .home2-demo .view-toggle button:hover:not(.selected) { background: #dbe5f3; color: #20334c; }
+
+/* 我的規劃: the whole card is clickable */
+.hx-card[data-card-rec], .hx-card[data-card-open] { cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.hx-card[data-card-rec]:hover, .hx-card[data-card-open]:hover { transform: translateY(-2px); border-color: #b9cbec; box-shadow: 0 12px 28px #1c39621f; }
+.hx-card input, .hx-card textarea { cursor: text; }

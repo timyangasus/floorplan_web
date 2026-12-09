@@ -854,7 +854,7 @@
     const nameRow = x => `<div class="hx-heading"><h2><span class="plan-name">${esc(x.name)}</span><button class="plan-icon" data-rename="${x.id}" title="改名" aria-label="改名">✎</button></h2>${isNew(x) ? '<span class="tag tag-new">NEW</span>' : ''}</div>`;
     const recCard = x => {
       const tried = recPlans(x).sort((a, b) => b.updatedAt - a.updatedAt);
-      return `<article class="hx-card hx-card-recommend${isNew(x) ? ' is-new' : ''}">
+      return `<article class="hx-card hx-card-recommend${isNew(x) ? ' is-new' : ''}" data-card-rec="${x.id}">
         <div class="hx-preview hx-recommend">${(x.top || []).slice(0, 3).map((id, i) => `<figure class="hx-pick"><img src="${productImg(id)}" alt="" onerror="this.style.visibility='hidden'"><figcaption>${i + 1}. ${esc(id)}</figcaption></figure>`).join('')}${originTag('recommend')}</div>
         <div class="hx-body">${nameRow(x)}
           <div class="hx-facts"><span>${hxArea(x.prefs)} · ${x.prefs.floors} 層</span><span>${esc(needs(x.prefs))}</span></div>
@@ -866,7 +866,7 @@
     };
     const planCard = x => {
       const src = recOf(x);
-      return `<article class="hx-card hx-card-free${isNew(x) ? ' is-new' : ''}">
+      return `<article class="hx-card hx-card-free${isNew(x) ? ' is-new' : ''}" data-card-open="${x.id}">
         <div class="hx-preview hx-free">${planThumb(x)}${originTag('free')}</div>
         <div class="hx-body">${nameRow(x)}
           <div class="hx-facts"><span>${hxArea(x.prefs)} · ${x.prefs.floors} 層</span><span>共 ${x.units || 0} 台</span></div>
@@ -892,6 +892,12 @@
     search.oninput = () => { state.hxQuery = search.value; const pos = search.selectionStart; rerenderKeepScroll(); const s2 = $('hxSearch'); s2.focus(); s2.setSelectionRange(pos, pos); };
     el.querySelectorAll('[data-rec]').forEach(b => (b.onclick = () => openRecord(b.dataset.rec)));
     el.querySelectorAll('[data-open]').forEach(b => (b.onclick = () => openPlan(b.dataset.open)));
+    // the whole card opens it too (same as its main button); buttons, links and the name field keep their own action
+    el.querySelectorAll('[data-card-rec], [data-card-open]').forEach(c => (c.onclick = e => {
+      if (e.target.closest('button, a, input, textarea, select, [contenteditable]')) return;
+      if (getSelection && String(getSelection())) return; // selecting text is not a click
+      if (c.dataset.cardRec) openRecord(c.dataset.cardRec); else openPlan(c.dataset.cardOpen);
+    }));
     el.querySelectorAll('[data-copy]').forEach(b => (b.onclick = () => {
       const src = store.plans.find(x => x.id === b.dataset.copy); if (!src) return;
       store.plans.unshift(copyPlanEntry(src, { name: (src.name + '（副本）').slice(0, 30) }));
