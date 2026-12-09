@@ -267,15 +267,15 @@
       const before = cfg.p.filter(j => j < i && USE_ROOMS[j] && useFloor(j) === useFloor(i) && USE_ROOMS[j].map(n => st.rooms.find(o => o.name === n)).find(Boolean) === r).length;
       return [(r.x + r.w * .5 + before * 46) * k, (r.y + r.d * .42) * k];
     };
-    const cfg = { p: [], top: 0, floors: 1, n: 1, ping: 0 };
+    const cfg = { p: [], top: 0, floors: 1, n: 1, ping: 0, floorUnits: null, names: null };
     let shownUses = new Set(), lastFloors = 1;
         const perFloor = () => { const F = Math.max(1, cfg.floors), out = []; for (let f = 0; f < F; f++) out.push(Math.floor(cfg.n / F) + (f < cfg.n % F ? 1 : 0)); return out; };
     const spots = k => (SPOTS[Math.min(k, 4) - 1] || []).slice(0, k);
     function drawStatic() {
-      const counts = perFloor();
+      const counts = cfg.floorUnits && cfg.floorUnits.length === cfg.floors ? cfg.floorUnits : perFloor();
       st.vf = Math.min(st.vf || 0, cfg.floors - 1);
       STATIC.range = cfg.p.includes(0) ? 140 : 115;
-      STATIC.labels = null;
+      STATIC.labels = cfg.names ? Array.from({ length: counts[st.vf] }, (_, i) => (st.vf === 0 && i === 0 ? cfg.names[0] : cfg.names[1])) : null;
       st.pos = spots(counts[st.vf]).map(([x, y]) => ({ x, y }));
       drawDyn(false);
       // mini floor stack (bottom right): one slab per floor, the shown floor highlighted, new floors drop in
@@ -291,8 +291,8 @@
       let top = '';
       cfg.p.filter(i => useFloor(i) === (st.vf || 0)).forEach(i => {
         const u = USES[i], at = useAt(i), q = p(at[0], at[1], 30), main = cfg.p.length > 1 && cfg.top === i, fresh = shownUses.has(i) ? '' : ' hs-pop';
-        const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 8}" y="${q[1] - 8}" width="16" height="16" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" `);
-        top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="13" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.5" filter="drop-shadow(0 2px 3px #2c4a7a22)"/>${ico}${main ? `<circle cx="${q[0] + 11}" cy="${q[1] - 11}" r="7" fill="#f1a33a" stroke="#fff" stroke-width="1.5"/><text x="${q[0] + 11}" y="${q[1] - 7.5}" font-size="9" fill="#fff" text-anchor="middle">★</text>` : ''}</g>`;
+        const ico = (opts.icons && opts.icons[i] || '').replace('<svg ', `<svg x="${q[0] - 11}" y="${q[1] - 11}" width="22" height="22" fill="none" stroke="${main ? '#fff' : '#2459ed'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" `);
+        top += `<g class="hs-use${fresh}" style="transform-origin:${q[0]}px ${q[1]}px"><title>${u.label}</title><circle cx="${q[0]}" cy="${q[1]}" r="18" fill="${main ? '#2459ed' : '#fff'}" stroke="${main ? '#2459ed' : '#bcd0f6'}" stroke-width="1.6" filter="drop-shadow(0 3px 4px #2c4a7a2e)"/>${ico}${main ? `<circle cx="${q[0] + 15}" cy="${q[1] - 15}" r="8.5" fill="#f1a33a" stroke="#fff" stroke-width="1.6"/><text x="${q[0] + 15}" y="${q[1] - 11}" font-size="11" fill="#fff" text-anchor="middle">★</text>` : ''}</g>`;
       });
       gTop.innerHTML = top;
       shownUses = new Set(cfg.p); lastFloors = cfg.floors;
@@ -304,7 +304,6 @@
       setNote(opts.title || '', opts.sub);
       drawHouse(); drawStatic();
       let primed = false;
-      const slide = (from, to) => { svg.classList.remove('floor-up', 'floor-down'); void svg.getBBox(); svg.classList.add(to > from ? 'floor-up' : 'floor-down'); };
       return {
         setNote,
         update(c) {
@@ -313,11 +312,10 @@
           const li = layoutIndex(cfg.ping);
           if (li !== (st.layout || 0)) { st.layout = li; drawHouse(); if (primed) { svg.classList.remove('plan-swap'); void svg.getBBox(); svg.classList.add('plan-swap'); } }
           if (!primed) { primed = true; drawStatic(); return; }
-          // a newly picked use case on another floor: take the user there
+          // a newly picked use case on another floor: stay put (no jumping) and pulse that floor's button instead
           const added = cfg.p.find(i => !before.includes(i) && i !== 0);
-          const from = Math.min(st.vf || 0, cfg.floors - 1);
-          if (added !== undefined && before.length + 1 === cfg.p.length && useFloor(added) !== from) { st.vf = useFloor(added); lastFloors = cfg.floors; drawStatic(); slide(from, st.vf); return; }
           drawStatic();
+          if (added !== undefined && useFloor(added) !== (st.vf || 0)) { const b = root.querySelector(`[data-vf="${useFloor(added)}"]`); if (b) b.classList.add('q-ping'); }
         },
       };
     }

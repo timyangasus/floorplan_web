@@ -5,24 +5,26 @@
 
   // ── State (per-viewer convenience only; works without storage) ──
   const STORE = 'fpw_flow_state';
-  const initial = () => ({ p: [0], top: 0, s: [], styles: [], brands: [], tiers: [], includeTravel: false, area: 30 * 3.3058, areaUnit: 'ping', floors: 2, bh: 'wired', country: 'TW', sort: 'balanced', bundleId: null, modelId: null, seededKey: null, decisionsSeen: {}, prefsDone: false, brandOn: false, tierOn: false });
+  const initial = () => ({ p: [0], top: 0, s: [], styles: [], brands: [], tiers: [], bBrands: [], bTiers: [], mSort: 'fit', bSort: 'fit', includeTravel: false, area: 30 * 3.3058, areaUnit: 'ping', floors: 2, bh: 'wired', country: 'TW', sort: 'balanced', bundleId: null, modelId: null, seededKey: null, decisionsSeen: {}, prefsDone: false, brandOn: false, tierOn: false });
   let state = initial();
   try { Object.assign(state, JSON.parse(localStorage.getItem(STORE)) || {}); } catch (e) { /* ignore */ }
   state.brands = (state.brands || []).filter(b => ['ASUS', 'ROG', 'TUF'].includes(b));
   if (!Array.isArray(state.styles)) state.styles = state.style && state.style !== 'none' ? [state.style] : [];
   delete state.style;
+  state.bBrands = (state.bBrands || []).filter(b => ['ASUS', 'ROG', 'TUF'].includes(b)); state.bTiers = state.bTiers || []; state.mSort = state.mSort || 'fit'; state.bSort = state.bSort || 'fit';
   if (state.brands.length) state.brandOn = true;
   if ((state.tiers || []).length) state.tierOn = true;
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* ignore */ } };
 
   function engineInput() {
-    return { p: state.p, s: state.s, top: state.p.includes(state.top) ? state.top : state.p[0], style: state.styles.length === 2 ? 'both' : state.styles[0] || 'none', modelBrands: state.brands, bundleBrands: state.brands, modelTiers: state.tiers, bundleTiers: state.tiers, includeTravel: state.includeTravel, country: state.country, area: state.area, floors: state.floors, sort: 'balanced', bh: state.bh };
+    return { p: state.p, s: state.s, top: state.p.includes(state.top) ? state.top : state.p[0], style: state.styles.length === 2 ? 'both' : state.styles[0] || 'none', modelBrands: state.brands, bundleBrands: state.bBrands, modelTiers: state.tiers, bundleTiers: state.bTiers, includeTravel: state.includeTravel, country: state.country, area: state.area, floors: state.floors, sort: 'balanced', bh: state.bh };
   }
   function results() {
     const c = E.catalog(), u = engineInput();
-    const calc = E.calculate(c, u);
+    // each list has its own sort (PM spec §20): fit = 建議排序, cost = 較低參考成本優先
+    const calc = E.calculate(c, { ...u, sort: state.bSort === 'cost' ? 'cost' : 'balanced' });
     // bundles = Top 10 shown in the list; allBundles = every valid combination (for trying any ranked model).
-    return { u, models: E.modelRank(c, u), bundles: calc.rows, allBundles: calc.all };
+    return { u, models: E.modelRank(c, { ...u, sort: state.mSort === 'cost' ? 'cost' : 'balanced' }), bundles: calc.rows, allBundles: calc.all };
   }
   const PING = 3.3058; // 1 坪 = 3.3058 m²
   const areaText = m2 => (state.areaUnit === 'ping' ? `${(m2 / PING).toFixed(1).replace(/\.0$/, '')} 坪` : `${Math.round(m2)} m²`);
@@ -298,8 +300,9 @@
   }
 
 
-  // ── 2_010 Results ──
+  // ── 2_010 Results（v2.5 版型：左側推薦配置套組在上、推薦機種排行在下；右側住宅圖顯示所選套組）──
   const BRANDS = ['ASUS', 'ROG', 'TUF'], TIERS = ['入門', '中階', '高階'];
+  const RS_FILTERS = { brand: ['brands', BRANDS], tier: ['tiers', TIERS], bbrand: ['bBrands', BRANDS], btier: ['bTiers', TIERS] };
   function renderResults(el) {
     const { u, models, bundles, allBundles } = results();
     const bestFor = id => allBundles.find(b => b.r.id === id) || null;
@@ -307,63 +310,90 @@
     const tryLabel = b => (b && tried.has(bundleKey(b)) ? '開啟方案' : '在我家試擺');
     if (u.country === 'TW') recordRecommendation(models, bundles);
     if (state.inProgress) { state.inProgress = false; save(); }
-    const top3 = models.slice(0, 3), rest = models.slice(3);
-    const cfgText = b => `${esc(b.r.id)} × 1${b.N > 1 ? ` ＋ ${esc(b.n.id)} × ${b.N - 1}` : ''}<span class="muted">　共 ${b.N} 台</span>`;
-    const tags = [u.p.map(i => E.primaryNames[i] + (i === u.top && u.p.length > 1 ? '★' : '')).join('、'), ...u.s.map(i => E.secondaryNames[i]), areaText(u.area), `${u.floors} 層`, u.bh === 'wired' ? '有線回程' : '無線回程'].filter(Boolean);
-    const fchip = (g, v, label, on) => `<button class="chip${on ? ' on' : ''}" data-f="${g}" data-v="${v}">${label}</button>`;
-    const filters = `<div class="res-filters">
-        <div class="res-filter"><span class="res-filter-label">品牌／系列</span><div class="chips">${BRANDS.map(v => fchip('brand', v, v, !state.brands.length || state.brands.includes(v))).join('')}</div></div>
-        <div class="res-filter"><span class="res-filter-label">產品定位</span><div class="chips">${TIERS.map(v => fchip('tier', v, E.tierNames[v], !state.tiers.length || state.tiers.includes(v))).join('')}</div></div>
-      </div>`;
-    el.innerHTML = `<div class="page">
-      <div class="res-head"><div><div class="eyebrow">推薦結果</div><div class="title-row"><h1 class="page-title">這些機種最適合你家</h1></div><div class="summary-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}<button class="link-btn tags-edit" id="edit">修改條件</button></div></div></div>
-      ${filters}
-      ${u.country !== 'TW' ? '<div class="card empty" style="margin-top:24px">此地區尚未建立價表與可推薦機種，請改選台灣。</div>' : `
-      <div class="section-head"><div><h2>推薦機種</h2><div class="muted small">依你的需求與空間挑出的前 3 名 · 點卡片看詳情</div></div></div>
-      ${top3.length ? `<div class="gauges gauges-3">${top3.map((m, i) => `<div class="gauge-card" data-model="${esc(m.id)}">
-        <div class="gauge-name-row">${rankTag(i + 1)}<div class="gauge-name" title="${esc(m.id)}">${esc(m.id)}</div></div>
-        <div class="gauge-sub">${esc(m.m.series)} · ${esc(E.tierNames[m.m.positioning] || E.tierNames['未設定'])}</div>
-        <div class="gauge-body"><div class="gauge-photo">${m.active ? '<span class="tag tag-promo photo-tag">本期主打</span>' : ''}<img src="${productImg(m.id)}" alt="${esc(m.id)}" loading="lazy" onerror="this.style.visibility='hidden'"></div>
-        <ul class="gauge-facts"><li>WiFi ${m.m.wifi}</li><li>${m.m.bands} 頻段</li><li>${m.m.ai ? 'AI 核心' : '一般核心'}</li></ul></div>
-        ${bestFor(m.id) ? `<div class="gauge-config"><span class="gauge-config-label">建議配置</span><div>${cfgText(bestFor(m.id))}</div></div>` : ''}
-        <div class="gauge-foot"><div class="gauge-actions">${bestFor(m.id) ? `<button class="try-link" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}${cartBtn(`data-buy-model="${esc(m.id)}"`)}</div><div class="gauge-badges">${m.m.special !== '無' ? `<span class="badge">${esc(m.m.special)}</span>` : ''}</div></div></div>`).join('')}</div>
-        ${rest.length ? `<div class="more-row"><button class="link-btn more-toggle" id="moreModels">${showMoreModels ? '收起更多機種 ▴' : `查看更多機種（${rest.length}）▾`}</button></div>
-        ${showMoreModels ? `<div class="more-models">${rest.map((m, i) => `<button data-model="${esc(m.id)}">${rankTag(i + 4)}<span>${esc(m.id)}</span></button>`).join('')}</div>` : ''}` : ''}` : '<div class="card empty">沒有符合目前品牌／定位與空間條件的機種，請調整條件。</div>'}
-
-      ${bundles.length ? `<div class="section-head fold-head${showBundles ? ' open' : ''}" id="moreBundles" role="button" aria-expanded="${showBundles}"><div><h2>推薦配置套組 · 前十名</h2><div class="muted small">主機＋Node 的不同搭配與最少台數；Node 依空間與需求搭配</div></div><span class="fold-toggle">${showBundles ? '收起 ▴' : '展開 ▾'}</span></div>` : ''}
-      ${showBundles ? `${bundles.length ? `<div class="bundles">${bundles.map((b, i) => `<div class="bundle">
-        <div class="bundle-rank">${String(i + 1).padStart(2, '0')}</div>
-        <div><div class="bundle-name">${esc(b.r.id)}${b.N > 1 ? ` <span class="muted">＋ ${esc(b.n.id)}</span>` : ''}${i === 0 ? ' <span class="tag tag-rank1" title="最推薦">★</span>' : ''}</div>
-          <div class="bundle-meta"><span>${b.N === 1 ? '單機' : 'AiMesh'}</span><span>WiFi ${b.r.wifi}</span><span>各樓層 ${b.floorUnits.join(' / ')} 台</span><span>${esc(E.tierNames[b.r.positioning] || '')}</span>${b.boost || b.reserved ? '<span class="tag tag-promo">本期主打</span>' : ''}</div>
-          </div>
-        <div class="bundle-units"><b>${b.N}</b><small>台</small><div>${b.N > 1 ? `主機 1 ＋ Node ${b.N - 1}` : '主機 1'}</div></div>
-        <div class="bundle-actions"><button class="btn btn-sm${tried.has(bundleKey(b)) ? ' btn-ghost' : ''}" data-try="${i}">${tryLabel(b)}</button>${cartBtn(`data-buy-bundle="${i}"`)}</div>
-        <details><summary>推薦理由與限制</summary>依你選的用途與在意的功能評估；台數是此面積與樓層下的最低預估，不是實測保證。${u.bh === 'wired' ? '有線' : '無線'}回程與混搭相容仍待驗證。</details>
-      </div>`).join('')}</div>` : '<div class="card empty">沒有符合條件的配置套組，請調整條件。</div>'}` : ''}
-
-      <div class="cta-band"><div><h3>想知道放在家裡哪裡最好？</h3><p>把第一名機種的建議配置放進你家的平面圖，看每個房間的訊號覆蓋。</p></div><div class="cta-actions"><button class="btn" id="cta" ${bundles.length ? '' : 'disabled'}>開始居家配置 →</button></div></div>
-`}
-    </div>`;
+    const sel = currentBundle(bundles);
+    const label = b => `${esc(b.r.id)}${b.N > 1 ? `＋${esc(b.n.id)}` : ''}`;
+    const req = [areaText(u.area), `${u.floors} 層`, u.p.map(i => E.primaryNames[i] + (i === u.top && u.p.length > 1 ? '★' : '')).join('、'), ...u.s.map(i => E.secondaryNames[i])].filter(Boolean).join(' · ');
+    const chips = (g, opts, cur, name) => `<div class="rs-filter"><span>${name}</span><div class="rs-chips"><button class="rs-chip${cur.length ? '' : ' on'}" data-f="${g}" data-v="">全部</button>${opts.map(([v, t]) => `<button class="rs-chip${cur.includes(v) ? ' on' : ''}" data-f="${g}" data-v="${v}">${t}</button>`).join('')}</div></div>`;
+    const sortSeg = (k, opts, cur) => `<div class="rs-filter"><span>排序方式</span>${v25Seg(`data-sort-${k}`, opts, cur)}</div>`;
+    const brandOpts = BRANDS.map(v => [v, v]), tierOpts = TIERS.map(v => [v, E.tierNames[v]]);
+    const spec = m => [`WiFi ${m.wifi}`, `${m.bands} 頻`, m.ai ? 'AI 核心' : '', m.special !== '無' ? m.special : ''].filter(Boolean).join(' · ');
+    const bundleCard = (b, i) => `<article class="rs-card${sel && bundleKey(b) === bundleKey(sel) ? ' on' : ''}" data-pick="${i}" tabindex="0">
+        <div class="rs-no">${String(i + 1).padStart(2, '0')}</div>
+        <div class="rs-body"><h3>${label(b)}</h3>
+          <div class="rs-tags"><span>${b.N === 1 ? '單機' : 'AiMesh'}</span><span>主機定位：${esc(E.tierNames[b.r.positioning] || E.tierNames['未設定'])}</span>${b.boost || b.reserved ? '<span class="rs-promo">本期主打</span>' : ''}</div>
+          ${b.floorUnits.length > 1 ? `<span class="rs-line">室內各樓層 ${b.floorUnits.map((k, f) => `${f + 1}F ${k} 台`).join(' · ')}</span>` : ''}
+          <div class="rs-actions"><button class="btn btn-sm" data-try="${i}">${tryLabel(b)}</button>${cartBtn(`data-buy-bundle="${i}"`)}</div></div>
+        <div class="rs-side"><small>依面積估算台數</small><b>${b.N} 台</b><small>1 主機${b.N > 1 ? `＋${b.N - 1} Node` : ''}</small></div>
+      </article>`;
+    // 機種榜：一型一筆、不顯示台數（spec §12.5）；Z 作綜合分
+    const modelCard = (m, i) => `<article class="rs-card rs-model" data-model="${esc(m.id)}" tabindex="0">
+        <div class="rs-no">${i + 1}</div>
+        <img class="rs-img" src="${productImg(m.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <div class="rs-body"><h3>${esc(m.id)}</h3>
+          <div class="rs-tags"><span>${esc(E.tierNames[m.m.positioning] || E.tierNames['未設定'])}</span>${m.active ? '<span class="rs-promo">本期主打</span>' : ''}</div>
+          <span class="rs-line">${esc(m.m.series)} · ${spec(m.m)}</span>
+          <div class="rs-actions">${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}${cartBtn(`data-buy-model="${esc(m.id)}"`)}</div></div>
+        <div class="rs-side"><small>需求＋成本<br>綜合分</small><b>${m.Z.toFixed(1)}</b></div>
+      </article>`;
+    const B_SHOW = 3, M_SHOW = 5;
+    el.innerHTML = `<div class="page"><div class="v25 rs">
+      <button class="v25-back" id="back">${BACK_ICO}上一步</button>
+      <div class="v25-eyebrow">CHOOSE. PLACE. COMPARE.</div><h2 class="v25-h2">為你的家推薦的設備。</h2>
+      <div class="rs-req"><span><b>你的需求</b>${esc(req)}</span><button class="link-btn" id="edit">修改需求</button></div>
+      ${u.country !== 'TW' ? '<div class="card empty">此地區尚未建立價表與可推薦機種，請改選台灣。</div>' : `
+      <section class="rs-sec">
+        <div class="rs-head"><h3>推薦配置套組<span>${bundles.length}</span></h3><small>主機＋Node 一次搭好，台數依面積逐層估算</small></div>
+        <div class="rs-filters">${chips('bbrand', brandOpts, state.bBrands, '主機品牌／系列')}${chips('btier', tierOpts, state.bTiers, '主機產品定位篩選')}${sortSeg('b', [['fit', '建議排序'], ['cost', '較低整組參考成本優先']], state.bSort)}</div>
+        <p class="rs-note">僅篩選主路由器；Node 依空間與需求搭配，可跨系列與定位。${state.bSort === 'cost' ? '成本排序：依整組參考成本由低到高（不顯示金額），主打不插隊。' : '建議排序：依需求適配、整組參考成本與本期主打加權。'}台數為面積模型估算（每層至少 1 台、最多 6 台），非實測保證。</p>
+        ${bundles.length ? `<div class="rs-list">${bundles.slice(0, showBundles ? 10 : B_SHOW).map(bundleCard).join('')}</div>
+        ${bundles.length > B_SHOW ? `<button class="rs-more" id="moreBundles">${showBundles ? '收起 ▴' : `查看全部 ${bundles.length} 組 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前主機篩選的配置；請放寬篩選。</div>'}
+      </section>
+      <section class="rs-sec">
+        <div class="rs-head"><h3>推薦機種排行<span>${models.length}</span></h3><small>優先考慮哪一型號（不代表一台就能覆蓋）</small></div>
+        <div class="rs-filters">${chips('brand', brandOpts, state.brands, '品牌／系列')}${chips('tier', tierOpts, state.tiers, '產品定位篩選')}${sortSeg('m', [['fit', '建議排序'], ['cost', '較低參考成本優先']], state.mSort)}
+          <label class="rs-check"><input type="checkbox" id="travel" ${state.includeTravel ? 'checked' : ''}>納入旅行系列</label></div>
+        <p class="rs-note">先選擇產品定位，再決定排列方式；成本排序只比較符合篩選條件的候選。${state.mSort === 'cost' ? '成本排序：依滿足室內面積所需的同型配置參考成本由低到高（並非單台售價、不顯示金額），主打與技術世代不插隊。' : '建議排序：本期主打 → 技術世代（WiFi＋AI 核心）→ 需求與成本綜合分；主打與技術世代優先會調整順位。'}所需台數請看「推薦配置套組」。</p>
+        ${models.length ? `<div class="rs-list">${models.slice(0, showMoreModels ? 10 : M_SHOW).map(modelCard).join('')}</div>
+        ${models.length > M_SHOW ? `<button class="rs-more" id="moreModels">${showMoreModels ? '收起 ▴' : `查看全部 ${models.length} 款 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前品牌與定位篩選的機種；請放寬篩選。</div>'}
+      </section>
+      <button class="v25-primary" id="cta" ${sel ? '' : 'disabled'}>${sel ? `用「${label(sel)}」開始居家配置 →` : '請先調整篩選'}</button>
+      <p class="v25-hint">機種能力參考官方規格；有效覆蓋、混搭相容與定價為示範假設值，結果不顯示金額。</p>`}
+    </div></div>`;
+    // right: the home with the selected bundle (router + nodes per floor)
+    const scene = withScene(el);
+    const show = b => {
+      if (!scene) return;
+      scene.update({ p: state.p, top: state.top, floors: state.floors, n: b ? b.N : 1, ping: state.area / PING, floorUnits: b ? b.floorUnits : null, names: b ? [b.r.id, b.N > 1 ? b.n.id : b.r.id] : null });
+      scene.setNote(b ? label(b) : '推薦配置預覽', b ? `${areaText(state.area)} · ${state.floors} 層 · 共 ${b.N} 台${b.N > 1 ? `（1 主機＋${b.N - 1} Node）` : ''}` : '沒有符合條件的配置');
+    };
+    show(sel);
+    $('back').onclick = () => go('needs');
     $('edit').onclick = () => go('home-size');
-    // Quick filters: both multi-select, all on by default (empty list = all); at least one stays on.
     el.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => {
-      const v = b.dataset.v, key = b.dataset.f === 'brand' ? 'brands' : 'tiers', all = key === 'brands' ? BRANDS : TIERS;
-      const cur = state[key].length ? state[key] : all;
-      const next = cur.includes(v) ? cur.filter(x => x !== v) : all.filter(x => cur.includes(x) || x === v);
-      if (!next.length) return toast('至少保留一個選項');
-      state[key] = next.length === all.length ? [] : next;
+      const [key, all] = RS_FILTERS[b.dataset.f], v = b.dataset.v;
+      if (!v) state[key] = [];
+      else { const next = state[key].includes(v) ? state[key].filter(x => x !== v) : all.filter(x => state[key].includes(x) || x === v); state[key] = next.length === all.length ? [] : next; }
       state.brandOn = !!state.brands.length; state.tierOn = !!state.tiers.length;
       save(); rerenderKeepScroll();
     }));
-    el.querySelectorAll('[data-model]').forEach(c => (c.onclick = () => { state.modelId = c.dataset.model; save(); go('model'); }));
+    el.querySelectorAll('[data-sort-b]').forEach(b => (b.onclick = () => { state.bSort = b.dataset.sortB; save(); rerenderKeepScroll(); }));
+    el.querySelectorAll('[data-sort-m]').forEach(b => (b.onclick = () => { state.mSort = b.dataset.sortM; save(); rerenderKeepScroll(); }));
+    if ($('travel')) $('travel').onchange = () => { state.includeTravel = $('travel').checked; save(); rerenderKeepScroll(); };
+    // pick a bundle → highlight + show it on the home (buttons inside the card keep their own action)
+    el.querySelectorAll('[data-pick]').forEach(c => (c.onclick = e => {
+      if (e.target.closest('button')) return;
+      const b = bundles[+c.dataset.pick]; pickBundle(b);
+      el.querySelectorAll('[data-pick]').forEach(x => x.classList.toggle('on', x === c));
+      show(b); if ($('cta')) $('cta').textContent = `用「${label(b).replace(/&amp;/g, '&')}」開始居家配置 →`;
+    }));
+    el.querySelectorAll('[data-model]').forEach(c => (c.onclick = e => { if (e.target.closest('button')) return; state.modelId = c.dataset.model; save(); go('model'); }));
     el.querySelectorAll('[data-try]').forEach(b => (b.onclick = () => { pickBundle(bundles[+b.dataset.try]); go('floorplan'); }));
-    el.querySelectorAll('[data-try-model]').forEach(b => (b.onclick = e => { e.stopPropagation(); pickBundle(bestFor(b.dataset.tryModel)); go('floorplan'); }));
-    el.querySelectorAll('[data-buy-model]').forEach(b => (b.onclick = e => { e.stopPropagation(); const bb = bestFor(b.dataset.buyModel); if (bb) setBuy('bundle', bundleKey(bb)); else setBuy('model', b.dataset.buyModel); go('exit'); }));
+    el.querySelectorAll('[data-try-model]').forEach(b => (b.onclick = () => { pickBundle(bestFor(b.dataset.tryModel)); go('floorplan'); }));
+    el.querySelectorAll('[data-buy-model]').forEach(b => (b.onclick = () => { const bb = bestFor(b.dataset.buyModel); if (bb) setBuy('bundle', bundleKey(bb)); else setBuy('model', b.dataset.buyModel); go('exit'); }));
+    el.querySelectorAll('[data-buy-bundle]').forEach(b => (b.onclick = () => { setBuy('bundle', bundleKey(bundles[+b.dataset.buyBundle])); go('exit'); }));
     if ($('moreModels')) $('moreModels').onclick = () => { showMoreModels = !showMoreModels; rerenderKeepScroll(); };
     if ($('moreBundles')) $('moreBundles').onclick = () => { showBundles = !showBundles; rerenderKeepScroll(); };
-    el.querySelectorAll('[data-buy-bundle]').forEach(b => (b.onclick = () => { setBuy('bundle', bundleKey(bundles[+b.dataset.buyBundle])); go('exit'); }));
-    const cta = $('cta');
-    if (cta) cta.onclick = () => { pickBundle((models[0] && bestFor(models[0].id)) || bundles[0]); go('floorplan'); };
+    if ($('cta')) $('cta').onclick = () => { pickBundle(currentBundle(bundles)); go('floorplan'); };
   }
 
   let showMoreModels = false, showBundles = false;
@@ -484,7 +514,7 @@
   // new plan copies the layout of its source and the two can then be edited independently.
   const PLANS_KEY = 'fpw_plans';
   // 'round' marks one planning run: 開始規劃 starts a new one, so the same answers still make a new 推薦紀錄.
-  const PREF_KEYS = ['round', 'p', 'top', 's', 'styles', 'brands', 'tiers', 'brandOn', 'tierOn', 'includeTravel', 'area', 'areaUnit', 'floors', 'bh', 'country', 'sort'];
+  const PREF_KEYS = ['round', 'p', 'top', 's', 'styles', 'brands', 'tiers', 'bBrands', 'bTiers', 'mSort', 'bSort', 'brandOn', 'tierOn', 'includeTravel', 'area', 'areaUnit', 'floors', 'bh', 'country', 'sort'];
   let store = { activeId: null, seq: 0, plans: [] };
   try { Object.assign(store, JSON.parse(localStorage.getItem(PLANS_KEY)) || {}); } catch (e) { /* ignore */ }
   function savePlans() {
@@ -495,7 +525,7 @@
   const isPlan = x => x.kind !== 'rec';
   const hasNewPlans = () => store.plans.some(x => x.createdAt > (store.seenAt || 0));
   const activePlan = () => store.plans.find(x => x.id === store.activeId && isPlan(x)) || null;
-  const FILTER_KEYS = ['sort', 'brands', 'tiers', 'brandOn', 'tierOn'];
+  const FILTER_KEYS = ['sort', 'brands', 'tiers', 'bBrands', 'bTiers', 'mSort', 'bSort', 'brandOn', 'tierOn'];
   const prefSig = pr => JSON.stringify(Object.fromEntries(PREF_KEYS.filter(k => !FILTER_KEYS.includes(k)).map(k => [k, pr[k]])));
   const samePrefs = (a, b) => prefSig(a) === prefSig(b);
   // Plans tried from the same recommendation (same prefs), keyed by bundle.
