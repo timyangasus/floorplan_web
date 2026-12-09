@@ -173,12 +173,13 @@
     function drawDyn(dragging) {
       const d = opts.static ? STATIC : DEMOS[st.mode][st.step], r = d.range * 1.25;
       let s = '';
-      st.pos.forEach(n => {
+      const nodes = opts.noDevices ? [] : st.pos; // 1_010: the home only, no devices yet
+      nodes.forEach(n => {
         const c = p(n.x, n.y, 5), rx = r * 1.5, ry = st.flat ? r : r * .58;
         s += `<g clip-path="url(#hsFloor)"><ellipse cx="${c[0]}" cy="${c[1]}" rx="${rx}" ry="${ry}" fill="url(#hsCloud)"/></g>`;
         if (!st.flat) s += `<ellipse cx="${c[0]}" cy="${c[1] - 32}" rx="${rx * .83}" ry="${ry * 1.26}" fill="url(#hsCloud)" opacity=".55"/>`;
       });
-      st.pos.forEach((n, i) => {
+      nodes.forEach((n, i) => {
         const c = p(n.x, n.y, 3), top = p(n.x, n.y, 39), lbl = (d.labels && d.labels[i]) || (i === 0 ? 'Router' : 'Mesh ' + i), w = Math.max(56, [...lbl].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 11 : 6.6), 0) + 16);
         const sel = dragging === true ? i === 0 : dragging === i;
         s += `<g class="hs-node${n.fresh ? ' fresh' : ''}${opts.draggable ? ' drag' : ''}" data-i="${i}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="26" ry="${st.flat ? 22 : 12}" fill="${sel ? '#2459ed22' : '#2459ed0c'}" stroke="${sel ? '#2459ed' : '#a4bff2'}" stroke-width="${sel ? 2 : 1.3}"/>`
@@ -322,6 +323,21 @@
       shownUses = new Set(cfg.p); lastFloors = cfg.floors;
       root.querySelector('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台${opts.draggable ? '' : cfg.p.filter(i => i !== 0 && useFloor(i) === f).map(() => '<i class="q-fdot"></i>').join('')}</button>`).join('');
     }
+    // Questionnaire: the home's size on screen follows the area (60 坪+ fills the frame, 20 坪 ≈ 62%),
+    // by widening the view box around the house; glides between sizes so the change is felt.
+    const VB = [0, 30, 740, 560], VC = [VB[0] + VB[2] / 2, VB[1] + VB[3] / 2 + 10];
+    let zoomCur = null, zoomRaf = 0;
+    const zoomFor = ping => (ping > 0 ? Math.max(.62, Math.min(1, .62 + (ping - 20) / 40 * .38)) : .8);
+    const setVB = z => svg.setAttribute('viewBox', `${VC[0] - VB[2] / z / 2} ${VC[1] - VB[3] / z / 2} ${VB[2] / z} ${VB[3] / z}`);
+    function zoomTo(ping) {
+      const to = zoomFor(ping);
+      if (zoomCur === null) { zoomCur = to; setVB(to); return; }
+      if (Math.abs(to - zoomCur) < .001) return;
+      cancelAnimationFrame(zoomRaf);
+      const from = zoomCur, t0 = performance.now(), ms = 550;
+      const stepZ = now => { const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3); zoomCur = from + (to - from) * e; setVB(zoomCur); if (t < 1) zoomRaf = requestAnimationFrame(stepZ); };
+      zoomRaf = requestAnimationFrame(stepZ);
+    }
     const gUp = svg.querySelector('.hs-up'), gTop = svg.querySelector('.hs-top');
     if (opts.static) {
       const setNote = (t, sub) => { root.querySelector('.q-note b').textContent = t; root.querySelector('.q-note span').textContent = sub || ''; };
@@ -387,6 +403,7 @@
         // replay the drop-in (used when the user picks another set or model)
         drop() { svg.classList.remove('scene-drop'); void svg.getBBox(); svg.classList.add('scene-drop'); clearTimeout(this._t); this._t = setTimeout(() => svg.classList.remove('scene-drop'), 1100); },
         update(c) {
+          if (!opts.draggable) zoomTo(c.ping);
           const before = cfg.p.slice();
           const sig = JSON.stringify([c.floorUnits, c.names, c.floors]);
           if (sig !== st.sig) { st.sig = sig; st.posBy = {}; }

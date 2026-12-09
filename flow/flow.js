@@ -216,7 +216,7 @@
   function renderHomeSize(el) {
     el.innerHTML = `<div class="page"><div class="v25">${v25Head(1, '先認識你的家。', '室內面積與各樓層，用來估算需要的設備台數。', '上一頁')}
       <div id="form"></div><button class="v25-primary" id="next"></button></div></div>`;
-    const scene = withScene(el);
+    const scene = withScene(el, null, { noDevices: true });
     const quick = () => (state.areaUnit === 'm2' ? [66, 99, 132, 165, 198] : [20, 30, 40, 50, 60]);
     const shown = () => (state.areaUnit === 'ping' ? +(state.area / PING).toFixed(1) : +state.area.toFixed(1));
     // the other unit, next to the input (坪 ↔ m²)
