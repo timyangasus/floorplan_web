@@ -1215,3 +1215,30 @@ svg { display: block; }
 @keyframes dcTick { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .dc-check, .dc-box, .dc-box svg, .dc-done { animation-duration: .01s !important; animation-delay: 0s !important; } }
 @media (max-width: 760px) { .v25-h2 { font-size: 32px; } }
+/* home demo: steps that pick something (查看推薦 / 建立空間 / 選擇設備) */
+.demo-card.dc-source { flex-direction: column; gap: 7px; }
+.dc-opt, .dc-tile { position: relative; border: 1px solid #dbe3ee; border-radius: 9px; background: #fff; opacity: 0;
+  animation: dcIn .35s ease var(--in, 0s) forwards, dcHover .5s ease var(--h, 99s), dcSel .3s ease var(--s, 99s) forwards; }
+.dc-opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
+.dc-opt b { color: #182537; font-size: 12.5px; white-space: nowrap; }
+.dc-opt small { color: #6a7a90; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-opt .dc-radio { margin-left: auto; }
+.dc-source .dc-opt .dc-radio { margin-left: 0; order: -1; }
+.dc-source .dc-opt small { margin-left: auto; }
+.dc-radio { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid #b7c4d6; flex: none; display: grid; place-items: center; }
+.dc-radio::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2459ed; transform: scale(0); animation: dcDot .25s ease var(--s, 99s) forwards; }
+.dc-picked { position: absolute; right: -6px; top: -8px; font-style: normal; font-size: 10.5px; font-weight: 700; color: #fff; background: #2459ed; border-radius: 999px; padding: 1px 7px; opacity: 0; transform: scale(.6); animation: dcBadge .3s ease calc(var(--s, 99s) + .1s) forwards; }
+.dc-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dc-tile { padding: 7px 4px 6px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dc-tile b { color: #182537; font-size: 10.5px; white-space: nowrap; }
+.dc-tile small { color: #6a7a90; font-size: 10px; }
+.dc-dev { width: 16px; height: 20px; border-radius: 4px; border: 1.5px solid #8ea3c3; background: #f4f7fb; margin-bottom: 2px; }
+.dc-tile::after { content: "✓"; position: absolute; right: -5px; top: -6px; width: 16px; height: 16px; border-radius: 50%; background: #2459ed; color: #fff; font-size: 10px; display: grid; place-items: center; transform: scale(0); animation: dcDot .25s ease var(--s, 99s) forwards; }
+.dc-total { border-top: 1px solid #edf1f6; padding-top: 6px; }
+.dc-total i { font-style: normal; }
+.dc-total b.bump { animation: dcHit .4s ease; color: #2459ed; }
+@keyframes dcHover { 0%, 100% { background: #fff; } 40%, 70% { background: #f3f7ff; border-color: #9fb6ec; box-shadow: 0 2px 8px #2459ed1f; } }
+@keyframes dcSel { to { background: #eef3ff; border-color: #2459ed; box-shadow: 0 0 0 2px #2459ed26; } }
+@keyframes dcDot { 60% { transform: scale(1.25); } to { transform: scale(1); } }
+@keyframes dcBadge { to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .dc-opt, .dc-tile, .dc-radio::after, .dc-tile::after, .dc-picked { animation-duration: .01s !important; animation-delay: 0s !important; } }

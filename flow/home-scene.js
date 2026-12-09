@@ -42,9 +42,12 @@
     // 填寫需求: a checklist that ticks itself off, so the page moves as soon as it opens
     form: () => '<div class="dc-head">你的需求清單</div>' + [['室內面積', '30 坪'], ['樓層', '2 層'], ['使用情境', '全屋覆蓋・居家工作'], ['你還在意', '家庭管理與安全']].map(([k, v], i) => `<div class="dc-check" style="--d:${.35 + i * .6}s"><span class="dc-box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.4 6.6 11.3 12.6 4.8"/></svg></span><span>${k}</span><b>${v}</b></div>`).join('')
       + '<div class="dc-done" style="--d:2.85s">✓ 已完成，估算 2 台</div>',
-    rank: () => [['GT-BE19000AI', '本期主打'], ['BT8', 'Mesh 套組'], ['GT-BE98', '四頻']].map(([m, t], i) => `<div class="dc-rank" style="animation-delay:${.3 + i * .35}s"><span class="dc-no">${i + 1}</span><b>${m}</b><small>${t}</small></div>`).join(''),
-    source: () => ['預設格局', '上傳圖檔', '積木拼平面圖'].map((t, i) => `<span class="dc-src" style="animation-delay:${i * 1.2}s">${t}</span>`).join(''),
-    devices: () => `<div class="dc-row"><span>主路由器</span><b>GT-BE19000AI × 1</b></div><div class="dc-row"><span>Mesh 節點</span><b class="dc-count">BT8 × <i>0</i></b><span class="dc-plus">＋</span></div>`,
+    // option rows: --in appear, --h pointer passes over, --s gets selected (radio fills, 已選 badge)
+    rank: () => '<div class="dc-head">推薦機種排行</div>' + [['GT-BE19000AI', '本期主打'], ['BT8', 'Mesh 套組'], ['GT-BE98', '四頻']].map(([m, t], i) => `<div class="dc-opt" style="--in:${.2 + i * .3}s;${i === 1 ? '--h:1.3s;' : ''}${i === 0 ? '--h:1.9s;--s:2.3s' : ''}"><span class="dc-no">${i + 1}</span><b>${m}</b><small>${t}</small><span class="dc-radio"></span><em class="dc-picked">已選</em></div>`).join('')
+      + '<div class="dc-done" style="--d:2.9s">→ 套組 GT-BE19000AI＋BT8</div>',
+    source: () => '<div class="dc-head">平面圖從哪裡來？</div>' + [['預設格局', '依面積自動產生'], ['上傳圖檔', '使用你家的平面圖'], ['積木拼平面圖', '拖拉房間拼出格局']].map(([t, sub], i) => `<div class="dc-opt" style="--in:${.15 + i * .25}s;--h:${[1.9, .9, 1.4][i]}s;${i === 0 ? '--s:2.4s' : ''}"><span class="dc-radio"></span><b>${t}</b><small>${sub}</small><em class="dc-picked">已選</em></div>`).join(''),
+    devices: () => '<div class="dc-head">選擇主路由器</div><div class="dc-tiles">' + [['GT-BE19000AI', '電競'], ['RT-BE88U', '效能'], ['BT8', 'Mesh']].map(([m, t], i) => `<div class="dc-tile" style="--in:${.15 + i * .2}s;--h:${[1.0, .55, 0][i] || 99}s;${i === 0 ? '--s:1.2s' : ''}"><span class="dc-dev"></span><b>${m}</b><small>${t}</small></div>`).join('') + '</div>'
+      + '<div class="dc-row dc-node"><span>Mesh 節點</span><b class="dc-count">BT8 × <i>0</i></b><span class="dc-plus">＋</span></div><div class="dc-row dc-total"><span>共</span><b><i>1</i> 台</b></div>',
     meter: () => '<div class="dc-row"><span>全屋覆蓋（估算）</span><b class="dc-pct">—</b></div><div class="dc-bar"><i></i></div>',
   };
 
@@ -198,7 +201,7 @@
       const el = root.querySelector('.demo-card');
       el.className = 'demo-card dc-' + d.card;
       el.innerHTML = CARDS[d.card]();
-      if (d.card === 'devices') setTimeout(() => { const i = el.querySelector('.dc-count i'); if (i) i.textContent = '1'; el.querySelector('.dc-plus') && el.querySelector('.dc-plus').classList.add('hit'); }, 1700);
+      if (d.card === 'devices') setTimeout(() => { const i = el.querySelector('.dc-count i'), t = el.querySelector('.dc-total i'), plus = el.querySelector('.dc-plus'); if (i) i.textContent = '1'; if (t) { t.textContent = '2'; t.parentElement.classList.add('bump'); } if (plus) plus.classList.add('hit'); }, 2100);
       if (d.card === 'meter') setMeter(d.cover[0]);
     }
     function setMeter(v) {
