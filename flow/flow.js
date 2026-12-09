@@ -67,9 +67,8 @@
   // ── Screens ──
   const SCREENS = [
     { id: 'home', code: '0_010', rail: 'home', description: '首頁（v2.5 樣式）：左側標題＋兩種開始方式（需求分析與推薦／自行配置與模擬），右側自動播放的上下兩列示意動畫（上：步驟說明與 3D／2D；下：住宅圖＋介面卡）：每步有進度條、模擬游標拖曳設備與小型介面卡，非實際操作，可切 3D／2D', render: renderHome },
-    { id: 'home-size', code: '1_010', rail: 'prefs', description: '偏好 1/3（依 v2.5 順序）：先認識你的家（面積、樓層、回程、地區），右側住宅同步樓層與估算台數', render: renderHomeSize },
-    { id: 'needs', code: '1_020', rail: 'prefs', description: '偏好 2/3：使用情境（可複選，★ 標記最重要的一項），右側住宅出現對應圖示', render: renderNeeds },
-    { id: 'care', code: '1_030', rail: 'prefs', description: '偏好 3/3：還在意什麼、外觀偏好、旅行系列', render: renderCare },
+    { id: 'home-size', code: '1_010', rail: 'prefs', description: '偏好 1/2（v2.5 版型）：先認識你的家（面積、樓層、回程、地區），右側住宅同步樓層與估算台數', render: renderHomeSize },
+    { id: 'needs', code: '1_020', rail: 'prefs', description: '偏好 2/2（v2.5 版型）：使用情境（★ 最重要的是）＋你還在意什麼，右側住宅出現對應圖示', render: renderNeeds },
     { id: 'results', code: '2_010', rail: 'rank', description: '推薦結果：品牌／產品定位快速篩選＋機種排行＋配置套組，看到即完成；可在我家試擺（約 70%）或購物車前往購買（約 30%）', render: renderResults },
     { id: 'model', code: '2_020', rail: 'rank', description: '機種詳情：規格、功能與需求適配度，可前往購買或試擺', render: renderModel },
     { id: 'exit', code: '2_030', rail: 'rank', description: '購買（約 30%）：列出所選配置，按鈕開新分頁前往 ASUS 線上購物', render: renderExit },
@@ -177,10 +176,6 @@
     });
   }
 
-  function qHeader(step, title, sub) {
-    return `<div class="q-head"><div><div class="eyebrow">FIND YOUR FIT</div><h1 class="page-title" style="margin-top:6px">${title}</h1><p class="page-sub">${sub}</p></div><div class="counter"><b>0${step}</b> / 03</div></div>
-      <div class="q-progress"><span style="width:${step * 33.34}%"></span></div>`;
-  }
 
   // Questionnaire pages: questions left, the v2.5 house scene right (illustration that stays put).
   function withScene(el, sub) {
@@ -207,111 +202,87 @@
     scene.setNote('規劃，從認識你的家開始', sceneSub());
   }
 
-  // ── 1_010 Needs ──
-  function renderNeeds(el) {
-    el.innerHTML = `<div class="page">${qHeader(2, '你怎麼使用網路？', '選擇使用情境，對應的功能會自動納入評估。')}
-      <span class="q-label">使用情境<span class="opt">可複選</span></span>
-      <div class="tiles" id="tiles"></div>
-      <div class="q-foot"><button class="link-btn" data-to="home-size">‹ 上一步</button><button class="btn" id="next">下一步</button></div></div>`;
-    const scene = withScene(el);
-    const draw = () => {
-      if (!state.p.includes(state.top)) state.top = state.p[0];
-      syncScene(scene);
-      $('tiles').innerHTML = E.primaryNames.map((n, i) => {
-        const on = state.p.includes(i);
-        return `<button class="tile${on ? ' on' : ''}" data-i="${i}"><span class="tile-check">${on ? '✓' : ''}</span><span class="tile-ico">${primaryIcons[i]}</span><span class="tile-title">${n}</span>${on && state.p.length > 1 ? `<span class="star${state.top === i ? ' on' : ''}" data-star="${i}">${state.top === i ? '★ 最重要' : '☆ 設為最重要'}</span>` : ''}</button>`;
-      }).join('');
-      $('next').disabled = !state.p.length;
-      $('next').textContent = state.p.length ? '下一步' : '請至少選擇一個使用情境';
-      $('tiles').querySelectorAll('.tile').forEach(t => (t.onclick = e => {
-        const i = +t.dataset.i;
-        if (e.target.dataset.star) state.top = i;
-        else state.p = state.p.includes(i) ? state.p.filter(x => x !== i) : [...state.p, i].sort();
-        save(); draw();
-      }));
-    };
-    draw();
-    el.querySelector('[data-to]').onclick = () => go('home-size');
-    $('next').onclick = () => go('care');
-  }
+  // v2.5 panel layout for the questionnaire (2 steps, chips, step dots, full-width button).
+  const v25Head = (step, title, intro, back) => `<button class="v25-back" id="back">${back}</button>
+      <div class="v25-eyebrow">FIND YOUR FIT</div><h2 class="v25-h2">${title}</h2><p class="v25-intro">${intro}</p>
+      <div class="v25-steps"><i class="on"></i><i class="${step > 1 ? 'on' : ''}"></i></div>`;
+  const v25Chip = (attr, label, on, small) => `<button class="v25-choice${small ? ' small' : ''}${on ? ' selected' : ''}" aria-pressed="${on}" ${attr}>${label}</button>`;
+  const v25Seg = (attr, opts, cur) => `<div class="v25-seg">${opts.map(([v, l]) => `<button class="${cur === v ? 'selected' : ''}" aria-pressed="${cur === v}" ${attr}="${v}">${l}</button>`).join('')}</div>`;
 
-  // ── 1_020 Care ──
-  // One checklist; picking 外觀與燈效 / 指定品牌 / 指定產品定位 reveals that item's sub-options.
-  function renderCare(el) {
-    el.innerHTML = `<div class="page">${qHeader(3, '你還在意什麼？', '選填')}
-      <div class="chips chips-lg" id="sec"></div>
-      <div class="subopts" id="subopts"></div>
-      <div class="q-foot"><button class="link-btn" id="back">‹ 上一步</button><button class="btn" id="next">查看推薦</button></div></div>`;
-    withScene(el);
-    const items = [
-      ...E.secondaryNames.map((label, i) => ({ key: 's' + i, label, on: () => state.s.includes(i), toggle: () => { state.s = state.s.includes(i) ? state.s.filter(x => x !== i) : [...state.s, i].sort(); if (i === 4) state.styles = state.s.includes(4) ? ['quiet'] : []; } })),
-      { key: 'travel', label: '納入旅行系列', on: () => state.includeTravel, toggle: () => { state.includeTravel = !state.includeTravel; } },
-    ];
-    const opt = (group, v, label, on, sub) => `<button class="chip${on ? ' on' : ''}" data-g="${group}" data-v="${v}">${label}${sub ? `<span class="chip-sub">${sub}</span>` : ''}</button>`;
-    let shown = new Set();
-    const draw = () => {
-      $('sec').innerHTML = items.map(it => `<button class="chip${it.on() ? ' on' : ''}" data-k="${it.key}">${it.on() ? '✓ ' : ''}${it.label}</button>`).join('');
-      const panels = [];
-      if (state.s.includes(4)) panels.push(`<div class="subopt" data-p="style"><span class="subopt-label">外觀偏好<span class="opt">可複選</span></span><div class="chips">${opt('style', 'quiet', '內置天線造型', state.styles.includes('quiet'))}${opt('style', 'rgb', 'RGB 燈效', state.styles.includes('rgb'))}</div><p class="q-hint">希望同時具備所選特徵；未選表示無特別偏好、不計分。</p></div>`);
-      if (state.s.includes(7)) panels.push(`<div class="subopt" data-p="outdoor"><p class="q-hint">宅外環境耐受：在機種排行作加分偏好；配置套組依實際戶外安裝位置檢查資格，不按戶外機種占比加分。</p></div>`);
-      $('subopts').innerHTML = panels.join('');
-      $('subopts').querySelectorAll('[data-p]').forEach(p => p.classList.toggle('still', shown.has(p.dataset.p)));
-      shown = new Set([...$('subopts').querySelectorAll('[data-p]')].map(p => p.dataset.p));
-      $('sec').querySelectorAll('[data-k]').forEach(b => (b.onclick = () => { items.find(it => it.key === b.dataset.k).toggle(); save(); draw(); }));
-      $('subopts').querySelectorAll('[data-g]').forEach(b => (b.onclick = () => {
-        const v = b.dataset.v;
-        // Sub-options start with the first one picked; clearing them all unticks the parent item.
-        state.styles = state.styles.includes(v) ? state.styles.filter(x => x !== v) : [...state.styles, v];
-        if (!state.styles.length) state.s = state.s.filter(x => x !== 4);
-        save(); draw();
-      }));
-    };
-    draw();
-    $('back').onclick = () => go('needs');
-    $('next').onclick = () => {
-      if (!(state.area > 0)) { toast('請先完成室內面積'); return go('home-size'); }
-      state.bundleId = null; state.prefsDone = true; if (state.seededKey === 'blank') state.seededKey = null; save(); go('results');
-    };
-  }
-
-  // ── 1_030 Home size ──
+  // ── 1_010 先認識你的家 ──
   function renderHomeSize(el) {
-    el.innerHTML = `<div class="page">${qHeader(1, '先認識你的家。', '室內面積與各樓層，用來估算需要的設備台數。')}
-      <div class="q-cols">
-        <div class="field-card"><div class="field-head"><label class="field-label" for="area">室內實際使用面積</label><div class="seg seg-sm" id="unit"></div></div><div class="big-input"><input id="area" type="number" min="1" max="1000" step="any" inputmode="decimal"><span id="unitLabel"></span></div><p class="muted small" id="ping" style="margin:10px 0 0"></p><p class="muted small" style="margin:6px 0 0">填需要 WiFi 覆蓋的室內使用面積，不含公設、車位；多樓層填各層合計。</p></div>
-        <div class="field-card"><span class="field-label">樓層</span><div class="stepper"><button id="minus" aria-label="減少樓層">−</button><output id="floors"></output><button id="plus" aria-label="增加樓層">＋</button></div></div>
-        <div class="field-card"><span class="field-label">主機與 Node 之間怎麼連（回程）</span><div class="seg" id="bh"></div><p class="muted small" style="margin:10px 0 0">家裡有預埋網路線就選有線，覆蓋與速度通常較好。</p></div>
-        <div class="field-card"><label class="field-label" for="country">購買地區</label><select class="select" id="country"><option value="TW">台灣</option><option value="CN">中國</option><option value="DE">歐洲 · 德國</option><option value="US">美洲 · 美國</option></select><p class="muted small" style="margin:10px 0 0">目前只有台灣有可推薦機種與價表。</p></div>
-      </div>
-      <div class="q-foot"><button class="link-btn" id="back">‹ 返回首頁</button><button class="btn" id="next">下一步：使用需求</button></div></div>`;
+    el.innerHTML = `<div class="page"><div class="v25">${v25Head(1, '先認識你的家。', '室內面積與各樓層，用來估算需要的設備台數。', '返回首頁')}
+      <div id="form"></div><button class="v25-primary" id="next"></button></div></div>`;
     const scene = withScene(el);
-    const note = () => syncScene(scene);
+    const quick = () => (state.areaUnit === 'm2' ? [66, 99, 132, 165, 198] : [20, 30, 40, 50, 60]);
+    const shown = () => (state.areaUnit === 'ping' ? +(state.area / PING).toFixed(1) : +state.area.toFixed(1));
+    const sumText = () => state.area > 0 ? `室內合計 ${(state.area / PING).toFixed(2)} 坪 ≈ ${state.area.toFixed(2)} m²；各層均分估算。` : '';
+    const refresh = () => {
+      $('areaSum').textContent = sumText();
+      $('quick').querySelectorAll('[data-q]').forEach(b => b.classList.toggle('selected', state.area > 0 && Math.abs(shown() - +b.dataset.q) < 1e-9));
+      $('next').disabled = !(state.area > 0);
+      $('next').textContent = state.area > 0 ? '下一步：使用需求' : '請先完成室內面積';
+      syncScene(scene);
+    };
     const draw = () => {
-      const ping = state.areaUnit === 'ping';
-      $('unit').innerHTML = [['ping', '坪'], ['m2', 'm²']].map(([v, l]) => `<button class="${state.areaUnit === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('');
-      $('unit').querySelectorAll('button').forEach(b => (b.onclick = () => { state.areaUnit = b.dataset.v; save(); draw(); }));
-      $('unitLabel').textContent = ping ? '坪' : 'm²';
-      $('area').value = ping ? +(state.area / PING).toFixed(1) : +state.area.toFixed(1);
-      areaHint();
-      $('floors').textContent = state.floors; note();
-      $('bh').innerHTML = [['wired', '有線回程'], ['wireless', '無線回程（待驗證）']].map(([v, l]) => `<button class="${state.bh === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('');
-      $('bh').querySelectorAll('button').forEach(b => (b.onclick = () => { state.bh = b.dataset.v; save(); draw(); }));
+      const un = state.areaUnit === 'ping' ? '坪' : 'm²';
+      $('form').innerHTML = `<span class="v25-label">室內實際使用面積</span>
+        <p class="v25-hint" style="margin-top:-4px">填需要 WiFi 覆蓋的室內使用面積，不含公設、車位；多樓層填各層合計。</p>
+        <div class="v25-ctrl">${v25Seg('data-unit', [['ping', '坪'], ['m2', 'm²']], state.areaUnit)}</div>
+        <span class="v25-mini">樓層</span><div class="v25-choices">${[1, 2, 3, 4, 5, 6].map(v => v25Chip(`data-fl="${v}"`, v + ' 層', state.floors === v, true)).join('')}</div>
+        <span class="v25-mini">室內合計</span><div class="v25-choices" id="quick">${quick().map(v => v25Chip(`data-q="${v}"`, `約 ${v} ${un}`, false, true)).join('')}</div>
+        <div class="v25-row">或輸入<input id="area" type="number" min="0.01" step="any" inputmode="decimal" value="${state.area > 0 ? shown() : ''}" aria-label="室內合計面積">${un}</div>
+        <p class="v25-sum" id="areaSum" aria-live="polite"></p>
+        <span class="v25-mini">主機與 Node 之間怎麼連（回程）</span>${v25Seg('data-bh', [['wired', '有線回程'], ['wireless', '無線回程（待驗證）']], state.bh)}
+        <span class="v25-mini">購買地區</span><select class="v25-select" id="country"><option value="TW">台灣</option><option value="CN">中國</option><option value="DE">歐洲 · 德國</option><option value="US">美洲 · 美國</option></select>
+        <p class="v25-hint">目前只有台灣有可推薦機種與價表。</p>`;
       $('country').value = state.country;
+      $('form').querySelectorAll('[data-unit]').forEach(b => (b.onclick = () => { state.areaUnit = b.dataset.unit; save(); draw(); }));
+      $('form').querySelectorAll('[data-fl]').forEach(b => (b.onclick = () => { state.floors = +b.dataset.fl; save(); draw(); }));
+      $('form').querySelectorAll('[data-q]').forEach(b => (b.onclick = () => { const v = +b.dataset.q; state.area = state.areaUnit === 'ping' ? v * PING : v; save(); $('area').value = v; refresh(); }));
+      $('form').querySelectorAll('[data-bh]').forEach(b => (b.onclick = () => { state.bh = b.dataset.bh; save(); draw(); }));
+      $('area').oninput = () => { const v = +$('area').value; state.area = v > 0 ? (state.areaUnit === 'ping' ? v * PING : v) : 0; save(); refresh(); };
+      $('country').onchange = () => { state.country = $('country').value; save(); };
+      refresh();
     };
     draw();
-    function areaHint() {
-      const perFloor = state.area / state.floors;
-      $('ping').textContent = state.area > 0 ? `室內合計 ${(state.area / PING).toFixed(2)} 坪 ≈ ${state.area.toFixed(2)} m²；各層均分估算（每層約 ${(perFloor / PING).toFixed(1)} 坪）。` : '請先完成室內面積';
-    }
-    $('area').oninput = () => { const v = +$('area').value; if (v > 0) { state.area = state.areaUnit === 'ping' ? v * PING : v; save(); areaHint(); } note(); };
-    $('minus').onclick = () => { state.floors = Math.max(1, state.floors - 1); save(); draw(); };
-    $('plus').onclick = () => { state.floors = Math.min(6, state.floors + 1); save(); draw(); };
-    $('country').onchange = () => { state.country = $('country').value; save(); };
     $('back').onclick = () => go('home');
     $('next').onclick = () => {
       if (!(state.area > 0)) return toast('請先完成室內面積');
       if (!state.prefsDone) { state.inProgress = true; save(); }
       go('needs');
+    };
+  }
+
+  // ── 1_020 你怎麼使用網路？（使用情境＋你還在意什麼）──
+  function renderNeeds(el) {
+    el.innerHTML = `<div class="page"><div class="v25">${v25Head(2, '你怎麼使用網路？', '選擇使用情境，對應的功能會自動納入評估。', '上一步')}
+      <div id="form"></div><button class="v25-primary" id="next"></button><button class="v25-back" id="back2" style="margin-top:14px">上一步</button></div></div>`;
+    const scene = withScene(el);
+    const draw = () => {
+      if (!state.p.includes(state.top)) state.top = state.p[0];
+      let h = `<span class="v25-label">使用情境<span class="opt">可複選</span></span><div class="v25-choices">${E.primaryNames.map((n, i) => v25Chip(`data-p="${i}"`, n, state.p.includes(i))).join('')}</div>`;
+      if (state.p.length > 1) h += `<span class="v25-mini">最重要的是</span><div class="v25-choices">${state.p.map(i => `<button class="v25-choice small v25-star${state.top === i ? ' selected' : ''}" aria-pressed="${state.top === i}" data-top="${i}">${state.top === i ? '★' : '☆'} ${E.primaryNames[i]}</button>`).join('')}</div>`;
+      h += `<span class="v25-label">你還在意什麼？<span class="opt">選填</span></span><div class="v25-choices">${E.secondaryNames.map((n, i) => v25Chip(`data-s="${i}"`, n, state.s.includes(i), true)).join('')}${v25Chip('data-travel', '納入旅行系列', state.includeTravel, true)}</div>`;
+      if (state.s.includes(4)) h += `<span class="v25-mini">外觀偏好<span class="opt">可複選</span></span><div class="v25-choices">${[['quiet', '內置天線造型'], ['rgb', 'RGB 燈效']].map(([k, t]) => v25Chip(`data-style="${k}"`, t, state.styles.includes(k), true)).join('')}</div><p class="v25-hint">希望同時具備所選特徵；未選表示無特別偏好、不計分。</p>`;
+      if (state.s.includes(7)) h += `<p class="v25-hint">宅外環境耐受：在機種排行作加分偏好；配置套組依實際戶外安裝位置檢查資格，不按戶外機種占比加分。</p>`;
+      $('form').innerHTML = h;
+      $('next').disabled = !state.p.length;
+      $('next').textContent = state.p.length ? '查看推薦' : '請至少選擇一個使用情境';
+      const f = $('form'), on = (sel, fn) => f.querySelectorAll(sel).forEach(b => (b.onclick = () => { fn(b); save(); draw(); }));
+      on('[data-p]', b => { const i = +b.dataset.p; state.p = state.p.includes(i) ? state.p.filter(x => x !== i) : [...state.p, i].sort(); });
+      on('[data-top]', b => { state.top = +b.dataset.top; });
+      on('[data-s]', b => { const i = +b.dataset.s; state.s = state.s.includes(i) ? state.s.filter(x => x !== i) : [...state.s, i].sort(); if (i === 4) state.styles = state.s.includes(4) ? ['quiet'] : []; });
+      on('[data-travel]', () => { state.includeTravel = !state.includeTravel; });
+      on('[data-style]', b => { const v = b.dataset.style; state.styles = state.styles.includes(v) ? state.styles.filter(x => x !== v) : [...state.styles, v]; if (!state.styles.length) state.s = state.s.filter(x => x !== 4); });
+      syncScene(scene);
+    };
+    draw();
+    $('back').onclick = $('back2').onclick = () => go('home-size');
+    $('next').onclick = () => {
+      if (!state.p.length) return;
+      if (!(state.area > 0)) { toast('請先完成室內面積'); return go('home-size'); }
+      state.bundleId = null; state.prefsDone = true; if (state.seededKey === 'blank') state.seededKey = null; save(); go('results');
     };
   }
 
