@@ -897,7 +897,7 @@ svg { display: block; }
 .v25-back:hover { color: var(--v-blue); }
 .v25-eyebrow { font-size: 12px; letter-spacing: 2.4px; color: var(--v-blue); font-weight: 700; display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
 .v25-eyebrow::before { content: ""; width: 22px; height: 2px; background: var(--v-blue); }
-.v25-h2 { font-size: 31px; line-height: 1.45; margin: 0 0 12px; letter-spacing: -.8px; color: var(--v-ink); font-weight: 700; }
+.v25-h2 { font-size: 40px; line-height: 1.3; margin: 0 0 12px; letter-spacing: -1px; color: #2459ed; font-weight: 800; }
 .v25-intro { color: var(--v-muted); margin: 0 0 22px; line-height: 1.9; font-size: 15px; }
 .v25-steps { display: flex; gap: 6px; margin-bottom: 24px; }
 .v25-steps i { height: 3px; background: #e0e6ef; width: 38px; border-radius: 5px; }
@@ -1214,3 +1214,4 @@ svg { display: block; }
 @keyframes dcBox { 0% { transform: scale(.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); background: #2459ed; border-color: #2459ed; } }
 @keyframes dcTick { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .dc-check, .dc-box, .dc-box svg, .dc-done { animation-duration: .01s !important; animation-delay: 0s !important; } }
+@media (max-width: 760px) { .v25-h2 { font-size: 32px; } }
