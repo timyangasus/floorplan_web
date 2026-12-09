@@ -135,7 +135,7 @@
     const d = initial();
     PREF_KEYS.forEach(k => (state[k] = d[k]));
     state.round = 'r' + Date.now();
-    Object.assign(state, { prefsDone: false, bundleId: null, newPlanFrom: null, inProgress: false });
+    Object.assign(state, { prefsDone: false, bundleId: null, newPlanFrom: null, inProgress: false, editingRecId: null });
     save(); go('home-size');
   }
 
@@ -552,7 +552,11 @@
   const samePrefs = (a, b) => prefSig(a) === prefSig(b);
   // Plans tried from the same recommendation (same prefs), keyed by bundle.
   const triedPlans = prefs => store.plans.filter(x => isPlan(x) && !x.free && samePrefs(x.prefs, prefs));
-  const recOf = plan => (plan.free ? null : store.plans.find(x => x.kind === 'rec' && samePrefs(x.prefs, plan.prefs)) || null);
+  // A 推薦紀錄 keeps the signatures of earlier answers too (it can be reopened and edited), so plans tried
+  // before the edit still belong to it.
+  const recSigs = rec => [prefSig(rec.prefs), ...(rec.oldSigs || [])];
+  const recOf = plan => (plan.free ? null : store.plans.find(x => x.kind === 'rec' && recSigs(x).includes(prefSig(plan.prefs))) || null);
+  const recPlans = rec => { const sg = recSigs(rec); return store.plans.filter(x => isPlan(x) && !x.free && sg.includes(prefSig(x.prefs))); };
   // A 自由配置 plan (made from 首頁「居家配置」) is open and no bundle is picked.
   const freeOpen = () => { const p = activePlan(); return !!p && !!p.free && !state.bundleId; };
 
@@ -562,8 +566,15 @@
     if (!models.length && !bundles.length) return;
     const prefs = prefsOf();
     const top = models.slice(0, 3).map(m => m.id), bundle = bundles[0] ? bundleLabel(bundles[0]) : '';
-    const rec = store.plans.find(x => x.kind === 'rec' && samePrefs(x.prefs, prefs));
-    if (rec) { rec.top = top; rec.bundle = bundle; rec.prefs = prefs; rec.updatedAt = Date.now(); }
+    // Reopened from 我的規劃 and the answers changed: overwrite that record (no new card).
+    const editing = state.editingRecId && store.plans.find(x => x.id === state.editingRecId && x.kind === 'rec');
+    const rec = editing || store.plans.find(x => x.kind === 'rec' && samePrefs(x.prefs, prefs));
+    if (rec) {
+      if (!samePrefs(rec.prefs, prefs)) { rec.oldSigs = [...new Set([...(rec.oldSigs || []), prefSig(rec.prefs)])]; }
+      // another record with exactly these answers would now be a duplicate: fold it into this one
+      if (editing) store.plans = store.plans.filter(x => !(x !== rec && x.kind === 'rec' && samePrefs(x.prefs, prefs)));
+      rec.top = top; rec.bundle = bundle; rec.prefs = prefs; rec.updatedAt = Date.now();
+    }
     else {
       store.recSeq = (store.recSeq || 0) + 1;
       store.plans.unshift({ id: 'rc_' + Date.now(), kind: 'rec', name: '推薦紀錄 ' + store.recSeq, createdAt: Date.now(), updatedAt: Date.now(), prefs, top, bundle });
@@ -576,7 +587,7 @@
     if (!rec) return;
     capturePlan();
     Object.assign(state, JSON.parse(JSON.stringify(rec.prefs)), { round: rec.prefs.round });
-    state.prefsDone = true; state.bundleId = null; state.newPlanFrom = null; state.inProgress = false; save();
+    state.prefsDone = true; state.bundleId = null; state.newPlanFrom = null; state.inProgress = false; state.editingRecId = rec.id; save();
     if (thenTry) { pickBundle(results().bundles[0]); go('floorplan'); } else go('results');
   }
   // Undefined fields (e.g. no planning round yet) are skipped: JSON.parse(JSON.stringify(undefined)) throws.
@@ -843,7 +854,7 @@
     const list = items.filter(({ x, origin }) => (filter === 'all' || origin === filter) && [x.name, x.label || '', x.bundle || '', ...(x.top || []), needs(x.prefs)].join(' ').toLowerCase().includes(q));
     const nameRow = x => `<div class="hx-heading"><h2><span class="plan-name">${esc(x.name)}</span><button class="plan-icon" data-rename="${x.id}" title="改名" aria-label="改名">✎</button></h2>${isNew(x) ? '<span class="tag tag-new">NEW</span>' : ''}</div>`;
     const recCard = x => {
-      const tried = triedPlans(x.prefs).sort((a, b) => b.updatedAt - a.updatedAt);
+      const tried = recPlans(x).sort((a, b) => b.updatedAt - a.updatedAt);
       return `<article class="hx-card hx-card-recommend${isNew(x) ? ' is-new' : ''}">
         <div class="hx-preview hx-recommend">${(x.top || []).slice(0, 3).map((id, i) => `<figure class="hx-pick"><img src="${productImg(id)}" alt="" onerror="this.style.visibility='hidden'"><figcaption>${i + 1}. ${esc(id)}</figcaption></figure>`).join('')}${originTag('recommend')}</div>
         <div class="hx-body">${nameRow(x)}
@@ -889,7 +900,7 @@
     }));
     el.querySelectorAll('[data-del]').forEach(b => (b.onclick = async () => {
       const x = store.plans.find(y => y.id === b.dataset.del); if (!x) return;
-      const n = isPlan(x) ? 0 : triedPlans(x.prefs).length;
+      const n = isPlan(x) ? 0 : recPlans(x).length;
       if (!(await askConfirm(`刪除「${x.name}」？`, n ? `從這份推薦試擺的 ${n} 個方案會保留在「自行配置與模擬」。` : '刪除後無法復原。'))) return;
       store.plans = store.plans.filter(y => y.id !== x.id);
       if (store.activeId === x.id) { store.activeId = null; state.loadedPlanId = null; save(); }
