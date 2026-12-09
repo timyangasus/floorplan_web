@@ -786,7 +786,7 @@
     if (!plan) return;
     Object.assign(state, JSON.parse(JSON.stringify(plan.prefs)), { round: plan.prefs.round });
     swapOpen = false; swapTab = null;
-    state.bundleId = plan.bundleId || null; state.prefsDone = !plan.free || state.prefsDone; state.newPlanFrom = null; state.seededKey = null;
+    state.bundleId = plan.bundleId || null; state.prefsDone = !plan.free || state.prefsDone; state.newPlanFrom = null; state.seededKey = null; state.editingRecId = null;
     store.activeId = plan.id; savePlans();
     loadPlanIntoApp(plan);
     go('floorplan');
@@ -797,7 +797,7 @@
     capturePlan();
     const src = store.plans.find(x => x.id === fromId);
     if (src) Object.assign(state, JSON.parse(JSON.stringify(src.prefs)));
-    state.newPlanFrom = src ? src.id : null; state.bundleId = null; state.prefsDone = true; state.inProgress = true; save();
+    state.newPlanFrom = src ? src.id : null; state.bundleId = null; state.prefsDone = true; state.inProgress = true; state.editingRecId = null; save();
     go('home-size');
   }
 
@@ -1312,6 +1312,8 @@
   if (new URLSearchParams(location.search).get('demo') === '0') document.body.classList.add('no-demo');
   // '#try' = free floor plan trial without a recommendation (used by the landing page)
   function route() {
+    // leaving for 首頁 / 我的規劃 ends "editing a 推薦紀錄": a later run must not overwrite that card
+    if (state.editingRecId && ['#home', '#plans', '#try', ''].includes(location.hash)) { state.editingRecId = null; save(); }
     if (location.hash === '#try') {
       location.replace(tryReturn || '#home'); tryReturn = null;
       planSetupDialog({ needCountry: true, layoutFrom: null }).then(setup => {
