@@ -330,13 +330,13 @@
         <div class="rs-side"><small>依面積估算台數</small><b>${b.N} 台</b><small>1 主機${b.N > 1 ? `＋${b.N - 1} 節點` : ''}</small></div>
       </article>`;
     // 機種榜：一型一筆、不顯示台數（spec §12.5）；Z 作綜合分
-    const modelCard = (m, i) => `<article class="rs-card rs-model" data-model="${esc(m.id)}" tabindex="0">
+    const modelCard = (m, i) => `<article class="rs-card rs-model" data-pickm="${i}" tabindex="0">
         <div class="rs-no">${i + 1}</div>
         <img class="rs-img" src="${productImg(m.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
         <div class="rs-body"><h3>${esc(m.id)}</h3>
           <div class="rs-tags"><span>${esc(E.tierNames[m.m.positioning] || E.tierNames['未設定'])}</span>${m.active ? '<span class="rs-promo">本期主打</span>' : ''}</div>
           <span class="rs-line">${esc(m.m.series)} · ${spec(m.m)}</span>
-          <div class="rs-actions">${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}${cartBtn(`data-buy-model="${esc(m.id)}"`)}</div></div>
+          <div class="rs-actions">${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}<button class="rs-detail" data-model="${esc(m.id)}">查看機種詳情</button>${cartBtn(`data-buy-model="${esc(m.id)}"`)}</div></div>
         <div class="rs-side"><small>需求＋成本<br>綜合分</small><b>${m.Z.toFixed(1)}</b></div>
       </article>`;
     const B_SHOW = 3, M_SHOW = 5;
@@ -370,6 +370,14 @@
       scene.update({ p: state.p, top: state.top, floors: state.floors, n: b ? b.N : 1, ping: state.area / PING, floorUnits: b ? b.floorUnits : null, names: b ? [b.r.id, b.N > 1 ? b.n.id : b.r.id] : null });
       scene.setNote(b ? `主機 ${b.r.id}${b.N > 1 ? ` ＋ 節點 ${b.n.id}` : ''}` : '推薦配置預覽', b ? `${areaText(state.area)} · ${state.floors} 層 · 共 ${b.N} 台${b.N > 1 ? `（1 主機＋${b.N - 1} 節點）` : ''}` : '沒有符合條件的配置');
     };
+    // a ranked model: v2.5 starts the trial with 1 unit (the ranking never states unit counts; see the bundles for that)
+    const showModel = m => {
+      if (!scene) return;
+      scene.update({ p: state.p, top: state.top, floors: state.floors, n: 1, ping: state.area / PING, floorUnits: Array.from({ length: state.floors }, (_, f) => (f === 0 ? 1 : 0)), names: [m.id, m.id] });
+      scene.setNote(`機種 ${m.id}`, '從 1 台開始試擺 · 所需台數請看「推薦配置套組」');
+    };
+    const ctaFor = name => { if ($('cta')) $('cta').textContent = `用「${name}」開始居家配置 →`; };
+    let ctaBundle = sel;
     show(sel);
     $('back').onclick = () => go('needs');
     $('edit').onclick = () => go('home-size');
@@ -386,18 +394,26 @@
     // pick a bundle → highlight + show it on the home (buttons inside the card keep their own action)
     el.querySelectorAll('[data-pick]').forEach(c => (c.onclick = e => {
       if (e.target.closest('button')) return;
-      const b = bundles[+c.dataset.pick]; pickBundle(b);
-      el.querySelectorAll('[data-pick]').forEach(x => x.classList.toggle('on', x === c));
-      show(b); if ($('cta')) $('cta').textContent = `用「${label(b).replace(/&amp;/g, '&')}」開始居家配置 →`;
+      const b = bundles[+c.dataset.pick]; pickBundle(b); ctaBundle = b;
+      el.querySelectorAll('.rs-card').forEach(x => x.classList.toggle('on', x === c));
+      show(b); ctaFor(`${b.r.id}${b.N > 1 ? '＋' + b.n.id : ''}`);
     }));
-    el.querySelectorAll('[data-model]').forEach(c => (c.onclick = e => { if (e.target.closest('button')) return; state.modelId = c.dataset.model; save(); go('model'); }));
+    // pick a ranked model → same behaviour: highlight + show it on the home; details sit behind their own button
+    el.querySelectorAll('[data-pickm]').forEach(c => (c.onclick = e => {
+      if (e.target.closest('button')) return;
+      const m = models[+c.dataset.pickm];
+      el.querySelectorAll('.rs-card').forEach(x => x.classList.toggle('on', x === c));
+      showModel(m); ctaBundle = bestFor(m.id); ctaFor(m.id);
+      if ($('cta')) $('cta').disabled = !ctaBundle;
+    }));
+    el.querySelectorAll('[data-model]').forEach(b => (b.onclick = () => { state.modelId = b.dataset.model; save(); go('model'); }));
     el.querySelectorAll('[data-try]').forEach(b => (b.onclick = () => { pickBundle(bundles[+b.dataset.try]); go('floorplan'); }));
     el.querySelectorAll('[data-try-model]').forEach(b => (b.onclick = () => { pickBundle(bestFor(b.dataset.tryModel)); go('floorplan'); }));
     el.querySelectorAll('[data-buy-model]').forEach(b => (b.onclick = () => { const bb = bestFor(b.dataset.buyModel); if (bb) setBuy('bundle', bundleKey(bb)); else setBuy('model', b.dataset.buyModel); go('exit'); }));
     el.querySelectorAll('[data-buy-bundle]').forEach(b => (b.onclick = () => { setBuy('bundle', bundleKey(bundles[+b.dataset.buyBundle])); go('exit'); }));
     if ($('moreModels')) $('moreModels').onclick = () => { showMoreModels = !showMoreModels; rerenderKeepScroll(); };
     if ($('moreBundles')) $('moreBundles').onclick = () => { showBundles = !showBundles; rerenderKeepScroll(); };
-    if ($('cta')) $('cta').onclick = () => { pickBundle(currentBundle(bundles)); go('floorplan'); };
+    if ($('cta')) $('cta').onclick = () => { pickBundle(ctaBundle || currentBundle(bundles)); go('floorplan'); };
   }
 
   let showMoreModels = false, showBundles = false;

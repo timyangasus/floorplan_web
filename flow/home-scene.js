@@ -74,7 +74,7 @@
       poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], front)
       + poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], side)
       + poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top, '#c6d1e044', .7);
-    const txt = (x, y, z, t) => { const q = p(x * K, y * K, z * K); return `<text x="${q[0]}" y="${q[1]}" fill="#7a8ca5" font-size="11" text-anchor="middle" font-family="inherit">${t}</text>`; };
+    const txt = (x, y, z, t) => { const q = p(x * K, y * K, z * K); return `<text x="${q[0]}" y="${q[1]}" fill="#56667d" font-size="12" text-anchor="middle" font-family="inherit">${t}</text>`; };
 
     function drawHouse() {
       svg.querySelector('defs').innerHTML = `<filter id="hsShadow" x="-50%" y="-50%" width="200%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
@@ -183,7 +183,7 @@
       // results page: devices on the other floors as faint markers (click = go to that floor)
       if (opts.static && st.ghosts) st.ghosts.forEach(g => {
         const c = p(g.x, g.y, 3), w = [...g.label].reduce((a, ch) => a + (ch.charCodeAt(0) > 255 ? 11 : 6.6), 0) + 16;
-        s += `<g class="hs-ghost" data-vf="${g.f}"><title>切換到 ${g.f + 1}F</title><ellipse cx="${c[0]}" cy="${c[1]}" rx="20" ry="${st.flat ? 17 : 9}" fill="#ffffff88" stroke="#8fa6cc" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="${c[0] - w / 2}" y="${c[1] - 30}" width="${w}" height="17" rx="5" fill="#ffffffcc" stroke="#d3ddeb" stroke-dasharray="3 2"/><text x="${c[0]}" y="${c[1] - 18}" font-size="10.5" font-weight="600" fill="#6f84a6" text-anchor="middle">${g.label}</text></g>`;
+        s += `<g class="hs-ghost" data-vf="${g.f}"><title>切換到 ${g.f + 1}F</title><ellipse cx="${c[0]}" cy="${c[1]}" rx="20" ry="${st.flat ? 17 : 9}" fill="#ffffff88" stroke="#8fa6cc" stroke-width="1.2" stroke-dasharray="3 3"/><rect x="${c[0] - w / 2}" y="${c[1] - 30}" width="${w}" height="17" rx="5" fill="#ffffffcc" stroke="#d3ddeb" stroke-dasharray="3 2"/><text x="${c[0]}" y="${c[1] - 18}" font-size="11" font-weight="600" fill="#4d6280" text-anchor="middle">${g.label}</text></g>`;
       });
       gDyn.innerHTML = s;
       if (d.moves && st.pos[0]) {
