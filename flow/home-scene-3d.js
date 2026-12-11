@@ -9,7 +9,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
@@ -234,15 +233,7 @@ function boot() {
   const camera = new THREE.PerspectiveCamera(24, 1, .5, 300), fitCam = new THREE.PerspectiveCamera(24, 1, .5, 300);
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType }));
   composer.addPass(new RenderPass(scene, camera));
-  try {
-    const gtao = new GTAOPass(scene, camera, 1, 1);
-    gtao.blendIntensity = .85;
-    gtao.updateGtaoMaterial({ radius: .55, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 12 });
-    const ov = gtao.overrideVisibility.bind(gtao), rv = gtao.restoreVisibility.bind(gtao);
-    gtao.overrideVisibility = () => { ov(); fx.visible = false; plates.visible = false; };
-    gtao.restoreVisibility = () => { rv(); fx.visible = true; plates.visible = true; };
-    composer.addPass(gtao);
-  } catch (e) { /* no AO */ }
+  // AO (GTAOPass) removed: it painted dark rectangles in the door gaps between thin wall ends; the soft shadows carry the depth
   composer.addPass(new OutputPass());
   const hTilt = new ShaderPass(HorizontalTiltShiftShader), vTilt = new ShaderPass(VerticalTiltShiftShader);
   composer.addPass(hTilt); composer.addPass(vTilt);
