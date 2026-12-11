@@ -532,6 +532,16 @@ function boot() {
     const setNote = (t, sub) => { q('.q-note b').textContent = t; q('.q-note span').textContent = sub || ''; };
     setNote(opts.title || '', opts.sub);
     if (opts.action) q('.q-go').onclick = () => opts.action.onClick();
+    // results: the next-step button sits out at the bottom-right of the window (beyond the scene panel), level with the floor chips
+    if (opts.action && opts.draggable) {
+      const goEl = q('.q-go');
+      const placeGo = () => {
+        if (!document.body.contains(root)) { removeEventListener('resize', placeGo); return; }
+        const b = root.getBoundingClientRect(), z = (b.width / root.offsetWidth) || 1, gap = innerWidth - b.right;
+        goEl.style.right = Math.min(28, (36 - gap) / z) + 'px';
+      };
+      addEventListener('resize', placeGo); requestAnimationFrame(placeGo);
+    }
     if (opts.draggable && opts.intro) { st.introAt = now() + 950; if (!REDUCED) { A.rise = now(); A.grow = now(); } scan(); }
     drawStatic();
 
