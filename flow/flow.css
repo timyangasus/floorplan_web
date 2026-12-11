@@ -1444,12 +1444,12 @@ body.has-3d .q-split .q-main .v25 { position: relative; }
 @keyframes s3Pop { from { transform: translate(-50%, -50%) scale(.2); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .s3-cursor svg { position: absolute; left: 6px; top: -4px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .25)); }
 @media (prefers-reduced-motion: reduce) { .s3-in, .s3-use.pop span { transition: none; animation: none; } }
-/* home start buttons as tinted glass over the 3D house: clearly see-through, the house blurred behind */
-body.has-3d .route[data-demo] { -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5); border: 1px solid rgba(255, 255, 255, .45); }
-body.has-3d .route[data-demo="rec"] { background: linear-gradient(135deg, rgba(52, 124, 255, .5), rgba(30, 82, 232, .58)); box-shadow: 0 10px 30px rgba(22, 99, 240, .16), inset 0 1px 0 rgba(255, 255, 255, .4); }
-body.has-3d .route[data-demo="plan"] { background: linear-gradient(135deg, rgba(18, 166, 152, .48), rgba(9, 132, 126, .56)); box-shadow: 0 10px 30px rgba(14, 159, 154, .16), inset 0 1px 0 rgba(255, 255, 255, .4); }
-body.has-3d .route[data-demo="rec"]:is(:hover, .active) { background: linear-gradient(135deg, rgba(40, 110, 245, .6), rgba(22, 70, 215, .68)); }
-body.has-3d .route[data-demo="plan"]:is(:hover, .active) { background: linear-gradient(135deg, rgba(14, 156, 144, .58), rgba(7, 120, 114, .66)); }
+/* home start buttons: the original deep colour on the left, fading to blurred glass on the right (the house shows through) */
+body.has-3d .route[data-demo] { -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5); border: 1px solid rgba(255, 255, 255, .4); }
+body.has-3d .route[data-demo="rec"] { background: linear-gradient(90deg, #2459ed 0%, #2f6cf2 40%, rgba(52, 124, 255, .34) 100%); box-shadow: 0 10px 30px rgba(22, 99, 240, .16), inset 0 1px 0 rgba(255, 255, 255, .4); }
+body.has-3d .route[data-demo="plan"] { background: linear-gradient(90deg, #0b8a84 0%, #12a294 40%, rgba(20, 169, 156, .32) 100%); box-shadow: 0 10px 30px rgba(14, 159, 154, .16), inset 0 1px 0 rgba(255, 255, 255, .4); }
+body.has-3d .route[data-demo="rec"]:is(:hover, .active) { background: linear-gradient(90deg, #0d38b0 0%, #1d5fe6 42%, rgba(29, 95, 230, .42) 100%); }
+body.has-3d .route[data-demo="plan"]:is(:hover, .active) { background: linear-gradient(90deg, #06706a 0%, #0a9a90 42%, rgba(10, 154, 144, .42) 100%); }
 body.has-3d .route[data-demo].active { border-color: rgba(255, 255, 255, .75); }
 body.has-3d .route[data-demo] .route-text :is(strong, small) { text-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
 body.has-3d .home2-left { position: relative; z-index: 2; }
