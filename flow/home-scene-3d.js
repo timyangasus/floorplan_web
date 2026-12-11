@@ -131,9 +131,9 @@ function boot() {
         // small glowing dots where the main lines cross
         vec2 q = abs(fract(vP / MJ - .5) - .5) * MJ;
         float dot_ = 1. - smoothstep(.05, .11, length(q));
-        float r = length(vP / vec2(1.25, 1.)), fade = pow(1. - smoothstep(3.5, 10.5, r + max(-vP.y, 0.) * .35), 2.2); // strongest right around the house, gone well before the edges
+        float r = length(vP / vec2(1.25, 1.)), fade = pow(1. - smoothstep(4., 13., r + max(-vP.y, 0.) * .2), 1.8); // strongest right around the house, gone well before the edges
         vec3 c = mix(uCol, vec3(.25, .72, 1.), max(glow, halo * .8));
-        float a = (fine * .11 + major * .24 + dot_ * .32 + halo * .2 + glow * .7) * fade;
+        float a = (fine * .17 + major * .36 + dot_ * .46 + halo * .25 + glow * .85) * fade;
         if (a < .004) discard;
         gl_FragColor = vec4(c, a);
       }`,
