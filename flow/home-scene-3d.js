@@ -121,7 +121,7 @@ function boot() {
         return smoothstep(.0, .09, u) * (1. - smoothstep(.09, .13, u)) * step(.3, hash(row + 3.1)); // ~2.3 m comet: fades in, sharp head
       }
       void main(){
-        const float F = .75, MJ = 3.75;
+        const float F = .5, MJ = 2.5;
         float fine = max(lineX(vP.x, F, .8), lineX(vP.y, F, .8));
         float mx = lineX(vP.x, MJ, 1.6), my = lineX(vP.y, MJ, 1.6), major = max(mx, my);
         // wider soft halo around the pulses so they read as glowing light, not just a coloured line
@@ -131,9 +131,9 @@ function boot() {
         // small glowing dots where the main lines cross
         vec2 q = abs(fract(vP / MJ - .5) - .5) * MJ;
         float dot_ = 1. - smoothstep(.05, .11, length(q));
-        float r = length(vP / vec2(1.25, 1.)), fade = 1. - smoothstep(7., 24., r);
+        float r = length(vP / vec2(1.25, 1.)), fade = pow(1. - smoothstep(4.5, 15., r), 1.8); // strongest right around the house, gone well before the edges
         vec3 c = mix(uCol, vec3(.25, .72, 1.), max(glow, halo * .8));
-        float a = (fine * .2 + major * .42 + dot_ * .55 + halo * .3 + glow) * fade;
+        float a = (fine * .24 + major * .48 + dot_ * .6 + halo * .3 + glow) * fade;
         if (a < .004) discard;
         gl_FragColor = vec4(c, a);
       }`,
@@ -258,7 +258,7 @@ function boot() {
         float rg = min(ring, 1.);
         c = mix(c, rc, rg * .45);
         c = mix(c, vec3(1.), min(scan, 1.) * wave * .45);
-        float a = (smoothstep(0., .05, s) * (.4 + .38 * s) + rg * .16 + min(scan, 1.) * .25) * uOn;
+        float a = (smoothstep(0., .05, s) * (.2 + .24 * s) + rg * .16 + min(scan, 1.) * .25) * uOn;
         gl_FragColor = vec4(c, a);
       }`,
   });
