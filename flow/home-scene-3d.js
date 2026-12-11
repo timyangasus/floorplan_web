@@ -91,6 +91,20 @@ function boot() {
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: .15 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.42; ground.receiveShadow = true; scene.add(ground);
+  // Soft grounding under the house: a wide, very blurred shadow (nudged toward the viewer, so it shows
+  // under the front edges) plus a tight darker contact band at the slab's foot — the model sits on a floor instead of floating.
+  const softShadow = (w, d, blur, alpha) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * d / w); const g = c.getContext('2d');
+    const px = 512 / w, pad = blur * px * 1.1, rw = c.width - pad * 2, rh = c.height - pad * 2;
+    g.shadowColor = `rgba(24, 32, 56, ${alpha})`; g.shadowBlur = blur * px; g.shadowOffsetX = 4000; g.fillStyle = '#000';
+    g.beginPath(); g.roundRect(pad - 4000, pad, rw, rh, Math.min(rw, rh) * .08); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  };
+  const FW = 12.6, FD = HD * 2 + .6;
+  const shadowWide = softShadow(FW + 14, FD + 14, 4.6, .5), shadowContact = softShadow(FW + 2, FD + 2, .7, .5);
+  shadowWide.position.set(1.2, -.415, 1.5); shadowContact.position.set(.15, -.412, .2); // pushed toward the viewer so it shows below the house
+  [shadowWide, shadowContact].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.renderOrder = -2 + i; world.add(m); });
 
   const hemi = new THREE.HemisphereLight('#ffffff', '#cfd3dc', 1.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffffff', 2.4);
