@@ -48,6 +48,16 @@ function boot() {
   const BG = new THREE.Color('#eef0f4');
   const scene = new THREE.Scene();
   scene.background = BG;
+  // Questionnaire backdrop: a soft coloured "mica" gradient with light blobs, so the acrylic cards on top read as layers
+  const bgTex = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d');
+    const lin = g.createLinearGradient(0, 0, 512, 320); lin.addColorStop(0, '#dfe6fb'); lin.addColorStop(.55, '#e7e3f8'); lin.addColorStop(1, '#d9eef0');
+    g.fillStyle = lin; g.fillRect(0, 0, 512, 320);
+    [[90, 70, 190, 'rgba(120,150,255,.55)'], [300, 250, 210, 'rgba(170,140,250,.38)'], [470, 60, 170, 'rgba(110,210,205,.42)'], [200, 300, 150, 'rgba(255,190,210,.30)']].forEach(([x, y, r, col]) => {
+      const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 512, 320);
+    });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
   void RoomEnvironment; // no PMREM environment: it costs ~1 s of shader work at start; the lights below carry the clay look
 
   const world = new THREE.Group(); scene.add(world); // the floor on screen (slides when the floor changes)
@@ -60,13 +70,26 @@ function boot() {
     soft: clay('#e4e5e9'), mid: clay('#d2d4da'), dark: clay('#9a9ea8', .7), screen: clay('#3a3e47', .35),
     rug: clay('#e8e9ed', 1), green: clay('#c9cfc9'),
   };
+  // per-theme tints: 'base' = neutral clay (home, results); 'q' = cool blue-lavender clay matching the questionnaire backdrop
+  const THEMES = {
+    base: { slab: '#dfe1e6', floor: '#f2f3f5', wall: '#fbfbfc', cap: '#c4c8d0', soft: '#e4e5e9', mid: '#d2d4da', dark: '#9a9ea8', rug: '#e8e9ed', green: '#c9cfc9', hemi: '#cfd3dc', shadow: .15 },
+    q: { slab: '#c9d1ea', floor: '#eef1fb', wall: '#fafbff', cap: '#9eabd2', soft: '#dde2f4', mid: '#c4cbe6', dark: '#7f8bb3', rug: '#e2e1f6', green: '#bcd9d3', hemi: '#c3c8ea', shadow: .2 },
+  };
+  let theme = '';
+  function setTheme(name) {
+    if (name === theme) return; theme = name; const t = THEMES[name];
+    Object.keys(M).forEach(k => { if (t[k]) M[k].color.set(t[k]); });
+    hemi.groundColor.set(t.hemi); ground.material.opacity = t.shadow;
+    scene.background = name === 'q' ? bgTex : BG;
+    wake(400);
+  }
   const box = (w, h, d, m, r = .04) => { const g = r ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
   const grp = (...parts) => { const g = new THREE.Group(); parts.forEach(([o, x, y, z]) => { o.position.set(x, y, z); g.add(o); }); return g; };
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: .15 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.42; ground.receiveShadow = true; scene.add(ground);
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#cfd3dc', 1.7));
+  const hemi = new THREE.HemisphereLight('#ffffff', '#cfd3dc', 1.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffffff', 2.4);
   sun.position.set(-9, 16, 7); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 7; sun.shadow.blurSamples = 16; sun.shadow.bias = -.0004;
@@ -353,6 +376,7 @@ function boot() {
   // ── a page's scene panel ──
   const TOGGLE = '<div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>';
   function mount(root, opts = {}) {
+    setTheme(opts.static && !opts.draggable ? 'q' : 'base');
     if (!root || root.closest('.login-page')) return SVG.mount(root, opts);
     const st = { mode: 'rec', step: 0, flat: false, pos: [], vf: 0 };
     const STATIC = { range: 115 };
