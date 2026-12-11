@@ -376,7 +376,7 @@ function boot() {
   // ── a page's scene panel ──
   const TOGGLE = '<div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>';
   function mount(root, opts = {}) {
-    setTheme(opts.static && !opts.draggable ? 'q' : 'base');
+    setTheme(opts.static ? 'q' : 'base');
     if (!root || root.closest('.login-page')) return SVG.mount(root, opts);
     const st = { mode: 'rec', step: 0, flat: false, pos: [], vf: 0 };
     const STATIC = { range: 115 };
