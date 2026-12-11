@@ -412,6 +412,8 @@ function boot() {
     // ── markers on the house (HTML, follow the camera) ──
     const roomsFor = () => (rooms || []).map(r => ({ name: r.name, at: [(r.x + r.w / 2) * r.K, (r.y + r.d - 14) * r.K] }));
     const useAt = i => {
+      // whole-home coverage (the default pick) always stands in the middle of the plan
+      if (i === 0 && rooms && rooms.length) { const K = rooms[0].K; return [Math.max(...rooms.map(o => o.x + o.w)) * K / 2, Math.max(...rooms.map(o => o.y + o.d)) * K / 2]; }
       const r = USE_ROOMS[i] && USE_ROOMS[i].map(n => (rooms || []).find(o => o.name === n)).find(Boolean);
       if (!r) return USES[i].at;
       const before = cfg.p.filter(j => j < i && USE_ROOMS[j] && USE_ROOMS[j].map(n => rooms.find(o => o.name === n)).find(Boolean) === r).length;
