@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASUS WiFi Floor Plan · 展示版首頁（風格圖）</title>
+<!-- Master UI（無建置流程的單頁用法：base + standalone） -->
+<link rel="stylesheet" href="https://ui.master.co/base.css">
+<link rel="stylesheet" href="https://ui.master.co/standalone.css">
+<style>
+  :root {
+    --ink: #1d2027; --ink-2: #555b66; --ink-3: #8a909b;
+    --sig: #5a5ff0; --sig-2: #8d90ff; --sig-soft: rgba(90, 95, 240, .14);
+    --acrylic: rgba(248, 249, 251, .58);
+    --acrylic-strong: rgba(250, 250, 252, .74);
+    --hair: rgba(255, 255, 255, .7);
+    --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #eceef2; color: var(--ink);
+    font-family: "SF Pro Display", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  /* soft light from the top-left + edge vignette, over the 3D scene */
+  .veil { position: fixed; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .55), transparent 55%),
+      radial-gradient(140% 120% at 50% 55%, transparent 55%, rgba(205, 209, 218, .55) 100%); }
+
+  /* Fluent 風格壓克力：模糊 + 透明色層 + 細雜訊 + 亮邊 */
+  .acrylic { position: relative; background: var(--acrylic); -webkit-backdrop-filter: blur(28px) saturate(150%); backdrop-filter: blur(28px) saturate(150%);
+    box-shadow: inset 0 0 0 1px var(--hair), 0 18px 50px -18px rgba(40, 48, 70, .28); }
+  .acrylic::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background-image: var(--noise); opacity: .09; mix-blend-mode: multiply; pointer-events: none; }
+
+  .hud { position: fixed; z-index: 5; opacity: 0; transform: translateY(10px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+  .ready .hud { opacity: 1; transform: none; }
+
+  /* 左上：標題，不用框 */
+  .hud-title { top: 40px; left: 48px; }
+  .eyebrow { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-3); display: flex; align-items: center; gap: 10px; }
+  .eyebrow i { width: 26px; height: 1px; background: currentColor; opacity: .6; }
+  .hud-title h1 { margin: 14px 0 6px; font-size: clamp(40px, 4.4vw, 64px); font-weight: 300; letter-spacing: -.01em; line-height: 1.05; }
+  .hud-title h1 b { font-weight: 600; }
+  .hud-title p { margin: 0; color: var(--ink-2); font-size: 15px; }
+
+  /* 右上：狀態 */
+  .hud-status { top: 40px; right: 48px; display: flex; align-items: center; gap: 18px; padding: 10px 18px 10px 14px; border-radius: 999px; font-size: 14px; color: var(--ink-2); }
+  .hud-status .live { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 500; }
+  .hud-status .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #2fbf71; box-shadow: 0 0 0 0 rgba(47, 191, 113, .5); animation: live 2s infinite; }
+  @keyframes live { 70% { box-shadow: 0 0 0 8px rgba(47, 191, 113, 0); } 100% { box-shadow: 0 0 0 0 rgba(47, 191, 113, 0); } }
+  .hud-status .sep { width: 1px; height: 16px; background: rgba(0, 0, 0, .12); }
+
+  /* 左下：大數字，不用框 */
+  .hud-metric { left: 48px; bottom: 44px; }
+  .metric-label { font-size: 13px; color: var(--ink-3); letter-spacing: .08em; }
+  .metric-num { font-size: clamp(64px, 7vw, 104px); font-weight: 200; line-height: .95; letter-spacing: -.03em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .metric-num small { font-size: .38em; font-weight: 300; margin-left: 4px; color: var(--ink-2); }
+  .metric-sub { display: flex; gap: 22px; margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+  .metric-sub b { display: block; font-size: 18px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .bars { display: flex; gap: 3px; margin-top: 16px; align-items: flex-end; height: 26px; }
+  .bars span { width: 6px; border-radius: 3px; background: linear-gradient(var(--sig-2), var(--sig)); transform-origin: bottom; animation: bar 1.4s var(--ease) both; }
+  @keyframes bar { from { transform: scaleY(0); } }
+
+  /* 右側：浮動動作清單（主要項目文字 17px，依 ASUS Router App 規格） */
+  .hud-actions { right: 48px; top: 50%; translate: 0 -50%; width: 280px; border-radius: 22px; padding: 8px; }
+  .act { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 14px; border-radius: 15px; cursor: pointer; font-size: 17px; color: var(--ink); transition: background .2s; }
+  .act:hover, .act:focus-visible { background: rgba(255, 255, 255, .62); }
+  .act:focus-visible { box-shadow: 0 0 0 2px var(--sig); }
+  .act-ico { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .7); color: var(--sig); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9), 0 2px 6px rgba(40, 48, 70, .08); }
+  .act-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .act-text { flex: 1; min-width: 0; }
+  .act-text small { display: block; font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+  .act .switch { pointer-events: none; }
+  .act-div { height: 1px; margin: 4px 14px; background: rgba(0, 0, 0, .06); }
+
+  /* 下方中間：檢視切換與圖例 */
+  .hud-bottom { left: 50%; bottom: 40px; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 8px; border-radius: 16px; }
+  .chip-floor { font-size: 13px; font-weight: 600; padding: 0 12px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, .7); }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); padding-right: 6px; }
+  .legend i { width: 96px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(90, 95, 240, .12), var(--sig)); }
+
+  /* 3D 場景上的標記（釘在空間中，不放進卡片） */
+  #pins { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+  .pin { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; opacity: 0; transition: opacity .5s; }
+  .pin.on { opacity: 1; }
+  .pin-body { position: absolute; left: 0; bottom: 0; translate: -50% 0; display: flex; flex-direction: column; align-items: center; animation: none; }
+  .pin.on .pin-body { animation: pinIn .7s var(--ease) both; }
+  @keyframes pinIn { from { transform: translateY(14px) scale(.6); opacity: 0; } }
+  .pin-dot { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background: radial-gradient(circle at 35% 30%, #8186ff, var(--sig) 70%); box-shadow: 0 0 0 3px rgba(255, 255, 255, .95), 0 10px 22px -6px rgba(70, 75, 200, .55); cursor: pointer; transition: transform .25s var(--ease); }
+  .pin-dot svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pin-stem { width: 1.5px; height: 26px; background: linear-gradient(rgba(90, 95, 240, .7), rgba(90, 95, 240, 0)); }
+  .pin:hover .pin-dot { transform: scale(1.12); }
+  .pin-tip { position: absolute; bottom: 74px; left: 50%; translate: -50% 4px; white-space: nowrap; padding: 8px 12px; border-radius: 12px; font-size: 13px; color: var(--ink-2); opacity: 0; pointer-events: none; transition: opacity .2s, translate .25s var(--ease); }
+  .pin-tip b { display: block; font-size: 14px; color: var(--ink); font-weight: 600; }
+  .pin:hover .pin-tip { opacity: 1; translate: -50% 0; }
+
+  .tag { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; opacity: 0; transition: opacity .6s; }
+  .tag.on { opacity: 1; }
+  .tag-in { position: absolute; left: 0; bottom: 0; translate: -50% 0; display: flex; flex-direction: column; align-items: center; }
+  .tag-pill { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 999px; white-space: nowrap; }
+  .tag-pill .tag-ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; }
+  .tag-pill .tag-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .tag-pill b { font-size: 14px; font-weight: 600; }
+  .tag-pill small { display: block; font-size: 12px; color: var(--ink-3); }
+  .tag-line { width: 1px; height: 78px; background: linear-gradient(rgba(29, 32, 39, .55), rgba(29, 32, 39, 0)); }
+  .tag-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px rgba(29, 32, 39, .12); }
+
+  .room { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; opacity: 0; transition: opacity .8s; }
+  .room.on { opacity: 1; }
+  .room-in { translate: -50% -50%; text-align: center; white-space: nowrap; }
+  .room-in b { display: block; font-size: 13px; font-weight: 600; color: rgba(29, 32, 39, .72); letter-spacing: .06em; }
+  .room-in small { font-size: 11px; color: rgba(29, 32, 39, .45); font-variant-numeric: tabular-nums; }
+
+  #toast { position: fixed; left: 50%; top: 40px; z-index: 9; translate: -50% -16px; opacity: 0; padding: 12px 18px; border-radius: 14px; font-size: 14px; transition: opacity .3s, translate .4s var(--ease); pointer-events: none; display: flex; align-items: center; gap: 10px; }
+  #toast.show { opacity: 1; translate: -50% 0; }
+  #toast::after { content: ""; }
+
+  .loading { position: fixed; inset: 0; display: grid; place-items: center; z-index: 10; color: var(--ink-3); font-size: 13px; letter-spacing: .2em; transition: opacity .6s; pointer-events: none; }
+  .ready .loading { opacity: 0; }
+  .fallback { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 40px; color: var(--ink-2); z-index: 11; }
+
+  @media (max-width: 1100px) { .hud-actions { width: 240px; right: 24px; } .hud-title, .hud-metric { left: 28px; } .hud-status { right: 24px; } }
+  @media (prefers-reduced-motion: reduce) { .hud, .pin, .tag, .room { transition: none; } .bars span, .pin.on .pin-body { animation: none; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="gl" aria-label="家中 3D 示意圖與 Wi-Fi 訊號覆蓋"></canvas>
+<div class="veil"></div>
+<div class="loading">LOADING SCENE</div>
+<div class="fallback" id="fallback">這個瀏覽器無法顯示 3D 場景（需要 WebGL）。</div>
+
+<header class="hud hud-title">
+  <div class="eyebrow"><i></i>ASUS WiFi Floor Plan</div>
+  <h1>我的家，<b>全屋好訊號</b></h1>
+  <p>上次掃描 2 分鐘前 · 1F · 客餐廳與 3 個房間</p>
+</header>
+
+<div class="hud hud-status acrylic" role="status">
+  <span class="live">5 台裝置在線</span><span class="sep"></span><span>主路由器 ＋ 1 個節點</span>
+</div>
+
+<section class="hud hud-metric" aria-label="覆蓋摘要">
+  <div class="metric-label">全屋覆蓋率</div>
+  <div class="metric-num"><span id="cov">0</span><small>%</small></div>
+  <div class="metric-sub"><div><b>−46 dBm</b>平均訊號</div><div><b>2.4 Gbps</b>最高速率</div><div><b>主臥浴室</b>最弱區域</div></div>
+  <div class="bars" aria-hidden="true"></div>
+</section>
+
+<nav class="hud hud-actions acrylic" aria-label="快速動作">
+  <button class="act" id="actScan"><span class="act-ico"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></span><span class="act-text">重新掃描<small>更新各房間訊號</small></span></button>
+  <label class="act"><span class="act-ico"><svg viewBox="0 0 24 24"><path d="M12 20a8 8 0 1 0-8-8"/><path d="M12 16a4 4 0 1 0-4-4"/><circle cx="12" cy="12" r=".6"/></svg></span><span class="act-text">訊號熱圖<small>顯示覆蓋範圍</small></span><input type="checkbox" role="switch" class="switch" id="heatSw" checked></label>
+  <button class="act" id="actDevices"><span class="act-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="9" rx="1.5"/><path d="M1.5 17h16"/><rect x="18" y="8" width="4.5" height="10" rx="1"/></svg></span><span class="act-text">分析裝置<small>5 台裝置連線中</small></span></button>
+  <div class="act-div"></div>
+  <button class="act" id="actNode"><span class="act-ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="act-text">加入節點<small>補強較弱的房間</small></span></button>
+</nav>
+
+<div class="hud hud-bottom acrylic">
+  <span class="chip-floor">1F</span>
+  <div class="segmented" role="radiogroup" aria-label="檢視方式">
+    <label class="segmented-item"><input type="radio" class="segmented-input" name="view" value="3d" checked>立體</label>
+    <label class="segmented-item"><input type="radio" class="segmented-input" name="view" value="top">平面</label>
+  </div>
+  <span class="legend">弱<i></i>強</span>
+</div>
+
+<div id="pins" aria-hidden="false"></div>
+<div id="toast" class="acrylic" role="status" aria-live="polite"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
+import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
+
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const canvas = $('gl');
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('fallback').style.display = 'grid'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const BG = new THREE.Color('#eceef2');
+const scene = new THREE.Scene();
+scene.background = BG;
+scene.fog = new THREE.Fog(BG, 46, 90);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+// ── 房子：12 × 9 m 的公寓，中心在原點 ──
+const W = 12, D = 9, CX = W / 2, CZ = D / 2, WALL_H = 1.15;
+const house = new THREE.Group(); house.position.set(-CX, 0, -CZ); scene.add(house);
+const fx = new THREE.Group(); fx.position.copy(house.position); scene.add(fx); // 訊號效果（不參與 AO）
+
+const clay = (c, r = .92) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
+const M = {
+  slab: clay('#dfe1e6'), floor: clay('#f1f2f4'), wall: clay('#fbfbfc'), cap: clay('#c7cad1', .8),
+  soft: clay('#e4e5e9'), mid: clay('#d3d5db'), dark: clay('#9a9ea8', .7), screen: clay('#3a3e47', .35),
+  rug: clay('#e7e8ec', 1), green: clay('#c9cfc9'),
+};
+const box = (w, h, d, m, r = .04) => { const g = r ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
+const put = (o, x, y, z, parent = house) => { o.position.set(x, y, z); parent.add(o); return o; };
+
+// 底座與地板
+const slab = put(box(W + .6, .42, D + .6, M.slab, .12), CX, -.21, CZ);
+const floor = put(box(W, .04, D, M.floor, 0), CX, .02, CZ);
+// 地面接觸陰影
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.ShadowMaterial({ opacity: .16 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -.42; ground.receiveShadow = true; scene.add(ground);
+
+// 牆：[x1, z1, x2, z2, 厚度]
+const WALLS = [
+  [0, 0, 12, 0, .22], [0, 9, 12, 9, .22], [0, 0, 0, 9, .22], [12, 0, 12, 9, .22],
+  [6, 0, 6, 1.2, .14], [6, 3.2, 6, 4, .14],              // 客廳｜廚房（大開口）
+  [0, 5, 3.6, 5, .14], [4.5, 5, 5, 5, .14],              // 客廳｜主臥（門）
+  [5, 5, 5, 9, .14],                                     // 主臥｜浴室
+  [5, 5, 5.6, 5, .14], [6.4, 5, 7.5, 5, .14],            // 走道｜浴室（門）
+  [7.5, 4.9, 7.5, 9, .14],                               // 浴室｜書房
+  [7.5, 4, 9.5, 4, .14], [10.4, 4, 12, 4, .14],          // 廚房｜書房（門）
+];
+const walls = [];
+WALLS.forEach(([x1, z1, x2, z2, t]) => {
+  const len = Math.hypot(x2 - x1, z2 - z1) + t, horiz = z1 === z2;
+  const g = new THREE.Group();
+  const body = box(horiz ? len : t, WALL_H, horiz ? t : len, M.wall, .02); body.position.y = WALL_H / 2; g.add(body);
+  const cap = box(horiz ? len : t, .03, horiz ? t : len, M.cap, 0); cap.position.y = WALL_H + .015; g.add(cap);
+  put(g, (x1 + x2) / 2, 0, (z1 + z2) / 2);
+  walls.push(g);
+});
+
+// 家具（灰階黏土）
+const items = [];
+const F = (o, x, y, z, ry = 0) => { o.rotation.y = ry; put(o, x, y, z); items.push(o); return o; };
+const group = (...parts) => { const g = new THREE.Group(); parts.forEach(([o, x, y, z]) => { o.position.set(x, y, z); g.add(o); }); return g; };
+// 客廳
+F(box(3.2, .02, 2.2, M.rug, 0), 2.6, .05, 2.9);
+F(group([box(3, .42, .95, M.mid, .12), 0, .21, 0], [box(3, .5, .25, M.mid, .1), 0, .55, .36], [box(.25, .3, .95, M.mid, .1), -1.4, .5, 0], [box(.25, .3, .95, M.mid, .1), 1.4, .5, 0]), 2.6, 0, 4.3);
+F(group([box(1.3, .06, .7, M.soft, .03), 0, .38, 0], [box(.06, .36, .06, M.dark, 0), -.55, .18, -.28], [box(.06, .36, .06, M.dark, 0), .55, .18, .28], [box(.06, .36, .06, M.dark, 0), -.55, .18, .28], [box(.06, .36, .06, M.dark, 0), .55, .18, -.28]), 2.6, 0, 2.9);
+F(group([box(2.6, .45, .42, M.soft, .05), 0, .225, 0], [box(1.7, .9, .05, M.screen, .02), 0, .95, -.08]), 2.6, 0, .4);
+F(group([box(.42, .42, .42, M.mid, .12), 0, .21, 0], [new THREE.Mesh(new THREE.IcosahedronGeometry(.42, 1), M.green), 0, .78, 0]), .6, 0, .6);
+// 廚房與餐廳
+F(group([box(5, .9, .62, M.soft, .04), 0, .45, 0], [box(5, .04, .66, M.mid, .02), 0, .92, 0]), 9, 0, .42);
+F(group([box(2.2, .9, .9, M.soft, .05), 0, .45, 0], [box(2.3, .05, 1, M.mid, .02), 0, .92, 0]), 8.4, 0, 2.3);
+const chair = () => group([box(.44, .05, .44, M.mid, .03), 0, .46, 0], [box(.44, .5, .05, M.mid, .03), 0, .74, .2], [box(.38, .44, .38, M.dark, .03), 0, .22, 0]);
+F(group([box(1.5, .05, .9, M.soft, .03), 0, .76, 0], [box(.12, .74, .12, M.dark, .04), 0, .37, 0], [box(.7, .04, .5, M.dark, .02), 0, .02, 0]), 10.7, 0, 2.6);
+F(chair(), 10.3, 0, 1.85, Math.PI); F(chair(), 11.1, 0, 1.85, Math.PI); F(chair(), 10.3, 0, 3.35); F(chair(), 11.1, 0, 3.35);
+// 主臥
+F(group([box(2, .42, 2.2, M.mid, .1), 0, .21, 0], [box(1.9, .18, 2.05, M.soft, .08), 0, .5, .05], [box(2, .9, .12, M.mid, .05), 0, .7, 1.06], [box(.75, .14, .4, M.wall, .06), -.45, .66, .78], [box(.75, .14, .4, M.wall, .06), .45, .66, .78]), 2.6, 0, 7.6);
+F(box(.5, .5, .45, M.soft, .05), 1.2, .25, 8.55); F(box(.5, .5, .45, M.soft, .05), 4, .25, 8.55);
+F(box(.62, 1.05, 1.9, M.soft, .04), .45, .525, 6.6);
+// 浴室
+F(group([box(1.6, .55, .78, M.soft, .2), 0, .275, 0], [box(1.4, .06, .58, M.mid, .03), 0, .53, 0]), 6.25, 0, 8.45);
+F(group([box(.7, .8, .45, M.soft, .05), 0, .4, 0], [box(.5, .08, .32, M.wall, .04), 0, .84, 0]), 6.3, 0, 5.45);
+// 書房
+F(group([box(1.8, .05, .75, M.soft, .03), 0, .75, 0], [box(.05, .73, .7, M.dark, 0), -.85, .37, 0], [box(.05, .73, .7, M.dark, 0), .85, .37, 0]), 9.8, 0, 8.45);
+F(group([box(.5, .06, .5, M.mid, .04), 0, .48, 0], [box(.5, .55, .06, M.mid, .04), 0, .8, .24], [box(.08, .45, .08, M.dark, .04), 0, .22, 0]), 9.8, 0, 7.6);
+F(group([box(.4, 1.05, 1.6, M.soft, .03), 0, .525, 0], [box(.36, .04, 1.5, M.mid, 0), .02, .5, 0]), 11.65, 0, 6.2);
+F(box(.55, .03, .38, M.screen, .02), 9.6, .79, 8.5);
+
+// ── 路由器：主機（客廳電視櫃上）與節點（書房桌上）──
+const ROUTERS = [
+  { name: '主路由器', model: 'ZenWiFi BT10', pos: new THREE.Vector3(4.1, .45, .42), radius: 7.4 },
+  { name: '節點', model: '書房 · ZenWiFi BT10', pos: new THREE.Vector3(10.6, .78, 8.45), radius: 5.6 },
+];
+const ledMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: new THREE.Color('#6b70ff'), emissiveIntensity: 2.2 });
+const routerObjs = ROUTERS.map(r => {
+  const g = group([box(.24, .5, .24, M.wall, .1), 0, .25, 0], [box(.1, .03, .02, ledMat, 0), 0, .38, .125]);
+  return put(g, r.pos.x, r.pos.y, r.pos.z);
+});
+
+// ── 訊號：地板熱區（含往外擴散的波紋）＋ 半透明圓頂 ──
+const sigColor = new THREE.Color('#5a5ff0');
+const heatMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: {
+    uR: { value: ROUTERS.map(r => r.pos) }, uRad: { value: ROUTERS.map(() => 0) },
+    uTime: { value: 0 }, uOn: { value: 0 }, uColor: { value: sigColor }, uScan: { value: -10 },
+  },
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `
+    uniform vec3 uR[2]; uniform float uRad[2]; uniform float uTime; uniform float uOn; uniform vec3 uColor; uniform float uScan;
+    varying vec3 vW;
+    void main(){
+      float s = 0., ring = 0., scan = 0.;
+      for (int i = 0; i < 2; i++) {
+        vec2 p = vW.xz - (uR[i].xz + vec2(${(-CX).toFixed(1)}, ${(-CZ).toFixed(1)}));
+        float d = length(p), R = max(uRad[i], .001);
+        float k = clamp(1. - d / R, 0., 1.);
+        s = max(s, k);
+        float w = fract(d / 1.25 - uTime * .55);
+        ring += smoothstep(0., .03, w) * (1. - smoothstep(.03, .16, w)) * pow(k, .7);
+        float sd = (uTime - uScan) * 7.;
+        scan += exp(-pow((d - sd) * 1.6, 2.)) * step(0., sd) * k;
+      }
+      // 覆蓋範圍內一律有底色，越靠近路由器越深；再疊上往外擴散的波紋與掃描光
+      float a = (smoothstep(0., .06, s) * (.16 + .5 * pow(s, 1.3)) + ring * .3 + scan * .55) * uOn;
+      vec3 c = mix(vec3(.62, .65, 1.), uColor, smoothstep(.0, .85, s));
+      gl_FragColor = vec4(c, a);
+    }`,
+});
+const heat = new THREE.Mesh(new THREE.PlaneGeometry(W - .2, D - .2), heatMat);
+heat.rotation.x = -Math.PI / 2; heat.position.set(CX, .055, CZ); heat.renderOrder = 2; fx.add(heat);
+
+const domeMat = (R) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uColor: { value: sigColor }, uR: { value: R } },
+  vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vY = position.y; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float uTime; uniform float uOn; uniform vec3 uColor; uniform float uR; varying vec3 vN; varying vec3 vV; varying float vY;
+    void main(){
+      float fr = pow(1. - abs(dot(vN, vV)), 2.6);
+      float h = vY / uR;
+      float band = exp(-pow((h - fract(uTime * .22)) * 22., 2.));
+      float a = (fr * .12 + band * .12 * (1. - h)) * uOn;
+      gl_FragColor = vec4(mix(vec3(1.), uColor, .75), a);
+    }`,
+});
+const domes = ROUTERS.map(r => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 72, 36, 0, Math.PI * 2, 0, Math.PI / 2), domeMat(1));
+  m.position.set(r.pos.x, .06, r.pos.z); m.scale.setScalar(.001); m.renderOrder = 3; fx.add(m); return m;
+});
+
+// 燈光
+scene.add(new THREE.HemisphereLight('#ffffff', '#d9dce4', .9));
+const sun = new THREE.DirectionalLight('#ffffff', 2.4);
+sun.position.set(-9, 16, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 7; sun.shadow.blurSamples = 16; sun.shadow.bias = -.0004;
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 50 });
+scene.add(sun);
+
+// ── 相機：低視角的透視，接近等角；開場由遠拉近 ──
+const camera = new THREE.PerspectiveCamera(24, 1, .5, 200);
+const view = { az: .72, el: .80, dist: 41, tAz: .72, tEl: .80, tDist: 41, tx: .8, tTx: .8 };
+let mx = 0, my = 0;
+addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+
+// ── 後製：AO（只算房子）→ 輸出 → 移軸景深 ──
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType }));
+composer.addPass(new RenderPass(scene, camera));
+let gtao = null;
+try {
+  gtao = new GTAOPass(scene, camera, 1, 1);
+  gtao.blendIntensity = .85;
+  gtao.updateGtaoMaterial({ radius: .55, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 16 });
+  const ov = gtao.overrideVisibility.bind(gtao);
+  gtao.overrideVisibility = () => { ov(); fx.visible = false; };
+  const rv = gtao.restoreVisibility.bind(gtao);
+  gtao.restoreVisibility = () => { rv(); fx.visible = true; };
+  composer.addPass(gtao);
+} catch (e) { gtao = null; }
+composer.addPass(new OutputPass());
+const hTilt = new ShaderPass(HorizontalTiltShiftShader), vTilt = new ShaderPass(VerticalTiltShiftShader);
+hTilt.uniforms.r.value = vTilt.uniforms.r.value = .5;
+composer.addPass(hTilt); composer.addPass(vTilt);
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const k = REDUCED ? 0 : 3.2;
+  hTilt.uniforms.h.value = k / w; vTilt.uniforms.v.value = k / h;
+  // 寬螢幕時房子稍微往左，讓出右側動作清單
+  view.tTx = w > 1100 ? 1.8 : .3;
+}
+addEventListener('resize', resize); resize();
+
+// ── 場景上的 HTML 標記 ──
+const ICON = {
+  laptop: '<path d="M4 6h16v10H4z"/><path d="M2 19h20"/>',
+  tv: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 20h8"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  speaker: '<rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7.5" r=".8"/>',
+  tablet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M11 18h2"/>',
+  router: '<path d="M5 14h14v5H5z"/><path d="M8 14V8M16 14V8"/><path d="M9 4.5a5 5 0 0 1 6 0"/>',
+};
+const svg = k => `<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
+const DEVICES = [
+  ['laptop', '筆電 · 客廳', '−41 dBm · 1.2 Gbps', 1.8, 1.0, 4.1],
+  ['tv', '電視 · 客廳', '−38 dBm · 860 Mbps', 1.9, 1.45, .38],
+  ['phone', '手機 · 主臥', '−55 dBm · 640 Mbps', 2.2, .75, 7.3],
+  ['speaker', '智慧音箱 · 廚房', '−49 dBm · 120 Mbps', 11.2, 1.1, .45],
+  ['tablet', '平板 · 書房', '−44 dBm · 980 Mbps', 11.3, 1.2, 6.2],
+];
+const ROOMS = [['客廳', '極佳 · −40 dBm', 3.4, 2.1], ['廚房與餐廳', '良好 · −50 dBm', 9.6, 1.7], ['主臥', '良好 · −56 dBm', 2.6, 6.1], ['浴室', '普通 · −63 dBm', 6.25, 7], ['書房', '極佳 · −42 dBm', 9.2, 6.4]];
+const pinsEl = $('pins'), anchors = [];
+const addAnchor = (el, x, y, z) => { pinsEl.appendChild(el); anchors.push({ el, p: new THREE.Vector3(x - CX, y, z - CZ) }); return el; };
+ROOMS.forEach(([n, s, x, z]) => { const e = document.createElement('div'); e.className = 'room'; e.innerHTML = `<div class="room-in"><b>${n}</b><small>${s}</small></div>`; addAnchor(e, x, .06, z); });
+DEVICES.forEach(([k, n, s, x, y, z]) => { const e = document.createElement('div'); e.className = 'pin'; e.innerHTML = `<div class="pin-body"><div class="pin-tip acrylic"><b>${n}</b>${s}</div><div class="pin-dot" tabindex="0" role="img" aria-label="${n}，${s}">${svg(k)}</div><div class="pin-stem"></div></div>`; addAnchor(e, x, y, z); });
+ROUTERS.forEach(r => { const e = document.createElement('div'); e.className = 'tag'; e.innerHTML = `<div class="tag-in"><div class="tag-pill acrylic"><span class="tag-ico">${svg('router')}</span><span><b>${r.name}</b><small>${r.model}</small></span></div><div class="tag-line"></div><div class="tag-dot"></div></div>`; addAnchor(e, r.pos.x, r.pos.y + .55, r.pos.z); });
+const v3 = new THREE.Vector3();
+function placeAnchors() {
+  for (const a of anchors) {
+    v3.copy(a.p).project(camera);
+    a.el.style.transform = `translate(${((v3.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v3.y) / 2 * innerHeight).toFixed(1)}px)`;
+  }
+}
+
+// 左下覆蓋率的小長條
+const barsEl = document.querySelector('.bars');
+[38, 52, 61, 58, 72, 80, 76, 88, 92, 90, 95, 92].forEach((v, i) => { const s = document.createElement('span'); s.style.height = v * .26 + 'px'; s.style.animationDelay = 2.6 + i * .05 + 's'; barsEl.appendChild(s); });
+
+// ── 開場動畫 ──
+const ease = t => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
+const back = t => { t = Math.min(Math.max(t, 0), 1); const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+walls.forEach(w => (w.userData.d = Math.hypot(w.position.x - CX, w.position.z - CZ)));
+items.forEach(o => (o.userData.y0 = o.position.y));
+let t0 = null, revealed = false;
+const T = REDUCED ? 0 : 1; // 減少動態時直接到最終狀態
+function intro(t) {
+  const s = t / 1000;
+  walls.forEach(w => { const k = ease((s - .25 * T - w.userData.d * .05 * T) / (.9 * T || 1)); w.scale.y = Math.max(k, .001); });
+  items.forEach((o, i) => { const k = back((s - (1.1 + i * .035) * T) / (.7 * T || 1)); o.position.y = o.userData.y0 + (1 - k) * 2.2; o.visible = k > 0; o.scale.setScalar(.6 + .4 * Math.min(1, k)); });
+  routerObjs.forEach((o, i) => { const k = back((s - (2.1 + i * .25) * T) / (.6 * T || 1)); o.scale.setScalar(Math.max(k, .001)); });
+  const on = ease((s - 2.4 * T) / (1.2 * T || 1));
+  heatMat.uniforms.uOn.value = on * heatTarget;
+  ROUTERS.forEach((r, i) => { const k = ease((s - (2.4 + i * .3) * T) / (1.6 * T || 1)); heatMat.uniforms.uRad.value[i] = r.radius * k; domes[i].scale.setScalar(Math.max(r.radius * .62 * k, .001)); domes[i].material.uniforms.uR.value = 1; domes[i].material.uniforms.uOn.value = k * heatTarget; });
+  if (!revealed && s > 2.2 * T) {
+    revealed = true;
+    document.body.classList.add('ready');
+    anchors.forEach((a, i) => setTimeout(() => a.el.classList.add('on'), REDUCED ? 0 : 400 + i * 110));
+    countUp($('cov'), 92, REDUCED ? 0 : 1600);
+  }
+  return s > 4.2 * T;
+}
+function countUp(el, to, ms) { const st = performance.now(); const f = n => { const k = ms ? ease((n - st) / ms) : 1; el.textContent = Math.round(to * k); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+// ── 互動 ──
+let heatTarget = 1, heatNow = 1;
+$('heatSw').addEventListener('change', e => { heatTarget = e.target.checked ? 1 : 0; toast(heatTarget ? '已顯示訊號熱圖' : '已隱藏訊號熱圖'); });
+document.querySelectorAll('input[name="view"]').forEach(r => r.addEventListener('change', () => {
+  const top = r.value === 'top' && r.checked;
+  if (!r.checked) return;
+  view.tEl = top ? 1.53 : .80; view.tAz = top ? 0 : .72; view.tDist = top ? 38 : 41;
+}));
+$('actScan').addEventListener('click', () => { heatMat.uniforms.uScan.value = clock.getElapsedTime(); toast('掃描中…'); setTimeout(() => toast('掃描完成 · 全屋覆蓋率 92%'), 1600); });
+$('actDevices').addEventListener('click', () => { anchors.forEach((a, i) => { if (!a.el.classList.contains('pin')) return; const d = a.el.querySelector('.pin-dot'); d.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 600, delay: i * 70, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); toast('5 台裝置都在良好範圍內'); });
+$('actNode').addEventListener('click', () => toast('風格圖示意：加入節點流程之後再做'));
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2000); }
+
+// ── 主迴圈 ──
+const clock = new THREE.Clock();
+const target = new THREE.Vector3();
+let introDone = false;
+function frame() {
+  const t = clock.getElapsedTime();
+  if (t0 === null) t0 = t;
+  if (!introDone) introDone = intro((t - t0) * 1000);
+  // 熱圖開關淡入淡出
+  heatNow += (heatTarget - heatNow) * .08;
+  if (introDone) { heatMat.uniforms.uOn.value = heatNow; domes.forEach(d => (d.material.uniforms.uOn.value = heatNow)); }
+  heatMat.uniforms.uTime.value = t; domes.forEach(d => (d.material.uniforms.uTime.value = t));
+  ledMat.emissiveIntensity = 1.6 + Math.sin(t * 2.4) * .8;
+
+  // 相機：開場由遠拉近，之後緩慢擺動並跟著滑鼠微微視差
+  const introK = REDUCED ? 1 : ease((t - t0) / 2.8);
+  const drift = REDUCED ? 0 : Math.sin(t * .12) * .07;
+  view.az += (view.tAz + drift + mx * .12 - view.az) * .05;
+  view.el += (view.tEl - my * .06 - view.el) * .05;
+  view.dist += (view.tDist + (1 - introK) * 16 - view.dist) * .08;
+  view.tx += (view.tTx - view.tx) * .05;
+  const el = Math.min(view.el + (1 - introK) * .25, 1.54);
+  target.set(view.tx, 1.5, .3);
+  camera.position.set(target.x + Math.sin(view.az) * Math.cos(el) * view.dist, target.y + Math.sin(el) * view.dist, target.z + Math.cos(view.az) * Math.cos(el) * view.dist);
+  camera.lookAt(target);
+
+  composer.render();
+  placeAnchors();
+  requestAnimationFrame(frame);
+}
+renderer.compileAsync ? renderer.compileAsync(scene, camera).finally(() => requestAnimationFrame(frame)) : requestAnimationFrame(frame);
+</script>
+</body>
+</html>
