@@ -1448,9 +1448,10 @@ body.has-3d .q-split .q-main .v25 { position: relative; }
 .s3-ubase { display: block; width: 34px; height: 13px; margin-top: -6px; border-radius: 50%; background: radial-gradient(rgba(70, 85, 240, .5), rgba(70, 85, 240, 0) 70%); }
 .s3-use.main .s3-ubase { width: 40px; height: 15px; background: radial-gradient(rgba(243, 90, 155, .6), rgba(243, 90, 155, 0) 70%); }
 /* newly picked: the base ripples, the stem grows up out of the floor and the icon rides on top of it */
-.s3-use.pop .s3-ustem { animation: s3Stem .55s cubic-bezier(.2, .8, .2, 1) both; }
-.s3-use.pop span { animation: s3Rise .6s cubic-bezier(.2, .9, .3, 1.25) both; }
-.s3-use.pop .s3-ubase { animation: s3Base .7s ease-out both; }
+.s3-use.pop:not(.on) .s3-uin { visibility: hidden; }
+.s3-use.pop.on .s3-ustem { animation: s3Stem .55s cubic-bezier(.2, .8, .2, 1) both; }
+.s3-use.pop.on span { animation: s3Rise .6s cubic-bezier(.2, .9, .3, 1.25) both; }
+.s3-use.pop.on .s3-ubase { animation: s3Base .7s ease-out both; }
 @keyframes s3Stem { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes s3Rise { from { transform: translateY(74px) scale(.3); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
 @keyframes s3Base { from { transform: scale(.2); opacity: 0; } 50% { transform: scale(1.8); opacity: 1; } to { transform: scale(1); opacity: 1; } }

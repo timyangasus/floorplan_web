@@ -290,7 +290,7 @@ function boot() {
     if (!cur) { if (active) { active = false; document.body.classList.remove('has-3d'); } return; }
     if (document.hidden) return;
     const t = clock.getElapsedTime(), n = now();
-    let need = n < renderUntil || A.grow || A.slide || A.rise || (cur && cur.anchors.some(a => !a.el.style.transform)); // new page markers still need placing
+    let need = n < renderUntil || A.grow || A.slide || A.rise || (cur && cur.anchors.some(a => !a.el.style.transform || (a.born && !a.on))); // new page markers still need placing / revealing
     // the house growing in: walls rise from the centre out, furniture drops in
     if (A.grow) {
       const s = (n - A.grow) / 1000, sp = REDUCED ? 0 : 1;
@@ -419,7 +419,7 @@ function boot() {
       const before = cfg.p.filter(j => j < i && USE_ROOMS[j] && USE_ROOMS[j].map(n => rooms.find(o => o.name === n)).find(Boolean) === r).length;
       return [(r.x + r.w * .5) * r.K + before * 46, (r.y + r.d * .42) * r.K];
     };
-    let shownUses = new Set();
+    let shownUses = new Set(); const useBorn = new Map(); // when each picked use first appears
     function sync() {
       const A2 = [], el = (cls, html, at, extra = {}) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; Object.entries(extra.attrs || {}).forEach(([k, v]) => e.setAttribute(k, v)); layer.appendChild(e); A2.push({ el: e, at, born: extra.born, on: false }); return e; };
       layer.innerHTML = '';
@@ -436,9 +436,12 @@ function boot() {
       (opts.draggable || opts.noDevices || !opts.static ? [] : cfg.p).forEach(i => {
         const at = useAt(i), main = cfg.top === i, ico = (opts.icons && opts.icons[i] || '').replace('<svg ', '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ');
         // anchored on the floor: the icon stands on a gradient stem with a small floor ring, and rises out of the floor when newly picked
-        el(`s3-use${main ? ' main' : ''}${shownUses.has(i) ? '' : ' pop'}`, `<div class="s3-uin"><span title="${USES[i].label}${main ? '（最重要）' : ''}">${ico}${main ? '<em>★</em>' : ''}</span><i class="s3-ustem"></i><b class="s3-ubase"></b></div>`, () => [at[0], at[1], .04]);
+        // a new pick rises at once; on a fresh page it waits until the house has finished growing in
+        if (!useBorn.has(i)) useBorn.set(i, A.grow ? A.grow + 1250 : now());
+        const at0 = useBorn.get(i), fresh = now() < at0 + 700; // still rising (survives re-syncs of the page)
+        el(`s3-use${main ? ' main' : ''}${fresh ? ' pop' : ''}`, `<div class="s3-uin"><span title="${USES[i].label}${main ? '（最重要）' : ''}">${ico}${main ? '<em>★</em>' : ''}</span><i class="s3-ustem"></i><b class="s3-ubase"></b></div>`, () => [at[0], at[1], .04], fresh ? { born: at0 - 380 } : {});
       });
-      if (opts.static) shownUses = new Set(cfg.p);
+      if (opts.static) { shownUses = new Set(cfg.p); [...useBorn.keys()].forEach(k => { if (!cfg.p.includes(k)) useBorn.delete(k); }); }
       if (d.moves && st.pos[0]) el('s3-cursor', '<svg width="22" height="28" viewBox="-2 -2 22 30" aria-hidden="true"><path d="M0 0 L0 22 L6 16 L10 26 L14 24 L10 14 L18 14 Z" fill="#1d2633" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', () => [st.pos[0].x, st.pos[0].y, .7]);
       ctrl.anchors = A2;
     }
