@@ -1555,3 +1555,17 @@ body:has(.hx-page) :is(.topbar, .rail, .flow-steps) { background: rgba(248, 249,
 .hx-page .hx-preview.hx-recommend { background: linear-gradient(160deg, rgba(196, 210, 250, .55), rgba(214, 206, 248, .38)); }
 .hx-page .hx-preview.hx-free { background: linear-gradient(160deg, rgba(196, 206, 222, .55), rgba(210, 218, 230, .38)); }
 .hx-devs img { filter: drop-shadow(0 8px 12px rgba(20, 30, 70, .22)) drop-shadow(0 0 1px rgba(20, 30, 70, .25)); }
+/* 我的規劃 filter tabs as pills: glass capsules, the selected one filled */
+.hx-page .hx-tabs { gap: 8px; }
+.hx-page .hx-tabs button { border: 1px solid rgba(255, 255, 255, .85); border-radius: 999px; padding: 7px 16px 7px 12px; margin: 0; font-size: 15px; background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 2px 8px rgba(30, 45, 90, .06); }
+.hx-page .hx-tabs button:not(:has(i)) { padding-left: 16px; }
+.hx-page .hx-tabs button:hover { background: rgba(255, 255, 255, .78); }
+.hx-page .hx-tabs button i { border-radius: 50%; }
+.hx-page .hx-tabs button span { border-radius: 999px; }
+.hx-page .hx-tabs button.selected { background: #182537; border-color: #182537; color: #fff; box-shadow: 0 6px 16px rgba(24, 37, 55, .22); }
+.hx-page .hx-tabs button.selected span { background: rgba(255, 255, 255, .2); color: #fff; }
+.hx-page .hx-tabs .hx-tab-recommend.selected { background: linear-gradient(135deg, #3b7bff, #1d55e6); border-color: #1d55e6; color: #fff; }
+.hx-page .hx-tabs .hx-tab-free.selected { background: linear-gradient(135deg, #1fb8ad, #0e8f8a); border-color: #0e8f8a; color: #fff; }
+.hx-page .hx-tabs .hx-tab-recommend.selected i, .hx-page .hx-tabs .hx-tab-free.selected i { background: rgba(255, 255, 255, .22); }
+.hx-page .hx-tabs .hx-tab-recommend.selected span, .hx-page .hx-tabs .hx-tab-free.selected span { background: rgba(255, 255, 255, .22); color: #fff; }
+.hx-page .hx-search { border-radius: 999px; padding-left: 18px; }
