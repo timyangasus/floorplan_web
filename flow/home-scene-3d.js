@@ -76,7 +76,7 @@ function boot() {
   // per-theme tints: 'base' = neutral clay (home, results); 'q' = the same grey clay over the coloured questionnaire backdrop
   const THEMES = {
     base: { slab: '#dfe1e6', floor: '#f2f3f5', wall: '#fbfbfc', cap: '#c4c8d0', soft: '#e4e5e9', mid: '#d2d4da', dark: '#9a9ea8', rug: '#e8e9ed', green: '#c9cfc9', hemi: '#cfd3dc', shadow: .15 },
-    q: { slab: '#dfe1e6', floor: '#f2f3f5', wall: '#fbfbfc', cap: '#c4c8d0', soft: '#e4e5e9', mid: '#d2d4da', dark: '#9a9ea8', rug: '#e8e9ed', green: '#c9cfc9', hemi: '#cfd3dc', shadow: .15 }, // same grey clay; only the backdrop differs
+    q: { slab: '#d3d6dc', floor: '#efefee', wall: '#fdfdfd', cap: '#b4b9c2', soft: '#e3e4e6', mid: '#c9ccd2', dark: '#878c96', rug: '#e6e5e2', green: '#c2c9c4', hemi: '#cbcfd6', shadow: .2 }, // refined grey clay; only the backdrop differs from home
   };
   let theme = '';
   function setTheme(name) {
@@ -412,7 +412,7 @@ function boot() {
         const T0 = (top ? top.bottom : r.top + 60) + 6, T1 = Math.max(T0, note ? note.bottom - 34 : 0);
         const B = Math.min(floors ? floors.top : r.bottom - 60, go ? go.top : 1e9) - 6;
         // questionnaire: as large as possible (it is only an illustration), allowed to run past the panel under the acrylic overlays
-        if (!opts.draggable) return { w: r.width * 1.5, h: (B - T0) * 1.45, cx: r.left + r.width * .56, cy: T0 + (B - T0) * .64 }; // sits low: lower-floor plates may run off the bottom
+        if (!opts.draggable) return { w: r.width * 1.85, h: (B - T0) * 1.8, cx: r.left + r.width * .46, cy: T0 + (B - T0) * .7 }; // sits low: lower-floor plates may run off the bottom
         return { w: r.width - 36, h: B - T1, cx: r.left + r.width / 2, cy: (T0 + B) / 2 };
       },
     };
