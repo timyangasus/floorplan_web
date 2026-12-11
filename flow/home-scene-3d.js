@@ -105,6 +105,23 @@ function boot() {
   const shadowWide = softShadow(FW + 14, FD + 14, 4.6, .5), shadowContact = softShadow(FW + 2, FD + 2, .7, .5);
   shadowWide.position.set(1.2, -.415, 1.5); shadowContact.position.set(.15, -.412, .2); // pushed toward the viewer so it shows below the house
   [shadowWide, shadowContact].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.renderOrder = -2 + i; world.add(m); });
+  // Faint drafting grid on the floor around the house (fine 1 m lines + a stronger line every 5 m), fading out radially
+  const gridMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uCol: { value: new THREE.Color('#5d6b8a') } },
+    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform vec3 uCol; varying vec2 vP;
+      float line(vec2 p, float step){ vec2 g = abs(fract(p / step - .5) - .5) / fwidth(p / step); return 1. - min(min(g.x, g.y), 1.); }
+      void main(){
+        float fine = line(vP, 1.), major = line(vP, 5.);
+        float r = length(vP / vec2(1.25, 1.)), fade = 1. - smoothstep(6., 21., r);
+        float a = (fine * .10 + major * .16) * fade;
+        if (a < .004) discard;
+        gl_FragColor = vec4(uCol, a);
+      }`,
+  });
+  const grid = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), gridMat);
+  grid.rotation.x = -Math.PI / 2; grid.position.y = -.418; grid.renderOrder = -3; world.add(grid);
 
   const hemi = new THREE.HemisphereLight('#ffffff', '#cfd3dc', 1.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffffff', 2.4);
