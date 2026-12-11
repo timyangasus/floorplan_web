@@ -472,5 +472,7 @@
     drawHouse(); play(0);
     return { setMode(m) { if (m === st.mode || !DEMOS[m]) return; st.mode = m; play(0); } };
   }
-  window.FPWHomeScene = { mount, layoutName: ping => LAYOUTS[layoutIndex(ping)].name };
+  window.FPWHomeScene = { mount, layoutName: ping => LAYOUTS[layoutIndex(ping)].name,
+    // shared with the 3D background (home-scene-3d.js), which falls back to this 2D drawing
+    _data: { LAYOUTS, USE_ROOMS, DEMOS, CARDS, STEP_MS, layoutIndex } };
 })();

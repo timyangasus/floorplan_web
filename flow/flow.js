@@ -1515,5 +1515,6 @@
   }
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', () => capturePlan());
-  route();
+  // first paint after the 3D background is ready (or gave up), so the scene panels use it
+  (window.FPW3D_READY || Promise.resolve()).then(route);
 })();
