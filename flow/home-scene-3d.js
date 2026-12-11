@@ -371,6 +371,7 @@ function boot() {
   const TOGGLE = '<div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>';
   function mount(root, opts = {}) {
     root.classList.toggle('s3-big', !!opts.static && !opts.draggable);
+    root.classList.toggle('s3-drag', !!opts.draggable);
     setTheme(opts.static ? 'q' : 'base');
     if (!root || root.closest('.login-page')) return SVG.mount(root, opts);
     const st = { mode: 'rec', step: 0, flat: false, pos: [], vf: 0 };
@@ -402,10 +403,10 @@ function boot() {
         const bx = s => { const e = q(s); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
         const top = bx('.scene-top'), note = bx('.q-note'), floors = bx('.q-floors'), go = bx('.q-go');
         const T0 = (top ? top.bottom : r.top + 60) + 6, T1 = Math.max(T0, note ? note.bottom - 34 : 0);
-        const B = opts.draggable ? Math.min(floors ? floors.top : r.bottom - 60, go ? go.top : 1e9) - 6 : r.bottom - 54; // questionnaire: floor controls sit lower, the house keeps its size
+        const B = opts.draggable ? (floors ? floors.top : r.bottom - 60) - 6 : r.bottom - 54; // results: the CTA sits beside the floor chips, not above them // questionnaire: floor controls sit lower, the house keeps its size
         // questionnaire: as large as possible (it is only an illustration), allowed to run past the panel under the acrylic overlays
         if (!opts.draggable) return { w: r.width * 1.3, h: (B - T0) * 1.25, cx: r.left + r.width * .5, cy: T0 + (B - T0) * .6 }; // sits low: lower-floor plates may run off the bottom
-        return { w: r.width - 36, h: B - T1, cx: r.left + r.width / 2, cy: (T0 + B) / 2 };
+        void T1; return { w: r.width * 1.08, h: (B - T0) * 1.1, cx: r.left + r.width * .52, cy: (T0 + B) / 2 + 16 }; // results: big, may tuck under the note card
       },
     };
 

@@ -1495,3 +1495,9 @@ body.has-3d .s3-big :is(.q-floors, .q-stack, .q-foot-note) { transform: translat
 }
 /* the 3-step progress in the top bar floats on the scene: no white strip behind it */
 body.has-3d .topbar, body.has-3d .flow-steps { background: transparent; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+/* results scene: fewer things around the house. One bottom row: floor chips left, the next-step button right;
+   the floor-stack drawing (same info as the chips) and the footnote go away */
+.s3-drag :is(.q-stack, .q-foot-note) { display: none; }
+.s3-drag .q-go { left: auto; right: 28px; bottom: 20px; transform: none; padding: 11px 20px; font-size: 15px; }
+.s3-drag .q-go:hover { transform: translateY(-1px); }
+.s3-drag .q-floors { bottom: 28px; }
