@@ -112,7 +112,7 @@ function boot() {
     uniforms: { uCol: { value: new THREE.Color('#4f6cf0') }, uTime: { value: 0 } },
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `uniform vec3 uCol; uniform float uTime; varying vec2 vP;
-      float lineX(float v, float st){ float g = abs(fract(v / st - .5) - .5) / fwidth(v / st); return 1. - min(g, 1.); }
+      float lineX(float v, float st, float wpx){ float g = abs(fract(v / st - .5) - .5) / fwidth(v / st); return 1. - smoothstep(wpx * .5, wpx * .5 + 1., g); }
       float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
       // a short bright dash travelling along one family of major lines (each line has its own speed, phase, direction)
       float pulses(float along, float across, float st){
@@ -122,12 +122,18 @@ function boot() {
       }
       void main(){
         const float F = .75, MJ = 3.75;
-        float fine = max(lineX(vP.x, F), lineX(vP.y, F));
-        float mx = lineX(vP.x, MJ), my = lineX(vP.y, MJ), major = max(mx, my);
-        float glow = my * pulses(vP.x, vP.y, MJ) + mx * pulses(vP.y + 9., vP.x, MJ);
-        float r = length(vP / vec2(1.25, 1.)), fade = 1. - smoothstep(6., 22., r);
-        vec3 c = mix(uCol, vec3(.3, .7, 1.), glow);
-        float a = (fine * .15 + major * .3 + glow * .95) * fade;
+        float fine = max(lineX(vP.x, F, .8), lineX(vP.y, F, .8));
+        float mx = lineX(vP.x, MJ, 1.6), my = lineX(vP.y, MJ, 1.6), major = max(mx, my);
+        // wider soft halo around the pulses so they read as glowing light, not just a coloured line
+        float hx = lineX(vP.x, MJ, 7.), hy = lineX(vP.y, MJ, 7.);
+        float px = pulses(vP.x, vP.y, MJ), py = pulses(vP.y + 9., vP.x, MJ);
+        float glow = min(my * px + mx * py, 1.), halo = min(hy * px + hx * py, 1.);
+        // small glowing dots where the main lines cross
+        vec2 q = abs(fract(vP / MJ - .5) - .5) * MJ;
+        float dot_ = 1. - smoothstep(.05, .11, length(q));
+        float r = length(vP / vec2(1.25, 1.)), fade = 1. - smoothstep(7., 24., r);
+        vec3 c = mix(uCol, vec3(.25, .72, 1.), max(glow, halo * .8));
+        float a = (fine * .2 + major * .42 + dot_ * .55 + halo * .3 + glow) * fade;
         if (a < .004) discard;
         gl_FragColor = vec4(c, a);
       }`,
