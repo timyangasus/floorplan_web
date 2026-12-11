@@ -1486,7 +1486,12 @@ body.has-3d .s3-big :is(.q-floors, .q-stack, .q-foot-note) { transform: translat
 /* the whole UI renders at 80% on desktop screens (100% felt too big); the 3D background stays full-screen */
 @media (min-width: 1200px) {
   .app, .demo-bar { zoom: .8; }
+  /* the left nav rail keeps its 100% size (icons, labels); its column widens to match */
+  .app { grid-template-columns: calc(var(--rail-w) * 1.25) 1fr; }
+  .rail { zoom: 1.25; }
   /* vh inside the zoomed app is 80% of the screen: stretch the scene panels back to the full height */
   .home2-demo.q-visual { height: min(940px, calc(125vh - 170px)); }
   body.has-3d .s3-big :is(.q-floors, .q-stack, .q-foot-note) { transform: none; }
 }
+/* the 3-step progress in the top bar floats on the scene: no white strip behind it */
+body.has-3d .topbar, body.has-3d .flow-steps { background: transparent; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
