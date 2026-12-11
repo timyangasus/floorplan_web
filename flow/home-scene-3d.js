@@ -384,6 +384,8 @@ function boot() {
         const top = bx('.scene-top'), note = bx('.q-note'), floors = bx('.q-floors'), go = bx('.q-go');
         const T0 = (top ? top.bottom : r.top + 60) + 6, T1 = Math.max(T0, note ? note.bottom - 34 : 0);
         const B = Math.min(floors ? floors.top : r.bottom - 60, go ? go.top : 1e9) - 6;
+        // questionnaire: as large as possible (it is only an illustration), allowed to run past the panel under the acrylic overlays
+        if (!opts.draggable) return { w: r.width * 1.5, h: (B - T0) * 1.45, cx: r.left + r.width * .56, cy: (T0 + B) / 2 + 14 };
         return { w: r.width - 36, h: B - T1, cx: r.left + r.width / 2, cy: (T0 + B) / 2 };
       },
     };
@@ -555,7 +557,7 @@ function boot() {
       setNote,
       drop() { born(st.pos, now() + 60); sync(); scan(); },
       update(c) {
-        if (!opts.draggable) zoomT = c.ping > 0 ? Math.max(.78, Math.min(1, .78 + (c.ping - 20) / 40 * .22)) : .85;
+        if (!opts.draggable) zoomT = c.ping > 0 ? Math.max(.88, Math.min(1, .88 + (c.ping - 20) / 40 * .12)) : .92;
         const sig = JSON.stringify([c.floorUnits, c.names, c.floors]);
         if (sig !== st.sig) { st.sig = sig; st.posBy = {}; }
         const prevFloors = cfg.floors;
