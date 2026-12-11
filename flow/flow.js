@@ -570,7 +570,7 @@
     const top = models.slice(0, 3).map(m => m.id), bundle = bundles[0] ? bundleLabel(bundles[0]) : '';
     // Reopened from 我的規劃 and the answers changed: overwrite that record (no new card).
     const editing = state.editingRecId && store.plans.find(x => x.id === state.editingRecId && x.kind === 'rec');
-    const rec = editing || store.plans.find(x => x.kind === 'rec' && samePrefs(x.prefs, prefs));
+    const rec = editing || store.plans.find(x => x.kind === 'rec' && samePrefs(x.prefs, prefs)) || roundRec();
     if (rec) {
       if (!samePrefs(rec.prefs, prefs)) { rec.oldSigs = [...new Set([...(rec.oldSigs || []), prefSig(rec.prefs)])]; }
       // another record may now have the same answers: keep both cards (the user may not remember the other one)
@@ -796,7 +796,11 @@
   }
 
   // Start a new plan that copies the layout of `fromId`; prefs are pre-filled for editing.
-  function startNewPlan(fromId) { needRoom('plan').then(ok => ok && startNewPlanNow(fromId)); }
+  function startNewPlan(fromId) {
+    const src = store.plans.find(x => x.id === fromId);
+    const needRec = !(src && src.prefs && roundRec(src.prefs.round));
+    needRoom('plan').then(ok => ok && (needRec ? needRoom('rec') : true)).then(ok => ok && startNewPlanNow(fromId));
+  }
   function startNewPlanNow(fromId) {
     capturePlan();
     const src = store.plans.find(x => x.id === fromId);
@@ -1154,8 +1158,11 @@
   const countOf = kind => store.plans.filter(x => (kind === 'rec' ? x.kind === 'rec' : isPlan(x))).length;
   const canAdd = kind => loggedIn() || countOf(kind) < GUEST_MAX;
   // Going to the results would add a 推薦紀錄 (not editing one, and no record has these answers yet).
+  // 未登入且已滿：這一輪（修改需求、從方案新增）改答案就覆蓋這一輪的推薦紀錄，不會到「查看推薦」才被擋。
+  const roundRec = (round = state.round) => (canAdd('rec') ? null : store.plans.find(x => x.kind === 'rec' && x.prefs.round === round) || null);
   const newRecNeeded = () => (state.country || 'TW') === 'TW'
     && !(state.editingRecId && store.plans.some(x => x.id === state.editingRecId))
+    && !roundRec()
     && !store.plans.some(x => x.kind === 'rec' && samePrefs(x.prefs, prefsOf()));
   function setAuth(a) {
     auth = a;
@@ -1168,14 +1175,16 @@
     return new Promise(resolve => {
       const wrap = document.createElement('div');
       wrap.className = 'ask-wrap';
-      wrap.innerHTML = `<div class="ask ask-login" role="alertdialog" aria-modal="true" aria-labelledby="alTitle">
-        <div class="ask-login-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
-        <div class="ask-title" id="alTitle">登入後可儲存更多規劃</div>
-        <div class="ask-detail">未登入時「${KIND_NAME[kind]}」只能保留 1 組，你已經有 1 組了。登入後就沒有數量限制，也可以到「我的規劃」刪除舊的再新增。</div>
-        <div class="ask-actions"><button class="btn btn-ghost btn-sm" data-a="0">取消</button><button class="btn btn-sm" data-a="1">登入</button></div></div>`;
-      const done = v => { document.removeEventListener('keydown', onKey); wrap.remove(); if (v) openLogin().then(resolve); else resolve(false); };
+      const have = store.plans.filter(x => (kind === 'rec' ? x.kind === 'rec' : isPlan(x))).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      wrap.innerHTML = `<div class="ask ask-login" role="alertdialog" aria-modal="true" aria-labelledby="alTitle" aria-describedby="alDetail">
+        <div class="ask-login-ico"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+        <div class="ask-title" id="alTitle">登入後才能新增第 2 組<br>「${KIND_NAME[kind]}」</div>
+        <div class="ask-detail" id="alDetail">未登入狀態下只能保留 1 組，你已經有 1 組了。<br>要繼續使用「${KIND_NAME[kind]}」，請先登入 ASUS 帳號，登入後不限數量。</div>
+        ${have ? `<div class="ask-login-have"><span>目前這一組</span><b>${esc(have.name)}</b><button class="link-btn" data-a="plans">到我的規劃查看</button></div>` : ''}
+        <div class="ask-login-acts"><button class="btn" data-a="1">登入 ASUS 帳號</button><button class="btn btn-ghost" data-a="0">先不要</button></div></div>`;
+      const done = v => { document.removeEventListener('keydown', onKey); wrap.remove(); if (v === 'plans') { resolve(false); go('plans'); } else if (v) openLogin().then(resolve); else resolve(false); };
       const onKey = e => { if (e.key === 'Escape') done(false); };
-      wrap.onclick = e => { if (e.target === wrap) done(false); const a = e.target.closest('[data-a]'); if (a) done(a.dataset.a === '1'); };
+      wrap.onclick = e => { if (e.target === wrap) done(false); const a = e.target.closest('[data-a]'); if (a) done(a.dataset.a === 'plans' ? 'plans' : a.dataset.a === '1'); };
       document.addEventListener('keydown', onKey);
       document.body.appendChild(wrap);
       wrap.querySelector('[data-a="1"]').focus();
