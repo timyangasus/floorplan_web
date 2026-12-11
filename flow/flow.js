@@ -343,7 +343,7 @@
           <div class="rs-actions">${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}<button class="rs-detail" data-model="${esc(m.id)}">查看機種詳情</button>${cartBtn(`data-buy-model="${esc(m.id)}"`)}</div></div>
         <div class="rs-side"><small>需求＋成本<br>綜合分</small><b>${m.Z.toFixed(1)}</b></div>
       </article>`;
-    const B_SHOW = 3, M_SHOW = 5;
+    const B_SHOW = 3, M_SHOW = 3; // both lists: top 3, the rest folded
     el.innerHTML = `<div class="page"><div class="v25 rs">
       <button class="v25-back" id="back">${BACK_ICO}上一步</button>
       <div class="v25-eyebrow">CHOOSE. PLACE. COMPARE.</div>
@@ -364,7 +364,6 @@
         ${models.length ? `<div class="rs-list">${models.slice(0, showMoreModels ? 10 : M_SHOW).map(modelCard).join('')}</div>
         ${models.length > M_SHOW ? `<button class="rs-more" id="moreModels">${showMoreModels ? '收起 ▴' : `查看全部 ${models.length} 款 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前品牌與定位篩選的機種；請放寬篩選。</div>'}
       </section>
-      <button class="v25-primary" id="cta" ${sel ? '' : 'disabled'}>${sel ? `用「${label(sel)}」開始居家配置 →` : '請先調整篩選'}</button>
       <p class="v25-hint">機種能力參考官方規格；有效覆蓋、混搭相容與定價為示範假設值，結果不顯示金額。</p>`}
     </div></div>`;
     // right: the home with the selected bundle (router + nodes per floor)
@@ -382,7 +381,6 @@
       scene.update({ p: state.p, top: state.top, floors: state.floors, n: 1, ping: state.area / PING, floorUnits: Array.from({ length: state.floors }, (_, f) => (f === 0 ? 1 : 0)), names: [m.id, m.id] });
       scene.setNote(`機種 ${m.id}`, '從 1 台開始試擺 · 所需台數請看「推薦配置套組」');
     };
-    const ctaFor = name => { if ($('cta')) $('cta').textContent = `用「${name}」開始居家配置 →`; };
     show(sel);
     $('back').onclick = () => go('needs');
     $('edit').onclick = () => go('home-size');
@@ -401,15 +399,14 @@
       if (e.target.closest('button')) return;
       const b = bundles[+c.dataset.pick]; pickBundle(b); ctaBundle = b;
       el.querySelectorAll('.rs-card').forEach(x => x.classList.toggle('on', x === c));
-      show(b); if (scene) scene.drop(); ctaFor(`${b.r.id}${b.N > 1 ? '＋' + b.n.id : ''}`);
+      show(b); if (scene) scene.drop();
     }));
     // pick a ranked model → same behaviour: highlight + show it on the home; details sit behind their own button
     el.querySelectorAll('[data-pickm]').forEach(c => (c.onclick = e => {
       if (e.target.closest('button')) return;
       const m = models[+c.dataset.pickm];
       el.querySelectorAll('.rs-card').forEach(x => x.classList.toggle('on', x === c));
-      showModel(m); if (scene) scene.drop(); ctaBundle = bestFor(m.id); ctaFor(m.id);
-      if ($('cta')) $('cta').disabled = !ctaBundle;
+      showModel(m); if (scene) scene.drop(); ctaBundle = bestFor(m.id);
     }));
     el.querySelectorAll('[data-model]').forEach(b => (b.onclick = () => { state.modelId = b.dataset.model; save(); go('model'); }));
     el.querySelectorAll('[data-try]').forEach(b => (b.onclick = () => { pickBundle(bundles[+b.dataset.try]); go('floorplan'); }));
@@ -418,7 +415,6 @@
     el.querySelectorAll('[data-buy-bundle]').forEach(b => (b.onclick = () => { setBuy('bundle', bundleKey(bundles[+b.dataset.buyBundle])); go('exit'); }));
     if ($('moreModels')) $('moreModels').onclick = () => { showMoreModels = !showMoreModels; rerenderKeepScroll(); };
     if ($('moreBundles')) $('moreBundles').onclick = () => { showBundles = !showBundles; rerenderKeepScroll(); };
-    if ($('cta')) $('cta').onclick = () => { pickBundle(ctaBundle || currentBundle(bundles)); go('floorplan'); };
   }
 
   let showMoreModels = false, showBundles = false;
