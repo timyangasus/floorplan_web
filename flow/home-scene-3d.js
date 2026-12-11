@@ -161,7 +161,7 @@ function boot() {
       varying vec3 vW;
       void main(){
         float s = 0., ring = 0., scan = 0.;
-        float sd = (uTime - uScan) * 7.;
+        float sd = (uTime - uScan) * 7., wave = clamp(1. - (uTime - uScan) / 3.2, 0., 1.);
         for (int i = 0; i < ${MAX}; i++) {
           float R = uRad[i]; if (R < .01) continue;
           float d = length(vW.xz - uR[i].xz);
@@ -171,7 +171,7 @@ function boot() {
           ring += smoothstep(0., .03, w) * (1. - smoothstep(.03, .16, w)) * pow(k, .7);
           scan += exp(-pow((d - sd) * 1.6, 2.)) * step(0., sd) * k;
         }
-        float a = (smoothstep(0., .06, s) * (.22 + .55 * pow(s, 1.2)) + min(ring, 1.) * .3 + min(scan, 1.) * .55) * uOn;
+        float a = (smoothstep(0., .06, s) * (.22 + .55 * pow(s, 1.2)) + min(ring, 1.) * .3 * wave + min(scan, 1.) * .55) * uOn;
         gl_FragColor = vec4(mix(vec3(.64, .68, 1.), uColor, smoothstep(0., .85, s)), a);
       }`,
   });
@@ -186,7 +186,7 @@ function boot() {
         gl_FragColor = vec4(mix(vec3(1.), uColor, .75), (fr * .12 + band * .12 * (1. - vY)) * uOn); }`,
   });
   const domeGeo = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
-  const domes = Array.from({ length: MAX }, () => { const m = new THREE.Mesh(domeGeo, domeMat()); m.visible = false; m.renderOrder = 3; fx.add(m); return m; });
+  const domes = []; void domeGeo; void domeMat; // soft domes dropped: they animate every frame
 
   // ── other floors: stacked glass plates under the floor on screen ──
   const plateGeo = new THREE.BoxGeometry(12.6, .08, HD * 2 + .6), plateEdges = new THREE.EdgesGeometry(plateGeo);
@@ -225,9 +225,7 @@ function boot() {
     const k = REDUCED ? 0 : 3;
     hTilt.uniforms.h.value = k / VW; vTilt.uniforms.v.value = k / VH;
   }
-  addEventListener('resize', resize); resize();
-  let mx = 0, my = 0;
-  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+  addEventListener('resize', () => { resize(); wake(400); }); resize();
 
   // ── motion state ──
   const ease = t => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3);
@@ -250,7 +248,7 @@ function boot() {
 
   let cur = null, active = false;
   function activate(ctrl) {
-    cur = ctrl;
+    cur = ctrl; wake(1500);
     if (!active) { active = true; document.body.classList.add('has-3d'); }
     if (layoutNow < 0) { ctrl.rooms = buildHouse(ctrl.layout()); A.first = now(); A.grow = now() + 250; }
   }
@@ -261,7 +259,10 @@ function boot() {
     return rooms;
   }
   const clock = new THREE.Clock();
-  function scan() { heatMat.uniforms.uScan.value = clock.getElapsedTime(); }
+  // draw only while something moves (an animation, a device, the camera settling, a wave); idle = no GPU work
+  let renderUntil = 0, lastSig = '', lastFit = '';
+  const wake = ms => { renderUntil = Math.max(renderUntil, now() + ms); };
+  function scan() { heatMat.uniforms.uScan.value = clock.getElapsedTime(); wake(3400); }
 
   function frame() {
     requestAnimationFrame(frame);
@@ -269,6 +270,7 @@ function boot() {
     if (!cur) { if (active) { active = false; document.body.classList.remove('has-3d'); } return; }
     if (document.hidden) return;
     const t = clock.getElapsedTime(), n = now();
+    let need = n < renderUntil || A.grow || A.slide || A.rise;
     // the house growing in: walls rise from the centre out, furniture drops in
     if (A.grow) {
       const s = (n - A.grow) / 1000, sp = REDUCED ? 0 : 1;
@@ -280,42 +282,41 @@ function boot() {
     if (A.slide) { const k = ease((n - A.slide.t0) / 650); yOff += A.slide.from * (1 - k); if (k >= 1) A.slide = null; }
     if (A.rise) { const k = ease((n - A.rise) / 900); yOff += -1.6 * (1 - k); if (k >= 1) A.rise = null; }
     world.position.y = yOff;
-    platePool.forEach(p => { p.position.y += (p.userData.ty - p.position.y) * .12; p.visible = p.position.y > -5.5; });
+    platePool.forEach(p => { const dy = p.userData.ty - p.position.y; if (Math.abs(dy) > .002) { p.position.y += dy * .12; need = true; } p.visible = p.position.y > -5.5; });
 
     // devices + coverage
     const devs = cur.devs(), R = cur.range();
-    const fade = cur.heatOn ? 1 : 0;
-    heatMat.uniforms.uOn.value += (fade - heatMat.uniforms.uOn.value) * .1;
+    const fade = cur.heatOn ? 1 : 0, df = fade - heatMat.uniforms.uOn.value;
+    if (Math.abs(df) > .003) { heatMat.uniforms.uOn.value += df * .1; need = true; }
+    let sig = devs.length + ':' + R.toFixed(3) + ':' + cur.sel;
+    devs.forEach(d => { sig += `|${d.x.toFixed(1)},${d.y.toFixed(1)}`; if (n - (d.born || 0) < 1800) need = true; });
+    if (sig !== lastSig) { lastSig = sig; need = true; }
     heatMat.uniforms.uTime.value = t;
     for (let i = 0; i < MAX; i++) {
       const d = devs[i], m = d ? devMesh(i) : devPool[i];
-      if (!d) { if (m) m.visible = false; heatMat.uniforms.uRad.value[i] = 0; domes[i].visible = false; continue; }
+      if (!d) { if (m) m.visible = false; heatMat.uniforms.uRad.value[i] = 0; continue; }
       const age = REDUCED ? 9e9 : n - (d.born || 0), k = back(age / 600), kr = ease((age - 250) / 1300);
       m.visible = age > 0;
       m.position.set(wx(d.x), (1 - Math.min(1, k)) * 2.6, wz(d.y));
       m.userData.tower.scale.setScalar(Math.max(.001, .5 + .5 * Math.min(1, k)));
       const sel = cur.sel === i;
-      m.userData.ring.material.opacity = sel ? .95 : .5 + Math.sin(t * 2.4 + i) * .15;
+      m.userData.ring.material.opacity = sel ? .95 : .6;
       m.userData.ring.scale.setScalar(sel ? 1.35 : 1);
       heatMat.uniforms.uR.value[i].set(wx(d.x), 0, wz(d.y));
       heatMat.uniforms.uRad.value[i] = age > 0 ? R * kr : 0;
-      const dm = domes[i]; dm.visible = age > 0 && kr > .01;
-      dm.position.set(wx(d.x), .06, wz(d.y)); dm.scale.setScalar(Math.max(R * .55 * kr, .001));
-      dm.material.uniforms.uTime.value = t; dm.material.uniforms.uOn.value = heatMat.uniforms.uOn.value * kr * (cur.flat ? .4 : 1);
     }
-    ledMat.emissiveIntensity = 1.6 + Math.sin(t * 2.4) * .8;
 
     // camera: iso or top-down, fitted to the page's box; slow drift + a little mouse parallax
     const r = cur.fitRect();
     if (r && r.w > 40 && r.h > 40) {
-      const tAz = cur.flat ? 0 : .72, tEl = cur.flat ? 1.53 : .8;
+      const { az: tAz, el: tEl } = cur.angle();
       const f = fit(tAz, tEl, r, cur.zoom());
+      const fk = `${f.dist.toFixed(2)},${f.sx.toFixed(4)},${f.sy.toFixed(4)},${tAz},${tEl}`;
+      if (fk !== lastFit) { lastFit = fk; wake(1500); need = true; }
       const intro = A.first ? ease((n - A.first) / 2600) : 1;
       if (!view.ready) { view.ready = true; view.az = tAz; view.el = tEl; view.dist = f.dist * (A.first ? 1.5 : 1); view.sx = f.sx; view.sy = f.sy; }
-      const drift = REDUCED || cur.flat ? 0 : Math.sin(t * .12) * .06;
-      const par = REDUCED ? 0 : (cur.flat ? .02 : 1);
-      view.az += (tAz + drift + mx * .1 * par - view.az) * .06;
-      view.el += (tEl - my * .05 * par - view.el) * .06;
+      view.az += (tAz - view.az) * .08;
+      view.el += (tEl - view.el) * .08;
       view.dist += (f.dist * (1 + (1 - intro) * .45) - view.dist) * .09;
       view.sx += (f.sx - view.sx) * .12; view.sy += (f.sy - view.sy) * .12;
       orbit(camera, view.az, Math.min(view.el, 1.54), view.dist);
@@ -324,6 +325,7 @@ function boot() {
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       hTilt.uniforms.r.value = vTilt.uniforms.r.value = 1 - r.cy / VH;
     }
+    if (!need) { if (cur.onFrame) cur.onFrame(n); return; }
     composer.render();
     // page markers follow the house
     const rr = cur.root.getBoundingClientRect();
@@ -367,12 +369,14 @@ function boot() {
       root, anchors: [], sel: null, heatOn: true,
       get flat() { return st.flat; },
       layout: () => layoutIndex(cfg.ping),
+      // home: a near top-down tilt; questionnaire / results: the iso view; 2D: straight down
+      angle: () => (st.flat ? { az: 0, el: 1.53 } : opts.static ? { az: .72, el: .8 } : { az: .3, el: 1.12 }),
       zoom: () => zoomT,
       range: () => (opts.static ? STATIC.range : (DEMOS[st.mode][st.step].range || 0)) * 1.25 * 1.5 * S,
       devs: () => (opts.noDevices ? [] : st.pos),
       fitRect() {
         const r = root.getBoundingClientRect(); if (!r.width) return null;
-        if (!opts.static) { const top = q('.float-note').getBoundingClientRect(); return { w: r.width * 1.12, h: r.bottom - top.bottom + 40, cx: r.left + r.width * .52, cy: (top.bottom + r.bottom) / 2 + 24 }; } // home: large, a background rather than an illustration
+        if (!opts.static) return { w: r.width * 1.34, h: VH * .9, cx: r.left + r.width * .34, cy: VH * .55 }; // home: big, bleeding off the screen and under the start buttons
         const bx = s => { const e = q(s); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
         const top = bx('.scene-top'), note = bx('.q-note'), floors = bx('.q-floors'), go = bx('.q-go');
         const T0 = (top ? top.bottom : r.top + 60) + 6, T1 = Math.max(T0, note ? note.bottom - 34 : 0);
@@ -541,7 +545,7 @@ function boot() {
         stopDemo(true); drag = +g.dataset.i; const p0 = pick(ev), d0 = st.pos[drag]; grab = p0 && d0 ? { dx: d0.x - p0.x, dy: d0.y - p0.y } : { dx: 0, dy: 0 }; ctrl.sel = drag; root.setPointerCapture(ev.pointerId); root.classList.add('s3-dragging'); g.classList.add('sel'); ev.preventDefault();
       });
       root.addEventListener('pointermove', ev => { if (drag === null) return; const p = pick(ev); if (p && st.pos[drag]) Object.assign(st.pos[drag], { x: Math.max(14, Math.min(406, p.x + grab.dx)), y: Math.max(14, Math.min(306, p.y + grab.dy)) }); });
-      const end = () => { if (drag === null) return; drag = null; ctrl.sel = null; root.classList.remove('s3-dragging'); layer.querySelectorAll('.s3-dev.sel').forEach(x => x.classList.remove('sel')); };
+      const end = () => { if (drag === null) return; drag = null; scan(); ctrl.sel = null; root.classList.remove('s3-dragging'); layer.querySelectorAll('.s3-dev.sel').forEach(x => x.classList.remove('sel')); };
       root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
     }
     return {
@@ -566,5 +570,5 @@ function boot() {
   // rooms (plan units + scale) without rebuilding, when the house on screen already has this layout
   function roomsOf(li) { const L = planOf(li), K = 420 / L.W; return L.rooms.map(([name, kind, x, y, w, d]) => ({ name, kind, x, y, w, d, K })); }
 
-  window.FPWHomeScene = { mount, layoutName: SVG.layoutName, _data: SVG._data, is3D: true };
+  window.FPWHomeScene = { mount, layoutName: SVG.layoutName, _data: SVG._data, is3D: true, _info: renderer.info };
 }
