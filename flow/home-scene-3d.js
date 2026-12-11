@@ -256,9 +256,9 @@ function boot() {
         vec3 rc = mix(vec3(.96, .36, .22), vec3(.98, .62, .2), smoothstep(.05, .35, s));
         rc = mix(rc, vec3(.1, .72, .48), smoothstep(.4, .85, s));
         float rg = min(ring, 1.);
-        c = mix(c, rc, rg * .8);
+        c = mix(c, rc, rg * .45);
         c = mix(c, vec3(1.), min(scan, 1.) * wave * .45);
-        float a = (smoothstep(0., .05, s) * (.4 + .38 * s) + rg * .42 + min(scan, 1.) * .25) * uOn;
+        float a = (smoothstep(0., .05, s) * (.4 + .38 * s) + rg * .16 + min(scan, 1.) * .25) * uOn;
         gl_FragColor = vec4(c, a);
       }`,
   });
