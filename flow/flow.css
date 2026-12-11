@@ -1468,3 +1468,5 @@ body.has-3d .q-split .q-main :is(.seg, .chip, .q-opt, select, input, .tile, .flo
 /* results: the cards inside the acrylic column become lighter glass layers */
 body.has-3d .q-split .q-main .rs-card { background: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 body.has-3d .q-split .q-main .rs-card.on { background: rgba(255, 255, 255, .86); }
+/* questionnaire (big house): floor chips, floor stack and the note drop toward the bottom of the screen */
+body.has-3d .s3-big :is(.q-floors, .q-stack, .q-foot-note) { transform: translateY(max(0px, calc(100vh - 740px))); }

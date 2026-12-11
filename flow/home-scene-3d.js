@@ -379,6 +379,7 @@ function boot() {
   // ── a page's scene panel ──
   const TOGGLE = '<div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>';
   function mount(root, opts = {}) {
+    root.classList.toggle('s3-big', !!opts.static && !opts.draggable);
     setTheme(opts.static ? 'q' : 'base');
     if (!root || root.closest('.login-page')) return SVG.mount(root, opts);
     const st = { mode: 'rec', step: 0, flat: false, pos: [], vf: 0 };
@@ -410,7 +411,7 @@ function boot() {
         const bx = s => { const e = q(s); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
         const top = bx('.scene-top'), note = bx('.q-note'), floors = bx('.q-floors'), go = bx('.q-go');
         const T0 = (top ? top.bottom : r.top + 60) + 6, T1 = Math.max(T0, note ? note.bottom - 34 : 0);
-        const B = Math.min(floors ? floors.top : r.bottom - 60, go ? go.top : 1e9) - 6;
+        const B = opts.draggable ? Math.min(floors ? floors.top : r.bottom - 60, go ? go.top : 1e9) - 6 : r.bottom - 54; // questionnaire: floor controls sit lower, the house keeps its size
         // questionnaire: as large as possible (it is only an illustration), allowed to run past the panel under the acrylic overlays
         if (!opts.draggable) return { w: r.width * 1.85, h: (B - T0) * 1.8, cx: r.left + r.width * .46, cy: T0 + (B - T0) * .7 }; // sits low: lower-floor plates may run off the bottom
         return { w: r.width - 36, h: B - T1, cx: r.left + r.width / 2, cy: (T0 + B) / 2 };
