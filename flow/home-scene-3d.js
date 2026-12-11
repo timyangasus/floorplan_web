@@ -73,10 +73,10 @@ function boot() {
     soft: clay('#e4e5e9'), mid: clay('#d2d4da'), dark: clay('#9a9ea8', .7), screen: clay('#3a3e47', .35),
     rug: clay('#e8e9ed', 1), green: clay('#c9cfc9'),
   };
-  // per-theme tints: 'base' = neutral clay (home, results); 'q' = cool blue-lavender clay matching the questionnaire backdrop
+  // per-theme tints: 'base' = neutral clay (home, results); 'q' = the same grey clay over the coloured questionnaire backdrop
   const THEMES = {
     base: { slab: '#dfe1e6', floor: '#f2f3f5', wall: '#fbfbfc', cap: '#c4c8d0', soft: '#e4e5e9', mid: '#d2d4da', dark: '#9a9ea8', rug: '#e8e9ed', green: '#c9cfc9', hemi: '#cfd3dc', shadow: .15 },
-    q: { slab: '#c9d1ea', floor: '#eef1fb', wall: '#fafbff', cap: '#9eabd2', soft: '#dde2f4', mid: '#c4cbe6', dark: '#7f8bb3', rug: '#e2e1f6', green: '#bcd9d3', hemi: '#c3c8ea', shadow: .2 },
+    q: { slab: '#dfe1e6', floor: '#f2f3f5', wall: '#fbfbfc', cap: '#c4c8d0', soft: '#e4e5e9', mid: '#d2d4da', dark: '#9a9ea8', rug: '#e8e9ed', green: '#c9cfc9', hemi: '#cfd3dc', shadow: .15 }, // same grey clay; only the backdrop differs
   };
   let theme = '';
   function setTheme(name) {
