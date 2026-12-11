@@ -171,7 +171,7 @@ function boot() {
     const ring = new THREE.Mesh(new THREE.RingGeometry(.3, .38, 48), new THREE.MeshBasicMaterial({ color: SIG, transparent: true, opacity: .55, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = .06; ring.renderOrder = 4;
     // always on top of the furniture: own materials without depth test, drawn after the house
-    tower.traverse(o => { if (o.isMesh) { const led = o.material === ledMat; o.material = o.material.clone(); o.material.depthTest = false; o.renderOrder = led ? 12 : 11; if (!led) o.material.color.set('#3b4660'); } }); // dark slate body: stands out over white walls and clay furniture
+    tower.traverse(o => { if (o.isMesh) { const led = o.material === ledMat; o.material = o.material.clone(); o.material.depthTest = false; o.material.transparent = true; /* drawn in the transparent pass after the floor heat and signal dome, so their tint never covers the device */ o.renderOrder = led ? 12 : 11; if (!led) o.material.color.set('#3b4660'); } }); // dark slate body: stands out over white walls and clay furniture
     tower.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissiveIntensity > 1) o.renderOrder = 12; });
     ring.material.depthTest = false; ring.renderOrder = 10;
     const dome = new THREE.Mesh(domeGeo, sigDomeMat.clone()); dome.position.y = .05; dome.renderOrder = 5;
