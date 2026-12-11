@@ -60,14 +60,6 @@ function boot() {
     g.fillStyle = fade; g.fillRect(0, 0, 512, 320);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
-  // Login backdrop: the sky-blue wash of the login page, a little lighter where the house sits
-  const loginTex = (() => {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d');
-    const rg = g.createRadialGradient(150, 150, 10, 170, 160, 420); rg.addColorStop(0, '#f4f8ff'); rg.addColorStop(.5, '#d6e6fb'); rg.addColorStop(1, '#b9d4f6');
-    g.fillStyle = rg; g.fillRect(0, 0, 512, 320);
-    [[420, 60, 160, 'rgba(160,140,250,.25)'], [80, 290, 150, 'rgba(120,200,240,.25)']].forEach(([x, y, r, col]) => { const b = g.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, col); b.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = b; g.fillRect(0, 0, 512, 320); });
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  })();
   void RoomEnvironment; // no PMREM environment: it costs ~1 s of shader work at start; the lights below carry the clay look
 
   const world = new THREE.Group(); scene.add(world); // the floor on screen (slides when the floor changes)
@@ -85,13 +77,12 @@ function boot() {
     base: { slab: '#dfe1e6', floor: '#f2f3f5', wall: '#fbfbfc', cap: '#c4c8d0', soft: '#e4e5e9', mid: '#d2d4da', dark: '#9a9ea8', rug: '#e8e9ed', green: '#c9cfc9', hemi: '#cfd3dc', shadow: .15 },
     q: { slab: '#d3d6dc', floor: '#efefee', wall: '#fdfdfd', cap: '#b4b9c2', soft: '#e3e4e6', mid: '#c9ccd2', dark: '#878c96', rug: '#e6e5e2', green: '#c2c9c4', hemi: '#cbcfd6', shadow: .2 }, // refined grey clay; only the backdrop differs from home
   };
-  THEMES.login = THEMES.q;
   let theme = '';
   function setTheme(name) {
     if (name === theme) return; theme = name; const t = THEMES[name];
     Object.keys(M).forEach(k => { if (t[k]) M[k].color.set(t[k]); });
     hemi.groundColor.set(t.hemi); ground.material.opacity = t.shadow;
-    scene.background = name === 'q' ? bgTex : name === 'login' ? loginTex : BG;
+    scene.background = name === 'q' ? bgTex : BG;
     wake(400);
   }
   const box = (w, h, d, m, r = .04) => { const g = r ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
@@ -277,7 +268,6 @@ function boot() {
 
   let cur = null, active = false;
   function activate(ctrl) {
-    if (cur && cur !== ctrl && document.body.contains(cur.root)) ctrl.prev = cur; // e.g. the login overlay over a page scene
     cur = ctrl; wake(1500);
     if (!active) { active = true; document.body.classList.add('has-3d'); }
     if (layoutNow < 0) { ctrl.rooms = buildHouse(ctrl.layout()); A.first = now(); A.grow = now(); }
@@ -296,11 +286,7 @@ function boot() {
 
   function frame() {
     requestAnimationFrame(frame);
-    if (cur && !document.body.contains(cur.root)) {
-      const back = cur.prev && document.body.contains(cur.prev.root) ? cur.prev : null;
-      if (cur.login) document.body.classList.remove('login-3d');
-      cur = back; if (back) { setTheme(back.theme); lastFit = ''; wake(600); }
-    }
+    if (cur && !document.body.contains(cur.root)) { cur = null; }
     if (!cur) { if (active) { active = false; document.body.classList.remove('has-3d'); } return; }
     if (document.hidden) return;
     const t = clock.getElapsedTime(), n = now();
@@ -385,13 +371,9 @@ function boot() {
   const TOGGLE = '<div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>';
   function mount(root, opts = {}) {
     root.classList.toggle('s3-big', !!opts.static && !opts.draggable);
-    if (!root) return SVG.mount(root, opts);
-    const login = !!root.closest('.login-page');
-    if (login) opts = { ...opts, static: true, login: true };
     root.classList.toggle('s3-drag', !!opts.draggable);
-    const themeName = login ? 'login' : opts.static ? 'q' : 'base';
-    setTheme(themeName);
-    if (login) document.body.classList.add('login-3d');
+    setTheme(opts.static ? 'q' : 'base');
+    if (!root || root.closest('.login-page')) return SVG.mount(root, opts);
     const st = { mode: 'rec', step: 0, flat: false, pos: [], vf: 0 };
     const STATIC = { range: 115 };
     if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME${opts.draggable ? '<em class="q-live"><i></i>可互動</em>' : ''}</span>${TOGGLE}</div>
@@ -406,11 +388,10 @@ function boot() {
     const cfg = { p: [], top: 0, floors: 1, n: 1, ping: 0, floorUnits: null, names: null };
     let zoomT = opts.static && !opts.draggable ? .85 : 1, rooms = null, drag = null, grab = null;
 
-    if (login) { cfg.n = 2; }
     const ctrl = {
-      root, anchors: [], sel: null, heatOn: true, theme: themeName, login,
+      root, anchors: [], sel: null, heatOn: true,
       get flat() { return st.flat; },
-      layout: () => (login && layoutNow >= 0 ? layoutNow : layoutIndex(cfg.ping)), // login keeps whatever house is built
+      layout: () => layoutIndex(cfg.ping),
       // home: a near top-down tilt; questionnaire / results: the iso view; 2D: straight down
       angle: () => (st.flat ? { az: 0, el: 1.53 } : opts.static ? { az: .72, el: .8 } : { az: .3, el: 1.12 }),
       zoom: () => zoomT,
@@ -418,7 +399,6 @@ function boot() {
       devs: () => (opts.noDevices ? [] : st.pos),
       fitRect() {
         const r = root.getBoundingClientRect(); if (!r.width) return null;
-        if (login) return { w: r.width * 1.12, h: r.height * 1.12, cx: r.left + r.width * .6, cy: r.top + r.height * .52 };
         if (!opts.static) return { w: r.width * 1.34, h: VH * .9, cx: r.left + r.width * .27, cy: VH * .55 }; // home: big, bleeding off the screen and under the start buttons
         const bx = s => { const e = q(s); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
         const top = bx('.scene-top'), note = bx('.q-note'), floors = bx('.q-floors'), go = bx('.q-go');

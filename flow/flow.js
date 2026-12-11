@@ -1208,7 +1208,6 @@
       pg.className = 'login-page';
       pg.setAttribute('role', 'dialog'); pg.setAttribute('aria-modal', 'true'); pg.setAttribute('aria-labelledby', 'lgTitle');
       pg.innerHTML = `<button class="login-close" data-close aria-label="關閉，不登入">×</button>
-        <div class="login-art" id="loginArt" aria-hidden="true"></div>
         <div class="login-main">
           <div class="login-eyebrow">ASUS WiFi Floor Plan</div>
           <h1 class="login-hero">讓每個角落都有好訊號</h1>
@@ -1231,7 +1230,6 @@
       }));
       document.addEventListener('keydown', onKey);
       document.body.appendChild(pg);
-      if (window.FPWHomeScene) { try { window.FPWHomeScene.mount(pg.querySelector('#loginArt')); } catch (e) { /* art only */ } }
       pg.querySelector('.login-prov').focus();
     });
     return loginOpen;
