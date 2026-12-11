@@ -1498,7 +1498,7 @@ body.has-3d .topbar, body.has-3d .flow-steps { background: transparent; border-c
 /* results scene: fewer things around the house. One bottom row: floor chips left, the next-step button right;
    the floor-stack drawing (same info as the chips) and the footnote go away */
 .s3-drag :is(.q-stack, .q-foot-note) { display: none; }
-.s3-drag .q-go { left: auto; right: 28px; bottom: 20px; transform: none; padding: 11px 20px; font-size: 15px; }
+.s3-drag .q-go { left: auto; right: 110px; bottom: 20px; transform: none; padding: 11px 20px; font-size: 15px; }
 .s3-drag .q-go:hover { transform: translateY(-1px); }
 .s3-drag .q-floors { bottom: 28px; }
 /* 我的規劃: Fluent-style backdrop (colour washes on the left, fading to light grey) with acrylic cards on top */

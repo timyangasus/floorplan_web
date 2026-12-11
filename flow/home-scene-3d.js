@@ -24,6 +24,7 @@ function boot() {
   // the original 2房1廳 drawing, as rooms (same 420 × 320 footprint as the generated plans)
   const L0 = { W: 420, D: 320, rooms: [['客廳', 'living', 0, 0, 220, 192], ['餐廚區', 'open', 0, 192, 220, 128], ['主臥室', 'bed', 220, 0, 200, 138], ['書房', 'study', 220, 138, 200, 182]] };
   const planOf = li => (li ? LAYOUTS[li] : L0);
+  const HALL = [232, 212]; // results: the lone main router rests in the open centre of the plan, clear of furniture
   const SPOTS = [[[190, 140]], [[130, 105], [320, 235]], [[110, 90], [330, 85], [270, 255]], [[100, 85], [330, 80], [300, 260], [90, 255]]];
   const USES = [{ at: [395, 60], label: '全屋覆蓋' }, { at: [360, 280], label: '遊戲' }, { at: [300, 200], label: '居家工作' }, { at: [200, 108], label: '影音串流' }, { at: [70, 135], label: '直播／內容創作' }, { at: [120, 255], label: '智慧家庭' }];
 
@@ -490,7 +491,7 @@ function boot() {
       const labelsFor = f => (cfg.names ? Array.from({ length: counts[f] }, (_, i) => (f === 0 && i === 0 ? '主機 ' + cfg.names[0] : '節點 ' + cfg.names[1])) : null);
       const posFor = f => {
         st.posBy = st.posBy || {};
-        if (!st.posBy[f] || st.posBy[f].length !== counts[f]) { st.posBy[f] = (f > 0 && counts[f] === 1 ? [[310, 230]] : spots(counts[f])).map(([x, y]) => ({ x, y })); born(st.posBy[f], now() + (st.introAt ? st.introAt - now() : 0)); }
+        if (!st.posBy[f] || st.posBy[f].length !== counts[f]) { st.posBy[f] = (f > 0 && counts[f] === 1 ? [[310, 230]] : opts.draggable && counts[f] === 1 ? [HALL] : spots(counts[f])).map(([x, y]) => ({ x, y })); born(st.posBy[f], now() + (st.introAt ? st.introAt - now() : 0)); }
         return st.posBy[f];
       };
       STATIC.labels = labelsFor(st.vf);
