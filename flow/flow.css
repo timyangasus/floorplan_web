@@ -1280,3 +1280,5 @@ svg { display: block; }
 .q-hint.q-hint-above { margin: 0; transform: translate(-50%, -100%); white-space: nowrap; pointer-events: auto; animation: qHintUp .35s ease-out both; }
 .q-hint.q-hint-above::before { left: calc(50% + var(--arrow, 0px)); top: auto; bottom: -6px; transform: translateX(-50%) rotate(45deg); }
 @keyframes qHintUp { from { opacity: 0; margin-top: 8px; } to { opacity: 1; margin-top: 0; } }
+.q-hint.q-hint-above.q-hint-out { animation: qHintOut .3s ease-in forwards; }
+@keyframes qHintOut { to { opacity: 0; margin-top: -6px; } }

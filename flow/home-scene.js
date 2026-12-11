@@ -391,7 +391,12 @@
           const done = u >= loops;
           host.x = done ? bx : bx + ax * Math.sin(a); host.y = done ? by : by + ay * .5 * Math.sin(2 * a);
           drawDyn(done ? false : 0); placeHint();
-          if (done) { demoRaf = 0; demoHome = null; } else demoRaf = requestAnimationFrame(frame);
+          if (done) {
+            demoRaf = 0; demoHome = null;
+            // the nudge is over: let the hint go too (fade out shortly after the router settles)
+            const el = hintEl;
+            setTimeout(() => { if (el && el === hintEl) { el.classList.add('q-hint-out'); setTimeout(() => { if (el === hintEl) hideHint(); }, 300); } }, 700);
+          } else demoRaf = requestAnimationFrame(frame);
         };
         demoRaf = requestAnimationFrame(frame);
       };
