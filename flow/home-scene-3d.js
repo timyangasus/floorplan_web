@@ -105,13 +105,13 @@ function boot() {
   const shadowWide = softShadow(FW + 14, FD + 14, 4.6, .3), shadowContact = softShadow(FW + 2, FD + 2, .7, .3);
   shadowWide.position.set(1.2, -.415, 1.5); shadowContact.position.set(.15, -.412, .2); // pushed toward the viewer so it shows below the house
   [shadowWide, shadowContact].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.renderOrder = -2 + i; world.add(m); });
-  // Tech grid on the floor around the house: blue lines (fine every .75 m, brighter every 3.75 m) fading out
-  // radially, with small light pulses running along the bright lines
+  // Tech grid on the floor around the house: blue lines (fine every .4 m, brighter every 2 m) fading out
+  // from the house walls, with small light pulses running along the bright lines
   const gridMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uCol: { value: new THREE.Color('#4f6cf0') }, uTime: { value: 0 } },
+    uniforms: { uCol: { value: new THREE.Color('#4f6cf0') }, uTime: { value: 0 }, uHalf: { value: new THREE.Vector2(FW / 2, FD / 2) } },
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform vec3 uCol; uniform float uTime; varying vec2 vP;
+    fragmentShader: `uniform vec3 uCol; uniform float uTime; uniform vec2 uHalf; varying vec2 vP;
       float lineX(float v, float st, float wpx){ float g = abs(fract(v / st - .5) - .5) / fwidth(v / st); return 1. - smoothstep(wpx * .5, wpx * .5 + 1., g); }
       float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
       // a short bright dash travelling along one family of major lines (each line has its own speed, phase, direction)
@@ -121,25 +121,25 @@ function boot() {
         return smoothstep(.0, .09, u) * (1. - smoothstep(.09, .13, u)) * step(.3, hash(row + 3.1)); // ~2.3 m comet: fades in, sharp head
       }
       void main(){
-        const float F = .5, MJ = 2.5;
-        float fine = max(lineX(vP.x, F, .8), lineX(vP.y, F, .8));
-        float mx = lineX(vP.x, MJ, 1.6), my = lineX(vP.y, MJ, 1.6), major = max(mx, my);
+        const float F = .4, MJ = 2.;
+        float fine = max(lineX(vP.x, F, .5), lineX(vP.y, F, .5));
+        float mx = lineX(vP.x, MJ, 1.), my = lineX(vP.y, MJ, 1.), major = max(mx, my);
         // wider soft halo around the pulses so they read as glowing light, not just a coloured line
         float hx = lineX(vP.x, MJ, 7.), hy = lineX(vP.y, MJ, 7.);
         float px = pulses(vP.x, vP.y, MJ), py = pulses(vP.y + 9., vP.x, MJ);
         float glow = min(my * px + mx * py, 1.), halo = min(hy * px + hx * py, 1.);
-        // small glowing dots where the main lines cross
-        vec2 q = abs(fract(vP / MJ - .5) - .5) * MJ;
-        float dot_ = 1. - smoothstep(.05, .11, length(q));
-        float r = length(vP / vec2(1.25, 1.)), fade = pow(1. - smoothstep(4., 13., r + max(-vP.y, 0.) * .2), 1.8); // strongest right around the house, gone well before the edges
+        // fade by distance from the house footprint (not its centre), so the band hugging the walls is always the
+        // strongest part whatever the camera zoom; slightly quicker toward the viewer
+        vec2 o = max(abs(vP) - uHalf, 0.); o.y *= vP.y < 0. ? 1.3 : 1.;
+        float fade = pow(1. - smoothstep(0., 8., length(o)), 1.6); // strongest right around the house, gone well before the edges
         vec3 c = mix(uCol, vec3(.25, .72, 1.), max(glow, halo * .8));
-        float a = (fine * .17 + major * .36 + dot_ * .46 + halo * .25 + glow * .85) * fade;
+        float a = (fine * .17 + major * .36 + halo * .25 + glow * .85) * fade;
         if (a < .004) discard;
         gl_FragColor = vec4(c, a);
       }`,
   });
   const grid = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), gridMat);
-  grid.rotation.x = -Math.PI / 2; grid.position.y = -.418; grid.renderOrder = -3; world.add(grid);
+  grid.rotation.x = -Math.PI / 2; grid.position.y = -.418; grid.renderOrder = 0; world.add(grid); // drawn after the soft shadows, so the lines stay crisp inside them
 
   const hemi = new THREE.HemisphereLight('#ffffff', '#cfd3dc', 1.7); scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffffff', 2.4);
