@@ -53,9 +53,12 @@ function boot() {
     const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d');
     const lin = g.createLinearGradient(0, 0, 512, 320); lin.addColorStop(0, '#dfe6fb'); lin.addColorStop(.55, '#e7e3f8'); lin.addColorStop(1, '#d9eef0');
     g.fillStyle = lin; g.fillRect(0, 0, 512, 320);
-    [[90, 70, 190, 'rgba(120,150,255,.55)'], [300, 250, 210, 'rgba(170,140,250,.38)'], [470, 60, 170, 'rgba(110,210,205,.42)'], [200, 300, 150, 'rgba(255,190,210,.30)']].forEach(([x, y, r, col]) => {
+    // colour only behind the question panel (left); fades to light grey toward the floor plan
+    [[60, 60, 190, 'rgba(120,150,255,.6)'], [170, 260, 180, 'rgba(170,140,250,.45)'], [230, 40, 140, 'rgba(110,210,205,.4)'], [40, 300, 140, 'rgba(255,190,210,.35)']].forEach(([x, y, r, col]) => {
       const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 512, 320);
     });
+    const fade = g.createLinearGradient(0, 0, 512, 0); fade.addColorStop(.3, 'rgba(242,243,247,0)'); fade.addColorStop(.58, 'rgba(242,243,247,1)'); fade.addColorStop(1, 'rgba(242,243,247,1)');
+    g.fillStyle = fade; g.fillRect(0, 0, 512, 320);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   void RoomEnvironment; // no PMREM environment: it costs ~1 s of shader work at start; the lights below carry the clay look
@@ -409,7 +412,7 @@ function boot() {
         const T0 = (top ? top.bottom : r.top + 60) + 6, T1 = Math.max(T0, note ? note.bottom - 34 : 0);
         const B = Math.min(floors ? floors.top : r.bottom - 60, go ? go.top : 1e9) - 6;
         // questionnaire: as large as possible (it is only an illustration), allowed to run past the panel under the acrylic overlays
-        if (!opts.draggable) return { w: r.width * 1.5, h: (B - T0) * 1.45, cx: r.left + r.width * .56, cy: (T0 + B) / 2 + 14 };
+        if (!opts.draggable) return { w: r.width * 1.5, h: (B - T0) * 1.45, cx: r.left + r.width * .56, cy: T0 + (B - T0) * .64 }; // sits low: lower-floor plates may run off the bottom
         return { w: r.width - 36, h: B - T1, cx: r.left + r.width / 2, cy: (T0 + B) / 2 };
       },
     };
