@@ -1516,5 +1516,10 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('beforeunload', () => capturePlan());
   // first paint after the 3D background is ready (or gave up), so the scene panels use it
-  (window.FPW3D_READY || Promise.resolve()).then(route);
+  // paint right away; the 3D background (a module that needs a moment) swaps into the scene panels when ready
+  route();
+  if (window.FPW3D_READY) window.FPW3D_READY.then(() => {
+    document.documentElement.classList.remove('wait-3d');
+    if (window.FPWHomeScene && window.FPWHomeScene.is3D && document.querySelector('.home2-demo')) render();
+  });
 })();

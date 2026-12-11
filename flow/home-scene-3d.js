@@ -48,9 +48,7 @@ function boot() {
   const BG = new THREE.Color('#eef0f4');
   const scene = new THREE.Scene();
   scene.background = BG;
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  void RoomEnvironment; // no PMREM environment: it costs ~1 s of shader work at start; the lights below carry the clay look
 
   const world = new THREE.Group(); scene.add(world); // the floor on screen (slides when the floor changes)
   const houseG = new THREE.Group(), devG = new THREE.Group(), fx = new THREE.Group(), plates = new THREE.Group();
@@ -68,7 +66,7 @@ function boot() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: .15 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.42; ground.receiveShadow = true; scene.add(ground);
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#d9dce4', .9));
+  scene.add(new THREE.HemisphereLight('#ffffff', '#cfd3dc', 1.7));
   const sun = new THREE.DirectionalLight('#ffffff', 2.4);
   sun.position.set(-9, 16, 7); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 7; sun.shadow.blurSamples = 16; sun.shadow.bias = -.0004;
@@ -137,8 +135,8 @@ function boot() {
   }
 
   // ── devices: a small white tower with a glowing ring on the floor ──
-  const SIG = new THREE.Color('#4b5cf0');
-  const ledMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: new THREE.Color('#5b6bff'), emissiveIntensity: 2.2 });
+  const SIG = new THREE.Color('#22b07f');
+  const ledMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: new THREE.Color('#2fd39a'), emissiveIntensity: 2.2 });
   const devPool = [];
   const devMesh = i => {
     if (devPool[i]) return devPool[i];
@@ -171,8 +169,13 @@ function boot() {
           ring += smoothstep(0., .03, w) * (1. - smoothstep(.03, .16, w)) * pow(k, .7);
           scan += exp(-pow((d - sd) * 1.6, 2.)) * step(0., sd) * k;
         }
-        float a = (smoothstep(0., .06, s) * (.22 + .55 * pow(s, 1.2)) + min(ring, 1.) * .3 * wave + min(scan, 1.) * .55) * uOn;
-        gl_FragColor = vec4(mix(vec3(.64, .68, 1.), uColor, smoothstep(0., .85, s)), a);
+        vec3 c = mix(vec3(.94, .6, .72), vec3(.97, .7, .44), smoothstep(.02, .3, s));
+        c = mix(c, vec3(.93, .84, .4), smoothstep(.3, .55, s));
+        c = mix(c, vec3(.2, .74, .56), smoothstep(.55, .88, s));
+        float hl = min(min(ring, 1.) * wave + min(scan, 1.), 1.);
+        c = mix(c, vec3(1.), hl * .45);
+        float a = (smoothstep(0., .05, s) * (.4 + .38 * s) + hl * .25) * uOn;
+        gl_FragColor = vec4(c, a);
       }`,
   });
   const heat = new THREE.Mesh(new THREE.PlaneGeometry(11.8, HD * 2 - .2), heatMat);
@@ -250,7 +253,7 @@ function boot() {
   function activate(ctrl) {
     cur = ctrl; wake(1500);
     if (!active) { active = true; document.body.classList.add('has-3d'); }
-    if (layoutNow < 0) { ctrl.rooms = buildHouse(ctrl.layout()); A.first = now(); A.grow = now() + 250; }
+    if (layoutNow < 0) { ctrl.rooms = buildHouse(ctrl.layout()); A.first = now(); A.grow = now(); }
   }
   function setLayout(li) {
     if (li === layoutNow) return null;
@@ -274,9 +277,9 @@ function boot() {
     // the house growing in: walls rise from the centre out, furniture drops in
     if (A.grow) {
       const s = (n - A.grow) / 1000, sp = REDUCED ? 0 : 1;
-      walls.forEach(w => (w.scale.y = Math.max(ease(sp ? (s - w.userData.d * .045) / .7 : 1), .001)));
-      items.forEach((o, i) => { const k = back(sp ? (s - .45 - i * .025) / .6 : 1); o.position.y = o.userData.y0 + (1 - k) * 2; o.visible = k > 0; o.scale.setScalar(.6 + .4 * Math.min(1, k)); });
-      if (s > 2.4) A.grow = null;
+      walls.forEach(w => (w.scale.y = Math.max(ease(sp ? (s - w.userData.d * .02) / .45 : 1), .001)));
+      items.forEach((o, i) => { const k = back(sp ? (s - .2 - i * .01) / .4 : 1); o.position.y = o.userData.y0 + (1 - k) * 2; o.visible = k > 0; o.scale.setScalar(.6 + .4 * Math.min(1, k)); });
+      if (s > 1.4) A.grow = null;
     }
     let yOff = 0;
     if (A.slide) { const k = ease((n - A.slide.t0) / 650); yOff += A.slide.from * (1 - k); if (k >= 1) A.slide = null; }
@@ -313,11 +316,11 @@ function boot() {
       const f = fit(tAz, tEl, r, cur.zoom());
       const fk = `${f.dist.toFixed(2)},${f.sx.toFixed(4)},${f.sy.toFixed(4)},${tAz},${tEl}`;
       if (fk !== lastFit) { lastFit = fk; wake(1500); need = true; }
-      const intro = A.first ? ease((n - A.first) / 2600) : 1;
-      if (!view.ready) { view.ready = true; view.az = tAz; view.el = tEl; view.dist = f.dist * (A.first ? 1.5 : 1); view.sx = f.sx; view.sy = f.sy; }
+      const intro = A.first ? ease((n - A.first) / 1100) : 1;
+      if (!view.ready) { view.ready = true; view.az = tAz; view.el = tEl; view.dist = f.dist * (A.first ? 1.15 : 1); view.sx = f.sx; view.sy = f.sy; }
       view.az += (tAz - view.az) * .08;
       view.el += (tEl - view.el) * .08;
-      view.dist += (f.dist * (1 + (1 - intro) * .45) - view.dist) * .09;
+      view.dist += (f.dist * (1 + (1 - intro) * .15) - view.dist) * .14;
       view.sx += (f.sx - view.sx) * .12; view.sy += (f.sy - view.sy) * .12;
       orbit(camera, view.az, Math.min(view.el, 1.54), view.dist);
       camera.updateProjectionMatrix();
@@ -376,7 +379,7 @@ function boot() {
       devs: () => (opts.noDevices ? [] : st.pos),
       fitRect() {
         const r = root.getBoundingClientRect(); if (!r.width) return null;
-        if (!opts.static) return { w: r.width * 1.34, h: VH * .9, cx: r.left + r.width * .34, cy: VH * .55 }; // home: big, bleeding off the screen and under the start buttons
+        if (!opts.static) return { w: r.width * 1.34, h: VH * .9, cx: r.left + r.width * .27, cy: VH * .55 }; // home: big, bleeding off the screen and under the start buttons
         const bx = s => { const e = q(s); return e && e.offsetParent ? e.getBoundingClientRect() : null; };
         const top = bx('.scene-top'), note = bx('.q-note'), floors = bx('.q-floors'), go = bx('.q-go');
         const T0 = (top ? top.bottom : r.top + 60) + 6, T1 = Math.max(T0, note ? note.bottom - 34 : 0);
@@ -437,7 +440,7 @@ function boot() {
       st.step = step;
       const list = DEMOS[st.mode], d = list[step];
       st.pos = d.nodes.map(n => ({ x: n.x, y: n.y }));
-      born(st.pos, now() + (A.first && now() - A.first < 2200 ? 2300 - (now() - A.first) : 0), 260);
+      born(st.pos, now() + (A.first && now() - A.first < 700 ? 750 - (now() - A.first) : 0), 180);
       q('.fn-step').textContent = `0${step + 1} / 0${list.length}`;
       q('.float-note b').textContent = d.title;
       q('.fn-sub').textContent = d.sub;

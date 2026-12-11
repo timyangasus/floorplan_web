@@ -4,7 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ASUS WiFi Floor Plan</title>
-  <link rel="stylesheet" href="flow/flow.css?v=20261211d">
+  <script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+  </script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/geometries/RoundedBoxGeometry.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/GTAOPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/GTAOShader.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/PoissonDenoiseShader.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/math/SimplexNoise.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/HorizontalTiltShiftShader.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/VerticalTiltShiftShader.js">
+  <link rel="stylesheet" href="flow/flow.css?v=20261211f">
 </head>
 <body>
   <!-- Demo control bar (meta layer, not part of the product UI) -->
@@ -49,15 +70,12 @@
     <div class="flow-decision-options" id="flow-decision-options"></div>
   </div>
 
-  <script type="importmap">
-  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
-  </script>
   <!-- the 3D background loads as a module; the app waits for it a moment (falls back to the 2D drawing) -->
-  <script>window.FPW3D_READY = new Promise(function (r) { window.__fpw3d = r; setTimeout(r, 4000); });</script>
-  <script src="flow/engine.js?v=20261211d"></script>
-  <script src="flow/sample-floorplan.js?v=20261211d"></script>
-  <script src="flow/home-scene.js?v=20261211d"></script>
-  <script type="module" src="flow/home-scene-3d.js?v=20261211d" onerror="window.__fpw3d && window.__fpw3d()"></script>
-  <script src="flow/flow.js?v=20261211d"></script>
+  <script>document.documentElement.classList.add('wait-3d'); window.FPW3D_READY = new Promise(function (r) { window.__fpw3d = r; setTimeout(r, 6000); });</script>
+  <script src="flow/engine.js?v=20261211f"></script>
+  <script src="flow/sample-floorplan.js?v=20261211f"></script>
+  <script src="flow/home-scene.js?v=20261211f"></script>
+  <script type="module" src="flow/home-scene-3d.js?v=20261211f" onerror="window.__fpw3d && window.__fpw3d()"></script>
+  <script src="flow/flow.js?v=20261211f"></script>
 </body>
 </html>
