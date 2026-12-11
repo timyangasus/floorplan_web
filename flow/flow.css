@@ -1445,12 +1445,13 @@ body.has-3d .q-split .q-main .v25 { position: relative; }
 .s3-cursor svg { position: absolute; left: 6px; top: -4px; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .25)); }
 @media (prefers-reduced-motion: reduce) { .s3-in, .s3-use.pop span { transition: none; animation: none; } }
 /* home start buttons: the original deep colour on the left, fading to blurred glass on the right (the house shows through) */
-body.has-3d .route[data-demo] { -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5); border: 1px solid rgba(255, 255, 255, .4); }
+body.has-3d .route[data-demo] { -webkit-backdrop-filter: blur(12px) saturate(1.5); backdrop-filter: blur(12px) saturate(1.5); border: 0; border-radius: 10px; }
 body.has-3d .route[data-demo="rec"] { background: linear-gradient(90deg, #2459ed 0%, #2f6cf2 40%, rgba(52, 124, 255, .34) 100%); box-shadow: 0 10px 30px rgba(22, 99, 240, .16), inset 0 1px 0 rgba(255, 255, 255, .4); }
 body.has-3d .route[data-demo="plan"] { background: linear-gradient(90deg, #0b8a84 0%, #12a294 40%, rgba(20, 169, 156, .32) 100%); box-shadow: 0 10px 30px rgba(14, 159, 154, .16), inset 0 1px 0 rgba(255, 255, 255, .4); }
 body.has-3d .route[data-demo="rec"]:is(:hover, .active) { background: linear-gradient(90deg, #0d38b0 0%, #1d5fe6 42%, rgba(29, 95, 230, .42) 100%); }
 body.has-3d .route[data-demo="plan"]:is(:hover, .active) { background: linear-gradient(90deg, #06706a 0%, #0a9a90 42%, rgba(10, 154, 144, .42) 100%); }
-body.has-3d .route[data-demo].active { border-color: rgba(255, 255, 255, .75); }
+/* the badge sits on the see-through end: dark text on a light chip so it stays readable */
+body.has-3d .route[data-demo] .route-id { color: #182537; background: rgba(255, 255, 255, .78); text-shadow: none; }
 body.has-3d .route[data-demo] .route-text :is(strong, small) { text-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
 body.has-3d .home2-left { position: relative; z-index: 2; }
 /* while the 3D background loads: hide the 2D drawing and the panel frame (no flash of the old picture) */
