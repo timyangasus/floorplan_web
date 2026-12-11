@@ -856,27 +856,21 @@
     const nRec = items.filter(i => i.origin === 'recommend').length;
     const needs = pr => (pr.p || []).map(i => E.primaryNames[i]).join('、');
     const list = items.filter(({ x, origin }) => (filter === 'all' || origin === filter) && [x.name, x.label || '', x.bundle || '', ...(x.top || []), needs(x.prefs)].join(' ').toLowerCase().includes(q));
-    const nameRow = x => `<div class="hx-heading"><h2><span class="plan-name">${esc(x.name)}</span><button class="plan-icon" data-rename="${x.id}" title="改名" aria-label="改名">✎</button></h2>${isNew(x) ? '<span class="tag tag-new">NEW</span>' : ''}</div>`;
-    const recCard = x => {
-      return `<article class="hx-card hx-card-recommend${isNew(x) ? ' is-new' : ''}" data-card-rec="${x.id}">
-        <div class="hx-preview hx-recommend">${(x.top || []).slice(0, 3).map((id, i) => `<figure class="hx-pick"><img src="${productImg(id)}" alt="" onerror="this.style.visibility='hidden'"><figcaption>${i + 1}. ${esc(id)}</figcaption></figure>`).join('')}${originTag('recommend')}</div>
-        <div class="hx-body">${nameRow(x)}
-          <div class="hx-facts"><span>${hxArea(x.prefs)} · ${x.prefs.floors} 層</span><span>${esc(needs(x.prefs))}</span></div>
-          <div class="hx-detail"><span>推薦第一名配置套組</span><strong>${esc(x.bundle || '—')}</strong></div>
-          <div class="hx-time">最後修改 ${hxTime(x.updatedAt)}</div>
-          <div class="hx-actions"><button class="btn btn-sm hx-main" data-rec="${x.id}">查看推薦清單</button><button class="link-btn hx-del" data-del="${x.id}">刪除</button></div>
+    // Card = what you would set up: the devices (pictures + names) lead; home size, total and time in one quiet line.
+    const combo = lbl => { const m = /^(.+?) × \d+(?:\s*[＋+]\s*Node (.+?) × (\d+))?$/.exec(lbl || ''); return m ? { r: m[1], n: m[2] || '', nN: +(m[3] || 0) } : null; };
+    const devPics = c => `<div class="hx-devs"><figure><img src="${productImg(c.r)}" alt="" onerror="this.style.visibility='hidden'"></figure>${c.n ? `<span class="hx-plus" aria-hidden="true">＋</span><figure class="hx-node"><img src="${productImg(c.n)}" alt="" onerror="this.style.visibility='hidden'"><b>×${c.nN}</b></figure>` : ''}</div>`;
+    const card = (x, origin, c, units, actions) => `<article class="hx-card hx-card-${origin === 'recommend' ? 'recommend' : 'free'}${isNew(x) ? ' is-new' : ''}" ${origin === 'recommend' ? 'data-card-rec' : 'data-card-open'}="${x.id}">
+        <div class="hx-preview ${origin === 'recommend' ? 'hx-recommend' : 'hx-free'}">${c ? devPics(c) : planThumb(x)}${originTag(origin)}${isNew(x) ? '<span class="tag tag-new">NEW</span>' : ''}</div>
+        <div class="hx-body">
+          <div class="hx-name"><span class="plan-name">${esc(x.name)}</span><button class="plan-icon" data-rename="${x.id}" title="改名" aria-label="改名">✎</button><i>${hxTime(x.updatedAt)}</i></div>
+          <h2 class="hx-title">${c ? `${esc(c.r)}${c.n ? `<span>＋ ${esc(c.n)}</span>` : ''}` : '尚未放置設備'}</h2>
+          <p class="hx-meta">${hxArea(x.prefs)} · ${x.prefs.floors} 層 · 共 ${units} 台</p>
+          <div class="hx-foot">${actions}</div>
         </div></article>`;
-    };
-    const planCard = x => {
-      return `<article class="hx-card hx-card-free${isNew(x) ? ' is-new' : ''}" data-card-open="${x.id}">
-        <div class="hx-preview hx-free">${planThumb(x)}${originTag('free')}</div>
-        <div class="hx-body">${nameRow(x)}
-          <div class="hx-facts"><span>${hxArea(x.prefs)} · ${x.prefs.floors} 層</span><span>共 ${x.units || 0} 台</span></div>
-          <div class="hx-detail"><span>目前設備</span><strong>${esc(x.label || '尚未放置設備')}</strong></div>
-          <div class="hx-time">最後修改 ${hxTime(x.updatedAt)}</div>
-          <div class="hx-actions"><button class="btn btn-sm hx-main" data-open="${x.id}">繼續模擬</button><button class="link-btn" data-copy="${x.id}">複製方案</button><button class="link-btn hx-del" data-del="${x.id}">刪除</button></div>
-        </div></article>`;
-    };
+    const recCard = x => { const c = combo(x.bundle); return card(x, 'recommend', c, c ? 1 + c.nN : '—',
+      `<div class="hx-actions"><button class="link-btn hx-del" data-del="${x.id}">刪除</button><button class="btn btn-sm hx-main" data-rec="${x.id}">查看推薦</button></div>`); };
+    const planCard = x => card(x, 'free', combo(x.label), x.units || 0,
+      `<div class="hx-actions"><button class="link-btn" data-copy="${x.id}">複製</button><button class="link-btn hx-del" data-del="${x.id}">刪除</button><button class="btn btn-sm hx-main" data-open="${x.id}">繼續模擬</button></div>`);
     el.innerHTML = `<div class="page hx-page">
       <div class="hx-head"><div><div class="eyebrow">YOUR WI-FI PLANS</div><h1 class="page-title">我的規劃紀錄</h1><p class="page-sub">依照開始的方式，找回每一份推薦與擺放方案。</p>${loggedIn() ? '' : `<p class="hx-guest">未登入：需求分析與推薦、自行配置與模擬各可保留 1 組。<button class="link-btn" data-login>登入</button>後不限數量。</p>`}</div>
         <button class="btn hx-new" ${filter === 'recommend' ? 'data-go-rec' : filter === 'free' ? 'data-go-plan' : 'data-go-home'}>＋ 新增規劃</button></div>

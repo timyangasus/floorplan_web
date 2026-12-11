@@ -1529,3 +1529,24 @@ body:has(.hx-page) :is(.topbar, .rail, .flow-steps) { background: rgba(248, 249,
 /* Login: just the original login content, centred on the page (no house drawing) */
 .login-page { grid-template-columns: 1fr; justify-items: center; }
 .login-main { padding: 40px 24px; width: min(560px, 100%); text-align: center; }
+/* 我的規劃 card, simplified: devices first (pictures + model names as the title), one quiet facts line, compact footer */
+.hx-page .hx-preview { height: 150px; padding: 30px 20px 12px; }
+.hx-page .hx-preview > .tag-new { position: absolute; right: 14px; top: 14px; }
+.hx-devs { display: flex; align-items: center; justify-content: center; gap: 14px; height: 100%; }
+.hx-devs figure { margin: 0; height: 100%; display: grid; place-items: center; position: relative; }
+.hx-devs img { height: 96px; width: auto; max-width: 130px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(30, 40, 80, .16)); }
+.hx-devs .hx-node img { height: 74px; }
+.hx-devs .hx-node b { position: absolute; right: -10px; bottom: 6px; font-size: 13px; font-weight: 800; color: #fff; background: #1e2c44; border-radius: 999px; padding: 2px 8px; }
+.hx-plus { font-size: 20px; color: #8a97ab; font-weight: 300; }
+.hx-page .hx-body { padding: 18px 20px 16px; gap: 0; }
+.hx-title { margin: 0; font-size: 19px; line-height: 1.35; color: #15233a; font-weight: 800; overflow-wrap: anywhere; }
+.hx-title span { display: block; font-size: 15px; font-weight: 600; color: #4d6280; }
+.hx-meta { margin: 8px 0 16px; font-size: 14px; color: #56667d; }
+.hx-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(180, 192, 212, .35); }
+.hx-name { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; color: #56667d; font-weight: 600; margin-bottom: 6px; }
+.hx-name .plan-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-name .plan-icon { font-size: 13px; opacity: .55; }
+.hx-name i { font-style: normal; font-weight: 400; color: #8a96a8; margin-left: auto; white-space: nowrap; }
+.hx-foot .hx-actions { flex: 1; margin: 0; gap: 14px; align-items: center; justify-content: flex-end; }
+.hx-foot .hx-actions .hx-main { flex: none; padding-left: 16px; padding-right: 16px; }
+.hx-foot .hx-actions .link-btn { font-size: 13.5px; }
