@@ -170,7 +170,8 @@ function boot() {
     const tower = grp([box(.26, .56, .26, M.wall, .1), 0, .28, 0], [box(.1, .03, .02, ledMat, 0), 0, .42, .135]);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.3, .38, 48), new THREE.MeshBasicMaterial({ color: SIG, transparent: true, opacity: .55, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = .06; ring.renderOrder = 4;
-    g.add(tower, ring); g.userData = { tower, ring };
+    const dome = new THREE.Mesh(domeGeo, sigDomeMat.clone()); dome.position.y = .05; dome.renderOrder = 5;
+    g.add(tower, ring, dome); g.userData = { tower, ring, dome };
     devG.add(g); devPool[i] = g; return g;
   };
 
@@ -215,7 +216,25 @@ function boot() {
         gl_FragColor = vec4(mix(vec3(1.), uColor, .75), (fr * .12 + band * .12 * (1. - vY)) * uOn); }`,
   });
   const domeGeo = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
-  const domes = []; void domeGeo; void domeMat; // soft domes dropped: they animate every frame
+  void domeMat; // the old animated dome (it redrew every frame) is replaced by the static one below
+  // Signal volume: a still, glassy dome over each device — rim light, a few soft contour shells and a
+  // green core fading out toward the edge — so the coverage reads as 3D space, not only floor paint.
+  const sigDomeMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uOn: { value: 1 }, uSel: { value: 0 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vY = position.y; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `uniform float uOn; uniform float uSel; varying vec3 vN; varying vec3 vV; varying float vY;
+      void main(){
+        float fr = pow(1. - abs(dot(vN, vV)), 2.2);
+        float shells = 0.;
+        for (int i = 1; i < 4; i++) { float h = float(i) * .25; shells += exp(-pow((vY - h) * 34., 2.)) * (1. - h * .6); }
+        vec3 c = mix(vec3(.10, .68, .50), vec3(.42, .52, .98), smoothstep(.15, 1., vY));
+        c = mix(c, vec3(1.), fr * .25);
+        float a = (fr * .5 + shells * .36 + .07 + (1. - vY) * .06) * (1. + uSel * .3) * uOn;
+        gl_FragColor = vec4(c, a);
+      }`,
+  });
+  const DOME_H = 2.1; // a bit above the walls (1.15), so it is visible over them yet stays low and calm
 
   // ── other floors: stacked glass plates under the floor on screen ──
   const plateGeo = new THREE.BoxGeometry(12.6, .08, HD * 2 + .6), plateEdges = new THREE.EdgesGeometry(plateGeo);
@@ -325,6 +344,9 @@ function boot() {
       m.userData.ring.scale.setScalar(sel ? 1.35 : 1);
       heatMat.uniforms.uR.value[i].set(wx(d.x), 0, wz(d.y));
       heatMat.uniforms.uRad.value[i] = age > 0 ? R * kr : 0;
+      const dr = Math.max(.001, R * .46 * kr), dm = m.userData.dome; // the dome covers the strong (green–yellow) part of the floor heat
+      dm.scale.set(dr, Math.max(.001, DOME_H * kr), dr);
+      dm.material.uniforms.uOn.value = heatMat.uniforms.uOn.value; dm.material.uniforms.uSel.value = sel ? 1 : 0;
     }
 
     // camera: iso or top-down, fitted to the page's box; slow drift + a little mouse parallax
