@@ -1218,17 +1218,17 @@
             <h2 id="lgTitle">登入</h2>
             <p>登入 ASUS 帳號，保存不限數量的規劃紀錄。</p>
             <div class="login-providers">${PROVIDERS.map(([k, n, ch, c]) => `<button class="login-prov" data-prov="${k}"><span class="login-prov-ico" style="background:${c}">${k === 'apple' ? APPLE_SVG : ch}</span><span>${n}</span></button>`).join('')}</div>
-            <button class="link-btn login-skip" data-close>先不登入，繼續使用</button>
           </div>
         </div>`;
       const done = ok => { document.removeEventListener('keydown', onKey); pg.classList.add('out'); setTimeout(() => pg.remove(), 200); loginOpen = null; resolve(ok); };
       const onKey = e => { if (e.key === 'Escape') done(false); };
       pg.querySelectorAll('[data-close]').forEach(b => (b.onclick = () => done(false)));
       pg.querySelectorAll('[data-prov]').forEach(b => (b.onclick = () => {
-        if (pg.classList.contains('busy')) return;
-        pg.classList.add('busy'); b.classList.add('loading');
-        const [k, n] = PROVIDERS.find(x => x[0] === b.dataset.prov);
-        setTimeout(() => { setAuth({ provider: k, providerName: n, name: n === 'ASUS' ? 'ASUS 會員' : `${n} 使用者`, at: Date.now() }); toast('已登入'); done(true); }, 700);
+        if (pg.querySelector('.oa-wrap')) return;
+        accountChooser(pg, PROVIDERS.find(x => x[0] === b.dataset.prov)).then(acct => {
+          if (!acct) { b.focus(); return; }
+          setAuth(acct); done(true);
+        });
       }));
       document.addEventListener('keydown', onKey);
       document.body.appendChild(pg);
@@ -1236,6 +1236,59 @@
       pg.querySelector('.login-prov').focus();
     });
     return loginOpen;
+  }
+  // 第三方登入視窗（以 Google 的樣式為主）：選擇帳戶 → 登入中 → 登入成功。Resolves to the account, or null.
+  const DEMO_ACCTS = [['王小明', 'xiaoming.wang', '#1a73e8'], ['林雅婷', 'yating.lin', '#d93025']];
+  const GOOGLE_G = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.2a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
+  function accountChooser(host, [k, n, ch, c]) {
+    return new Promise(resolve => {
+      const domain = k === 'google' ? 'gmail.com' : k === 'asus' ? 'asus.com' : 'example.com';
+      const accts = DEMO_ACCTS.map(([name, user, color]) => ({ name, email: `${user}@${domain}`, color }));
+      const mark = k === 'google' ? GOOGLE_G : `<span class="oa-mark" style="background:${c}">${k === 'apple' ? APPLE_SVG : ch}</span>`;
+      const w = document.createElement('div');
+      w.className = 'oa-wrap';
+      w.innerHTML = `<div class="oa" role="dialog" aria-modal="true" aria-labelledby="oaTitle">
+        <div class="oa-bar" aria-hidden="true"></div>
+        <div class="oa-top">${mark}<span>使用 ${n} 帳戶登入</span><button class="oa-x" data-x aria-label="取消">×</button></div>
+        <div class="oa-body" id="oaBody"></div></div>`;
+      const body = w.querySelector('#oaBody');
+      const close = v => { document.removeEventListener('keydown', onKey); w.classList.add('out'); setTimeout(() => w.remove(), 180); resolve(v); };
+      const onKey = e => { if (e.key === 'Escape' && !w.classList.contains('busy')) close(null); };
+      const av = a => `<span class="oa-av" style="background:${a.color}">${esc(a.name[0].toUpperCase())}</span>`;
+      const choose = () => {
+        body.innerHTML = `<h2 id="oaTitle">選擇帳戶</h2><p class="oa-sub">以繼續前往 <b>ASUS WiFi Floor Plan</b></p>
+          <ul class="oa-list">${accts.map((a, i) => `<li><button data-acct="${i}">${av(a)}<span><b>${esc(a.name)}</b><small>${esc(a.email)}</small></span></button></li>`).join('')}
+            <li><button data-other><span class="oa-av oa-av-add"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 12.5-4.3M18 14v6m-3-3h6"/></svg></span><span><b>使用其他帳戶</b></span></button></li></ul>
+          <p class="oa-legal">為了繼續操作，${n} 會將你的姓名、電子郵件地址和個人資料相片提供給 ASUS WiFi Floor Plan。（示意畫面，不會真的連線）</p>`;
+        body.querySelectorAll('[data-acct]').forEach(b => (b.onclick = () => signIn(accts[+b.dataset.acct])));
+        body.querySelector('[data-other]').onclick = other;
+        body.querySelector('[data-acct]').focus();
+      };
+      const other = () => {
+        body.innerHTML = `<h2 id="oaTitle">登入</h2><p class="oa-sub">繼續前往 <b>ASUS WiFi Floor Plan</b></p>
+          <label class="oa-field"><input id="oaEmail" type="email" placeholder=" " value="demo.user@${domain}" autocomplete="off"><span>電子郵件地址或電話號碼</span></label>
+          <div class="oa-acts"><button class="oa-link" data-back>返回</button><button class="oa-next" data-next>繼續</button></div>`;
+        const inp = body.querySelector('#oaEmail'); inp.focus(); inp.select();
+        const go2 = () => { const em = inp.value.trim(); if (!/.+@.+/.test(em)) { inp.parentElement.classList.add('err'); return; } signIn({ name: em.split('@')[0], email: em, color: '#188038' }); };
+        body.querySelector('[data-next]').onclick = go2; inp.onkeydown = e => { if (e.key === 'Enter') go2(); };
+        body.querySelector('[data-back]').onclick = choose;
+      };
+      const signIn = a => {
+        w.classList.add('busy');
+        body.innerHTML = `<div class="oa-wait">${av(a)}<b>${esc(a.name)}</b><small>${esc(a.email)}</small><p class="oa-status" aria-live="polite">正在登入…</p></div>`;
+        const st = body.querySelector('.oa-status');
+        setTimeout(() => { st.textContent = '正在確認帳戶權限…'; }, 900);
+        setTimeout(() => {
+          w.classList.remove('busy'); w.classList.add('ok');
+          body.innerHTML = `<div class="oa-done"><svg class="oa-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="m15 27 7 7 15-16"/></svg><b>登入成功</b><small>歡迎，${esc(a.name)}</small></div>`;
+          setTimeout(() => { close({ provider: k, providerName: n, name: a.name, email: a.email, color: a.color, at: Date.now() }); }, 1100);
+        }, 1900);
+      };
+      w.querySelector('[data-x]').onclick = () => { if (!w.classList.contains('busy')) close(null); };
+      document.addEventListener('keydown', onKey);
+      host.appendChild(w);
+      choose();
+    });
   }
   // 右上角／側欄登入：登入完回到首頁。
   function loginFromTop() { openLogin().then(ok => { if (ok) { if (currentId() === 'home') render(); else go('home'); } }); }
@@ -1248,8 +1301,9 @@
       return;
     }
     const p = PROVIDERS.find(x => x[0] === auth.provider) || PROVIDERS[0];
-    slot.innerHTML = `<button class="acct-btn" id="acctBtn" aria-haspopup="true" aria-expanded="false" title="${esc(auth.name)}"><span style="background:${p[3]}">${p[0] === 'apple' ? APPLE_SVG : p[2]}</span></button>
-      <div class="acct-pop" id="acctPop" hidden><b>${esc(auth.name)}</b><small>以 ${esc(p[1])} 帳號登入</small><button class="acct-out" id="acctOut">登出</button></div>`;
+    const ini = esc((auth.name || '?')[0].toUpperCase());
+    slot.innerHTML = `<button class="acct-btn" id="acctBtn" aria-haspopup="true" aria-expanded="false" aria-label="帳號：${esc(auth.name)}"><span style="background:${auth.color || p[3]}">${ini}</span></button>
+      <div class="acct-pop" id="acctPop" hidden><span class="acct-pop-av" style="background:${auth.color || p[3]}">${ini}</span><b>${esc(auth.name)}</b>${auth.email ? `<small>${esc(auth.email)}</small>` : ''}<small class="acct-via">以 ${esc(p[1])} 帳號登入</small><button class="acct-out" id="acctOut">登出</button></div>`;
     const pop = $('acctPop'), btn = $('acctBtn');
     btn.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden)); };
     $('acctOut').onclick = () => { setAuth(null); toast('已登出'); if (currentId() === 'plans') render(); };
