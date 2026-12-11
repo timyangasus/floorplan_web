@@ -96,7 +96,7 @@
       + `<button class="rail-btn" id="railAccount" data-tip="帳號・登入（示意）" aria-label="帳號">${I.account}</button>`;
     $('rail').querySelectorAll('[data-to]').forEach(b => (b.onclick = () => go(b.dataset.to)));
     $('railSettings').onclick = e => { e.stopPropagation(); toggleSettings(); };
-    $('railAccount').onclick = () => toast('示意：開啟 ASUS 帳號登入');
+    $('railAccount').onclick = e => { if (!loggedIn()) return loginFromTop(); e.stopPropagation(); const b = $('acctBtn'); if (b && b.offsetParent) b.click(); else toast(`已登入：${auth.name}`); };
   }
   // 設定: app-wide preferences (moved here from the editor's own rail: 深淺色、語言) + 後台 link.
   const SETTINGS = { theme: '淺色', lang: '繁體中文', unit: '公制' };
@@ -130,7 +130,8 @@
 
   // A fresh round of planning: default answers and a new round id, so it always makes a new
   // 推薦紀錄 (saved records/plans stay as they are).
-  function startFresh() {
+  function startFresh() { needRoom('rec').then(ok => ok && startFreshNow()); }
+  function startFreshNow() {
     capturePlan();
     const d = initial();
     PREF_KEYS.forEach(k => (state[k] = d[k]));
@@ -295,6 +296,7 @@
     $('next').onclick = () => {
       if (!state.p.length) return;
       if (!(state.area > 0)) { toast('請先完成室內面積'); return go('home-size'); }
+      if (newRecNeeded() && !canAdd('rec')) return needRoom('rec').then(ok => ok && $('next') && $('next').onclick());
       state.bundleId = null; state.prefsDone = true; if (state.seededKey === 'blank') state.seededKey = null; save(); try { sessionStorage.setItem('fpw_intro', '1'); } catch (e) { /* ignore */ } go('results');
     };
   }
@@ -575,6 +577,7 @@
       rec.top = top; rec.bundle = bundle; rec.prefs = prefs; rec.updatedAt = Date.now();
     }
     else {
+      if (!canAdd('rec')) return; // 未登入只能保留 1 筆（入口已先提示登入）
       store.recSeq = (store.recSeq || 0) + 1;
       store.plans.unshift({ id: 'rc_' + Date.now(), kind: 'rec', name: '推薦紀錄 ' + store.recSeq, createdAt: Date.now(), updatedAt: Date.now(), prefs, top, bundle });
     }
@@ -793,7 +796,8 @@
   }
 
   // Start a new plan that copies the layout of `fromId`; prefs are pre-filled for editing.
-  function startNewPlan(fromId) {
+  function startNewPlan(fromId) { needRoom('plan').then(ok => ok && startNewPlanNow(fromId)); }
+  function startNewPlanNow(fromId) {
     capturePlan();
     const src = store.plans.find(x => x.id === fromId);
     if (src) Object.assign(state, JSON.parse(JSON.stringify(src.prefs)));
@@ -873,7 +877,7 @@
         </div></article>`;
     };
     el.innerHTML = `<div class="page hx-page">
-      <div class="hx-head"><div><div class="eyebrow">YOUR WI-FI PLANS</div><h1 class="page-title">我的規劃紀錄</h1><p class="page-sub">依照開始的方式，找回每一份推薦與擺放方案。</p></div>
+      <div class="hx-head"><div><div class="eyebrow">YOUR WI-FI PLANS</div><h1 class="page-title">我的規劃紀錄</h1><p class="page-sub">依照開始的方式，找回每一份推薦與擺放方案。</p>${loggedIn() ? '' : `<p class="hx-guest">未登入：需求分析與推薦、自行配置與模擬各可保留 1 組。<button class="link-btn" data-login>登入</button>後不限數量。</p>`}</div>
         <button class="btn hx-new" ${filter === 'recommend' ? 'data-go-rec' : filter === 'free' ? 'data-go-plan' : 'data-go-home'}>＋ 新增規劃</button></div>
       <div class="hx-tools"><div class="hx-tabs" role="tablist" aria-label="紀錄來源">${[['all', '全部', items.length], ['recommend', '需求分析與推薦', nRec], ['free', '自行配置與模擬', items.length - nRec]].map(([v, t, n]) => `<button role="tab" class="hx-tab-${v}${filter === v ? ' selected' : ''}" aria-selected="${filter === v}" data-hxf="${v}">${v === 'all' ? '' : `<i>${v === 'recommend' ? ROUTE_ICON.rec : ROUTE_ICON.plan}</i>`}${t}<span>${n}</span></button>`).join('')}</div>
         <div class="hx-tools-right"><input class="hx-search" id="hxSearch" aria-label="搜尋住宅、需求或機種" placeholder="搜尋住宅、需求或機種" value="${esc(state.hxQuery || '')}"></div></div>
@@ -882,6 +886,7 @@
         : `<div class="hx-empty"><span class="hx-empty-glyph">⌂</span><h2>還沒有規劃紀錄</h2><p>查看推薦結果，或選好設備進入模擬，就會自動儲存。</p>${homeChoices()}</div>`}
     </div>`;
     el.querySelectorAll('[data-go-home]').forEach(b => (b.onclick = () => go('home')));
+    el.querySelectorAll('[data-login]').forEach(b => (b.onclick = () => openLogin().then(ok => ok && render())));
     el.querySelectorAll('[data-hxf]').forEach(b => (b.onclick = () => { state.hxFilter = b.dataset.hxf; save(); rerenderKeepScroll(); }));
     const search = $('hxSearch');
     search.oninput = () => { state.hxQuery = search.value; const pos = search.selectionStart; rerenderKeepScroll(); const s2 = $('hxSearch'); s2.focus(); s2.setSelectionRange(pos, pos); };
@@ -895,6 +900,7 @@
     }));
     el.querySelectorAll('[data-copy]').forEach(b => (b.onclick = () => {
       const src = store.plans.find(x => x.id === b.dataset.copy); if (!src) return;
+      if (!canAdd('plan')) return needRoom('plan').then(ok => ok && b.onclick());
       store.plans.unshift(copyPlanEntry(src, { name: (src.name + '（副本）').slice(0, 30) }));
       savePlans(); rerenderKeepScroll(); toast(`已複製「${src.name}」`);
     }));
@@ -934,6 +940,7 @@
         plan = cur;
         if (state.loadedPlanId !== cur.id) fresh = loadPlanIntoApp(cur);
       } else if (state.newPlanFrom && b) {
+        if (!canAdd('plan')) return planGate(el);
         // Explicit 新增方案: copy the source plan's layout.
         const src = store.plans.find(x => x.id === state.newPlanFrom);
         const r = createPlan(b, u, src && src.project);
@@ -950,6 +957,7 @@
         fresh = loadPlanIntoApp(existing);
         note = `已開啟${existing.name}`;
       } else if (b && !planSetup) {
+        if (!canAdd('plan')) return planGate(el);
         // New plan: ask for its name and floor plan source first.
         el.innerHTML = '<div class="page-full"></div>';
         planSetupDialog({ needCountry: false, layoutFrom: cur }).then(setup => {
@@ -1092,7 +1100,7 @@
     if (d.action === 'ready') sendEditor();
     if (d.action === 'back') go('plans');
     if (d.action === 'swap') setSwapOpen(!swapOpen);
-    if (d.action === 'login') toast('示意：開啟 ASUS 帳號登入');
+    if (d.action === 'login') loginFromTop();
   });
   // Right-side drawer listing the recommendation's bundles; picking one swaps the plan's devices.
   function swapDrawer(plan) {
@@ -1136,6 +1144,110 @@
     });
   }
 
+  // ── 登入（示意，不連後端）──
+  // 預設不登入；未登入時「需求分析與推薦」「自行配置與模擬」各只能保留 1 組，要新增第 2 組就請他登入。
+  const AUTH_KEY = 'fpw_auth', GUEST_MAX = 1;
+  let auth = null;
+  try { auth = JSON.parse(localStorage.getItem(AUTH_KEY)); } catch (e) { /* ignore */ }
+  const loggedIn = () => !!auth;
+  const KIND_NAME = { rec: '需求分析與推薦', plan: '自行配置與模擬' };
+  const countOf = kind => store.plans.filter(x => (kind === 'rec' ? x.kind === 'rec' : isPlan(x))).length;
+  const canAdd = kind => loggedIn() || countOf(kind) < GUEST_MAX;
+  // Going to the results would add a 推薦紀錄 (not editing one, and no record has these answers yet).
+  const newRecNeeded = () => (state.country || 'TW') === 'TW'
+    && !(state.editingRecId && store.plans.some(x => x.id === state.editingRecId))
+    && !store.plans.some(x => x.kind === 'rec' && samePrefs(x.prefs, prefsOf()));
+  function setAuth(a) {
+    auth = a;
+    try { a ? localStorage.setItem(AUTH_KEY, JSON.stringify(a)) : localStorage.removeItem(AUTH_KEY); } catch (e) { /* ignore */ }
+    renderAuth();
+  }
+  // Resolves true when there is room (or the user logged in), false when they cancelled.
+  function needRoom(kind) {
+    if (canAdd(kind)) return Promise.resolve(true);
+    return new Promise(resolve => {
+      const wrap = document.createElement('div');
+      wrap.className = 'ask-wrap';
+      wrap.innerHTML = `<div class="ask ask-login" role="alertdialog" aria-modal="true" aria-labelledby="alTitle">
+        <div class="ask-login-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+        <div class="ask-title" id="alTitle">登入後可儲存更多規劃</div>
+        <div class="ask-detail">未登入時「${KIND_NAME[kind]}」只能保留 1 組，你已經有 1 組了。登入後就沒有數量限制，也可以到「我的規劃」刪除舊的再新增。</div>
+        <div class="ask-actions"><button class="btn btn-ghost btn-sm" data-a="0">取消</button><button class="btn btn-sm" data-a="1">登入</button></div></div>`;
+      const done = v => { document.removeEventListener('keydown', onKey); wrap.remove(); if (v) openLogin().then(resolve); else resolve(false); };
+      const onKey = e => { if (e.key === 'Escape') done(false); };
+      wrap.onclick = e => { if (e.target === wrap) done(false); const a = e.target.closest('[data-a]'); if (a) done(a.dataset.a === '1'); };
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(wrap);
+      wrap.querySelector('[data-a="1"]').focus();
+    });
+  }
+  // 居家配置 would make a new plan but there is no room: ask first; cancel goes back to the results.
+  function planGate(el) {
+    el.innerHTML = '<div class="page-full"></div>';
+    needRoom('plan').then(ok => { if (location.hash !== '#floorplan') return; if (ok) render(); else { state.newPlanFrom = null; save(); go('results'); } });
+  }
+  // Full-screen sign-in page (layout after Site Manager 1_SIGN_IN). Resolves true once signed in.
+  const PROVIDERS = [
+    ['asus', 'ASUS', 'A', '#2f5fd0'], ['google', 'Google', 'G', '#e4513d'], ['facebook', 'Facebook', 'f', '#1877f2'],
+    ['apple', 'Apple', '', '#111'], ['wechat', 'WeChat', 'W', '#3fb950'],
+  ];
+  const APPLE_SVG = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3z"/></svg>';
+  let loginOpen = null;
+  function openLogin() {
+    if (loginOpen) return loginOpen;
+    loginOpen = new Promise(resolve => {
+      const pg = document.createElement('div');
+      pg.className = 'login-page';
+      pg.setAttribute('role', 'dialog'); pg.setAttribute('aria-modal', 'true'); pg.setAttribute('aria-labelledby', 'lgTitle');
+      pg.innerHTML = `<button class="login-close" data-close aria-label="關閉，不登入">×</button>
+        <div class="login-art" id="loginArt" aria-hidden="true"></div>
+        <div class="login-main">
+          <div class="login-eyebrow">ASUS WiFi Floor Plan</div>
+          <h1 class="login-hero">讓每個角落都有好訊號</h1>
+          <p class="login-tags">需求分析與推薦 ｜ 自行配置與模擬 ｜ 規劃紀錄雲端保存</p>
+          <div class="login-card">
+            <h2 id="lgTitle">登入</h2>
+            <p>登入 ASUS 帳號，保存不限數量的規劃紀錄。</p>
+            <div class="login-providers">${PROVIDERS.map(([k, n, ch, c]) => `<button class="login-prov" data-prov="${k}"><span class="login-prov-ico" style="background:${c}">${k === 'apple' ? APPLE_SVG : ch}</span><span>${n}</span></button>`).join('')}</div>
+            <button class="link-btn login-skip" data-close>先不登入，繼續使用</button>
+          </div>
+        </div>`;
+      const done = ok => { document.removeEventListener('keydown', onKey); pg.classList.add('out'); setTimeout(() => pg.remove(), 200); loginOpen = null; resolve(ok); };
+      const onKey = e => { if (e.key === 'Escape') done(false); };
+      pg.querySelectorAll('[data-close]').forEach(b => (b.onclick = () => done(false)));
+      pg.querySelectorAll('[data-prov]').forEach(b => (b.onclick = () => {
+        if (pg.classList.contains('busy')) return;
+        pg.classList.add('busy'); b.classList.add('loading');
+        const [k, n] = PROVIDERS.find(x => x[0] === b.dataset.prov);
+        setTimeout(() => { setAuth({ provider: k, providerName: n, name: n === 'ASUS' ? 'ASUS 會員' : `${n} 使用者`, at: Date.now() }); toast('已登入'); done(true); }, 700);
+      }));
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(pg);
+      if (window.FPWHomeScene) { try { window.FPWHomeScene.mount(pg.querySelector('#loginArt')); } catch (e) { /* art only */ } }
+      pg.querySelector('.login-prov').focus();
+    });
+    return loginOpen;
+  }
+  // 右上角／側欄登入：登入完回到首頁。
+  function loginFromTop() { openLogin().then(ok => { if (ok) { if (currentId() === 'home') render(); else go('home'); } }); }
+  // Top right: 登入 button, or the account avatar with 登出.
+  function renderAuth() {
+    const slot = $('authSlot'); if (!slot) return;
+    if (!auth) {
+      slot.innerHTML = '<button class="login-btn" id="loginBtn">登入</button>';
+      $('loginBtn').onclick = loginFromTop;
+      return;
+    }
+    const p = PROVIDERS.find(x => x[0] === auth.provider) || PROVIDERS[0];
+    slot.innerHTML = `<button class="acct-btn" id="acctBtn" aria-haspopup="true" aria-expanded="false" title="${esc(auth.name)}"><span style="background:${p[3]}">${p[0] === 'apple' ? APPLE_SVG : p[2]}</span></button>
+      <div class="acct-pop" id="acctPop" hidden><b>${esc(auth.name)}</b><small>以 ${esc(p[1])} 帳號登入</small><button class="acct-out" id="acctOut">登出</button></div>`;
+    const pop = $('acctPop'), btn = $('acctBtn');
+    btn.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden)); };
+    $('acctOut').onclick = () => { setAuth(null); toast('已登出'); if (currentId() === 'plans') render(); };
+  }
+  document.addEventListener('click', e => { const pop = $('acctPop'); if (pop && !pop.hidden && !e.target.closest('#authSlot')) { pop.hidden = true; $('acctBtn').setAttribute('aria-expanded', 'false'); } });
+  renderAuth();
+
   // ── Toast ──
   let toastTimer;
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800); }
@@ -1158,6 +1270,7 @@
   $('demo-bar-reset').onclick = () => {
     state = initial(); save(); clearFloorplanProject();
     store = { activeId: null, seq: 0, plans: [] }; savePlans();
+    setAuth(null);
     decisions = []; renderDecisionBar(); closeDecision();
     if (currentId() === 'home') render(); else go('home');
   };
@@ -1318,7 +1431,7 @@
     if (state.editingRecId && ['#home', '#plans', '#try', ''].includes(location.hash)) { state.editingRecId = null; save(); }
     if (location.hash === '#try') {
       location.replace(tryReturn || '#home'); tryReturn = null;
-      planSetupDialog({ needCountry: true, layoutFrom: null }).then(setup => {
+      needRoom('plan').then(ok => ok && planSetupDialog({ needCountry: true, layoutFrom: null })).then(setup => {
         if (!setup) return;
         capturePlan();
         if (setup.country) state.country = setup.country;
