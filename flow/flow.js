@@ -1175,16 +1175,14 @@
     return new Promise(resolve => {
       const wrap = document.createElement('div');
       wrap.className = 'ask-wrap';
-      const have = store.plans.filter(x => (kind === 'rec' ? x.kind === 'rec' : isPlan(x))).sort((a, b) => b.updatedAt - a.updatedAt)[0];
       wrap.innerHTML = `<div class="ask ask-login" role="alertdialog" aria-modal="true" aria-labelledby="alTitle" aria-describedby="alDetail">
         <div class="ask-login-ico"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
         <div class="ask-title" id="alTitle">登入後才能新增第 2 組<br>「${KIND_NAME[kind]}」</div>
         <div class="ask-detail" id="alDetail">未登入狀態下只能保留 1 組，你已經有 1 組了。<br>要繼續使用「${KIND_NAME[kind]}」，請先登入 ASUS 帳號，登入後不限數量。</div>
-        ${have ? `<div class="ask-login-have"><span>目前這一組</span><b>${esc(have.name)}</b><button class="link-btn" data-a="plans">到我的規劃查看</button></div>` : ''}
         <div class="ask-login-acts"><button class="btn" data-a="1">登入 ASUS 帳號</button><button class="btn btn-ghost" data-a="0">先不要</button></div></div>`;
-      const done = v => { document.removeEventListener('keydown', onKey); wrap.remove(); if (v === 'plans') { resolve(false); go('plans'); } else if (v) openLogin().then(resolve); else resolve(false); };
+      const done = v => { document.removeEventListener('keydown', onKey); wrap.remove(); if (v) openLogin().then(resolve); else resolve(false); };
       const onKey = e => { if (e.key === 'Escape') done(false); };
-      wrap.onclick = e => { if (e.target === wrap) done(false); const a = e.target.closest('[data-a]'); if (a) done(a.dataset.a === 'plans' ? 'plans' : a.dataset.a === '1'); };
+      wrap.onclick = e => { if (e.target === wrap) done(false); const a = e.target.closest('[data-a]'); if (a) done(a.dataset.a === '1'); };
       document.addEventListener('keydown', onKey);
       document.body.appendChild(wrap);
       wrap.querySelector('[data-a="1"]').focus();

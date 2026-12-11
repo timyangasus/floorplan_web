@@ -1304,10 +1304,6 @@ svg { display: block; }
 .ask-login-ico svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ask-login .ask-title { font-size: 21px; line-height: 1.45; }
 .ask-login .ask-detail { margin-top: 10px; font-size: 15px; line-height: 1.7; }
-.ask-login-have { margin: 18px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--panel); display: flex; align-items: center; gap: 10px; font-size: 14px; text-align: left; }
-.ask-login-have span { color: var(--ink-3); flex: none; }
-.ask-login-have b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ask-login-have .link-btn { flex: none; font-size: 13px; }
 .ask-login-acts { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
 .ask-login-acts .btn { width: 100%; height: 46px; font-size: 16px; justify-content: center; }
 
