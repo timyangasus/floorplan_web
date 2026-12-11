@@ -1550,3 +1550,8 @@ body:has(.hx-page) :is(.topbar, .rail, .flow-steps) { background: rgba(248, 249,
 .hx-foot .hx-actions { flex: 1; margin: 0; gap: 14px; align-items: center; justify-content: flex-end; }
 .hx-foot .hx-actions .hx-main { flex: none; padding-left: 16px; padding-right: 16px; }
 .hx-foot .hx-actions .link-btn { font-size: 13.5px; }
+/* card preview: a tinted, see-through well (not white) so white routers and nodes keep their outline */
+.hx-page .hx-preview { border-bottom: 0; margin: 8px 8px 0; border-radius: 12px; }
+.hx-page .hx-preview.hx-recommend { background: linear-gradient(160deg, rgba(196, 210, 250, .55), rgba(214, 206, 248, .38)); }
+.hx-page .hx-preview.hx-free { background: linear-gradient(160deg, rgba(196, 206, 222, .55), rgba(210, 218, 230, .38)); }
+.hx-devs img { filter: drop-shadow(0 8px 12px rgba(20, 30, 70, .22)) drop-shadow(0 0 1px rgba(20, 30, 70, .25)); }
