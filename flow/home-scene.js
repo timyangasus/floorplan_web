@@ -244,6 +244,8 @@
       later(() => play((step + 1) % list.length), STEP_MS);
     }
 
+    // going up: the new floor drops in from above; going down: it rises from below (gentle: 46px + fade)
+    const floorSlide = up => { svg.classList.remove('floor-up', 'floor-down'); void svg.getBBox(); svg.classList.add(up ? 'floor-up' : 'floor-down'); };
     root.addEventListener('click', e => {
       const b = e.target.closest('[data-step]'), f = e.target.closest('[data-flat]'), v = e.target.closest('[data-vf]');
       if (v) {
@@ -251,7 +253,7 @@
         if (to === from) { st.litF = null; drawStatic(); return; }
         st.vf = to; st.litF = null; lastFloors = cfg.floors; drawStatic();
         // going up: the new floor drops in from above; going down: it rises from below
-        svg.classList.remove('floor-up', 'floor-down'); void svg.getBBox(); svg.classList.add(to > from ? 'floor-up' : 'floor-down');
+        floorSlide(to > from);
         return;
       }
       if (b) play(+b.dataset.step);
@@ -420,12 +422,17 @@
           const before = cfg.p.slice();
           const sig = JSON.stringify([c.floorUnits, c.names, c.floors]);
           if (sig !== st.sig) { st.sig = sig; st.posBy = {}; }
+          const prevFloors = cfg.floors;
           Object.assign(cfg, c);
           const li = layoutIndex(cfg.ping);
           if (li !== (st.layout || 0)) { st.layout = li; drawHouse(); if (primed) { svg.classList.remove('plan-swap'); void svg.getBBox(); svg.classList.add('plan-swap'); } }
           st.allowLit = primed;
           if (!primed) { primed = true; drawStatic(); return; }
+          // 1_010 picking 1 層 / 2 層 / …: show the new top floor, sliding the same way as the floor buttons
+          const fromVf = st.vf || 0, toVf = cfg.floors - 1, floorsChanged = !opts.draggable && cfg.floors !== prevFloors;
+          if (floorsChanged) st.vf = toVf;
           drawStatic();
+          if (floorsChanged && toVf !== fromVf) floorSlide(toVf > fromVf);
         },
       };
     }
