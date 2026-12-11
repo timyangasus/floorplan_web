@@ -1483,3 +1483,10 @@ body.has-3d .q-split .q-main .rs-card { background: rgba(255, 255, 255, .6); -we
 body.has-3d .q-split .q-main .rs-card.on { background: rgba(255, 255, 255, .86); }
 /* questionnaire (big house): floor chips, floor stack and the note drop toward the bottom of the screen */
 body.has-3d .s3-big :is(.q-floors, .q-stack, .q-foot-note) { transform: translateY(max(0px, calc(100vh - 740px))); }
+/* the whole UI renders at 80% on desktop screens (100% felt too big); the 3D background stays full-screen */
+@media (min-width: 1200px) {
+  .app, .demo-bar { zoom: .8; }
+  /* vh inside the zoomed app is 80% of the screen: stretch the scene panels back to the full height */
+  .home2-demo.q-visual { height: min(940px, calc(125vh - 170px)); }
+  body.has-3d .s3-big :is(.q-floors, .q-stack, .q-foot-note) { transform: none; }
+}

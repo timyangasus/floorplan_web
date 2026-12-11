@@ -348,11 +348,11 @@ function boot() {
     if (!need) { if (cur.onFrame) cur.onFrame(n); return; }
     composer.render();
     // page markers follow the house
-    const rr = cur.root.getBoundingClientRect();
+    const rr = cur.root.getBoundingClientRect(), uz = (rr.width / cur.root.offsetWidth) || 1; // the UI may be CSS-zoomed (screen px → layer px)
     cur.anchors.forEach(a => {
       const p = a.at(); if (!p) return;
       v3.set(wx(p[0]), p[2] + yOff, wz(p[1])).project(camera);
-      a.el.style.transform = `translate(${((v3.x + 1) / 2 * VW - rr.left).toFixed(1)}px, ${((1 - v3.y) / 2 * VH - rr.top).toFixed(1)}px)`;
+      a.el.style.transform = `translate(${(((v3.x + 1) / 2 * VW - rr.left) / uz).toFixed(1)}px, ${(((1 - v3.y) / 2 * VH - rr.top) / uz).toFixed(1)}px)`;
       if (a.born && !a.on && n > a.born + 380) { a.on = true; a.el.classList.add('on'); }
     });
     if (cur.onFrame) cur.onFrame(n);
@@ -540,9 +540,9 @@ function boot() {
     const hideHint = () => { stopDemo(); if (hintEl) { hintEl.remove(); hintEl = null; } };
     const placeHint = () => {
       const tag = layer.querySelector('.s3-dev[data-i="0"] .s3-tag'); if (!hintEl || !tag) return;
-      const t = tag.getBoundingClientRect(), b = root.getBoundingClientRect(), half = hintEl.offsetWidth / 2, cx = t.left + t.width / 2 - b.left;
-      const x = Math.max(half + 10, Math.min(b.width - half - 10, cx));
-      hintEl.style.left = x + 'px'; hintEl.style.top = (t.top - b.top - 12) + 'px'; hintEl.style.setProperty('--arrow', (cx - x) + 'px');
+      const t = tag.getBoundingClientRect(), b = root.getBoundingClientRect(), z = (b.width / root.offsetWidth) || 1, half = hintEl.offsetWidth / 2, cx = (t.left + t.width / 2 - b.left) / z;
+      const x = Math.max(half + 10, Math.min(b.width / z - half - 10, cx));
+      hintEl.style.left = x + 'px'; hintEl.style.top = ((t.top - b.top) / z - 12) + 'px'; hintEl.style.setProperty('--arrow', (cx - x) + 'px');
     };
     const demoMove = () => {
       const h = st.pos[0]; if (!h || demoRaf || REDUCED) return;
