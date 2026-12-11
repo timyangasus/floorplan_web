@@ -363,21 +363,48 @@
       // drag hint: a bubble under the host device (until the user has dragged once)
       const HINT_KEY = 'fpw_drag_hint_done';
       let hintEl = null;
-      const hideHint = () => { if (hintEl) { hintEl.remove(); hintEl = null; } };
+      let demoRaf = 0, demoHome = null;
+      const stopDemo = (keepPos) => {
+        if (demoRaf) cancelAnimationFrame(demoRaf);
+        if (demoHome && !keepPos) { Object.assign(demoHome.n, { x: demoHome.x, y: demoHome.y }); drawDyn(false); }
+        demoRaf = 0; demoHome = null;
+      };
+      const hideHint = () => { stopDemo(); if (hintEl) { hintEl.remove(); hintEl = null; } };
+      // the hint rides above the host's label, wherever the host is
+      const placeHint = () => {
+        const host = st.pos[0]; if (!hintEl || !host) return;
+        const q = p(host.x, host.y, 39), pt = svg.createSVGPoint(); pt.x = q[0]; pt.y = q[1] - 34; // top of the host's name tag
+        const c = pt.matrixTransform(svg.getScreenCTM()), b = root.getBoundingClientRect(), half = hintEl.offsetWidth / 2;
+        const x = Math.max(half + 10, Math.min(b.width - half - 10, c.x - b.left));
+        hintEl.style.left = x + 'px'; hintEl.style.top = (c.y - b.top - 10) + 'px';
+        hintEl.style.setProperty('--arrow', (c.x - b.left - x) + 'px'); // keep the arrow on the router when the bubble is pushed in from an edge
+      };
+      // a short self-demo: the host nudges in one small, slow figure-8 (coverage follows), then rests where it started
+      const demoMove = () => {
+        const host = st.pos[0]; if (!host || demoRaf || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const bx = host.x, by = host.y, ax = bx + 26 > 400 ? -26 : 26, ay = by + 14 > 300 ? -14 : 14, ms = 3200, loops = 1, /* a small, slow nudge */ t0 = performance.now();
+        demoHome = { n: host, x: bx, y: by };
+        st.pos.forEach(n => (n.fresh = false));
+        const ease = e => e * e * (3 - 2 * e); // each loop starts and ends slowly
+        const frame = now => {
+          const u = Math.min(loops, (now - t0) / ms), a = Math.PI * 2 * (Math.floor(u) + ease(u - Math.floor(u)));
+          const done = u >= loops;
+          host.x = done ? bx : bx + ax * Math.sin(a); host.y = done ? by : by + ay * .5 * Math.sin(2 * a);
+          drawDyn(done ? false : 0); placeHint();
+          if (done) { demoRaf = 0; demoHome = null; } else demoRaf = requestAnimationFrame(frame);
+        };
+        demoRaf = requestAnimationFrame(frame);
+      };
       const showHint = () => {
         if (!opts.draggable || hintEl) return;
         const host = st.pos[0]; if (!host) return;
         // place from the plan coordinates (not the element box, which moves during the drop-in animation)
-        const q = p(host.x, host.y, 16), pt = svg.createSVGPoint(); pt.x = q[0]; pt.y = q[1];
-        const c = pt.matrixTransform(svg.getScreenCTM()), b = root.getBoundingClientRect();
         hintEl = document.createElement('div');
-        hintEl.className = 'q-hint';
-        // to the right of the host, vertically centred on it (the label sits above, other floors' markers below)
-        hintEl.style.left = (c.x - b.left + 36) + 'px';
-        hintEl.style.top = (c.y - b.top) + 'px';
+        hintEl.className = 'q-hint q-hint-above';
         hintEl.innerHTML = '<span class="q-hint-hand" aria-hidden="true">☝</span><span><b>拖曳裝置試試看</b>訊號範圍會跟著變化</span><button type="button" aria-label="關閉提示">✕</button>';
         hintEl.querySelector('button').onclick = () => { hideHint(); try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* ignore */ } };
         root.appendChild(hintEl);
+        placeHint(); demoMove();
       };
       if (opts.draggable) {
         svg.addEventListener('pointerdown', ev => { if (ev.target.closest('.hs-node.drag')) { hideHint(); try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* ignore */ } } });
@@ -387,7 +414,7 @@
         if (opts.intro) {
           svg.classList.add('scene-intro');
           setTimeout(() => svg.classList.remove('scene-intro'), 2600);
-          setTimeout(showHint, 2300);
+          setTimeout(showHint, 2650); // after the intro classes are gone (the demo redraws the devices)
         } else if (!seen) setTimeout(showHint, 400);
       }
       if (opts.draggable) {
@@ -403,7 +430,7 @@
         let drag = null;
         svg.addEventListener('pointerdown', ev => {
           const g = ev.target.closest('.hs-node.drag'); if (!g) return;
-          drag = +g.dataset.i; svg.setPointerCapture(ev.pointerId); svg.classList.add('dragging'); ev.preventDefault();
+          stopDemo(true); drag = +g.dataset.i; svg.setPointerCapture(ev.pointerId); svg.classList.add('dragging'); ev.preventDefault();
         });
         svg.addEventListener('pointermove', ev => {
           if (drag === null) return;
@@ -433,6 +460,7 @@
           if (floorsChanged) st.vf = toVf;
           drawStatic();
           if (floorsChanged && toVf !== fromVf) floorSlide(toVf > fromVf);
+          if (opts.draggable) placeHint();
         },
       };
     }

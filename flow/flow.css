@@ -1275,3 +1275,8 @@ svg { display: block; }
 .topbar .fs-hint:empty { display: none; }
 .topbar .fs-hint { margin-left: 16px; padding-left: 0; font-size: 12px; }
 @media (max-width: 900px) { .topbar .fs-label { display: none; } .topbar .fs-step.current .fs-label { display: inline; } .topbar .fs-line { margin: 0 8px; max-width: 48px; } .topbar .flow-steps { padding: 0 8px; } }
+
+/* 推薦結果 hint rides above the host router while it glides (arrow points down at the router) */
+.q-hint.q-hint-above { margin: 0; transform: translate(-50%, -100%); white-space: nowrap; pointer-events: auto; animation: qHintUp .35s ease-out both; }
+.q-hint.q-hint-above::before { left: calc(50% + var(--arrow, 0px)); top: auto; bottom: -6px; transform: translateX(-50%) rotate(45deg); }
+@keyframes qHintUp { from { opacity: 0; margin-top: 8px; } to { opacity: 1; margin-top: 0; } }
