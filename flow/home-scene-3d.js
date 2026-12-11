@@ -114,7 +114,7 @@ function boot() {
     } else if (r.kind === 'dining' || r.kind === 'open') {
       const k = Math.min(1, r.w / 4.2, r.d / 3.2);
       const chair = () => grp([box(.42, .05, .42, M.mid, .03), 0, .46, 0], [box(.42, .48, .05, M.mid, .03), 0, .72, .19], [box(.36, .44, .36, M.dark, .03), 0, .22, 0]);
-      add(grp([box(1.5 * k, .05, .88 * k, M.soft, .03), 0, .76, 0], [box(.12, .74, .12, M.dark, .04), 0, .37, 0], [box(.7 * k, .04, .5 * k, M.dark, .02), 0, .02, 0]), cx, cz);
+      add(grp([box(1.5 * k, .05, .88 * k, M.soft, .03), 0, .76, 0], [box(.12, .74, .12, M.dark, .04), 0, .37, 0], [box(.7 * k, .04, .5 * k, M.dark, .02), 0, .065, 0]), cx, cz); // foot plate above the floor top (.04): flush faces flickered
       [[-.4, -.75, Math.PI], [.4, -.75, Math.PI], [-.4, .75, 0], [.4, .75, 0]].forEach(([x, z, ry]) => add(chair(), cx + x * k, cz + z * k, 0, ry));
       if (r.kind === 'open') add(grp([box(.6, .9, Math.min(2.6, r.d - .6), M.soft, .04), 0, .45, 0], [box(.64, .04, Math.min(2.64, r.d - .56), M.mid, .02), 0, .92, 0]), r.x0 + .4, cz);
     } else if (r.kind === 'kitchen') {
@@ -170,6 +170,10 @@ function boot() {
     const tower = grp([box(.26, .56, .26, M.wall, .1), 0, .28, 0], [box(.1, .03, .02, ledMat, 0), 0, .42, .135]);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.3, .38, 48), new THREE.MeshBasicMaterial({ color: SIG, transparent: true, opacity: .55, depthWrite: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = .06; ring.renderOrder = 4;
+    // always on top of the furniture: own materials without depth test, drawn after the house
+    tower.traverse(o => { if (o.isMesh) { const led = o.material === ledMat; o.material = o.material.clone(); o.material.depthTest = false; o.renderOrder = led ? 12 : 11; if (!led) o.material.color.set('#3b4660'); } }); // dark slate body: stands out over white walls and clay furniture
+    tower.traverse(o => { if (o.isMesh && o.material.emissive && o.material.emissiveIntensity > 1) o.renderOrder = 12; });
+    ring.material.depthTest = false; ring.renderOrder = 10;
     const dome = new THREE.Mesh(domeGeo, sigDomeMat.clone()); dome.position.y = .05; dome.renderOrder = 5;
     g.add(tower, ring, dome); g.userData = { tower, ring, dome };
     devG.add(g); devPool[i] = g; return g;
