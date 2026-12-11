@@ -1457,3 +1457,7 @@ body.has-3d .home2-left { position: relative; z-index: 2; }
 .wait-3d .home2-demo .scene-svg { opacity: 0; }
 .wait-3d .home2-demo { background: transparent; border-color: transparent; }
 .wait-3d .home2-demo::before { display: none; }
+/* home: product title above the eyebrow */
+.home2-brand { display: flex; align-items: baseline; gap: 10px; margin-bottom: 26px; line-height: 1; }
+.home2-brand-mark { font-size: 26px; font-weight: 800; letter-spacing: 3px; color: #182537; }
+.home2-brand-name { font-size: 26px; font-weight: 300; letter-spacing: .5px; color: #2459ed; }

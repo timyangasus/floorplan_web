@@ -163,6 +163,7 @@
   function renderHome(el) {
     el.innerHTML = `<div class="home2">
       <section class="home2-left">
+        <div class="home2-brand"><span class="home2-brand-mark">ASUS</span><span class="home2-brand-name">Floor Plan</span></div>
         <div class="home2-eyebrow">PLAN YOUR PERFECT WI-FI</div>
         <h1 class="home2-title">你的空間，<br><span>理想的連線</span></h1>
         <p class="home2-intro">找到適合你家的 Wi-Fi 配置。<br>從需求出發，或直接探索設備的最佳位置。</p>
