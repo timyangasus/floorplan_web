@@ -102,22 +102,34 @@ function boot() {
     return new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
   };
   const FW = 12.6, FD = HD * 2 + .6;
-  const shadowWide = softShadow(FW + 14, FD + 14, 4.6, .5), shadowContact = softShadow(FW + 2, FD + 2, .7, .5);
+  const shadowWide = softShadow(FW + 14, FD + 14, 4.6, .3), shadowContact = softShadow(FW + 2, FD + 2, .7, .3);
   shadowWide.position.set(1.2, -.415, 1.5); shadowContact.position.set(.15, -.412, .2); // pushed toward the viewer so it shows below the house
   [shadowWide, shadowContact].forEach((m, i) => { m.rotation.x = -Math.PI / 2; m.renderOrder = -2 + i; world.add(m); });
-  // Faint drafting grid on the floor around the house (fine 1 m lines + a stronger line every 5 m), fading out radially
+  // Tech grid on the floor around the house: blue lines (fine every .75 m, brighter every 3.75 m) fading out
+  // radially, with small light pulses running along the bright lines
   const gridMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uCol: { value: new THREE.Color('#5d6b8a') } },
+    uniforms: { uCol: { value: new THREE.Color('#4f6cf0') }, uTime: { value: 0 } },
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform vec3 uCol; varying vec2 vP;
-      float line(vec2 p, float step){ vec2 g = abs(fract(p / step - .5) - .5) / fwidth(p / step); return 1. - min(min(g.x, g.y), 1.); }
+    fragmentShader: `uniform vec3 uCol; uniform float uTime; varying vec2 vP;
+      float lineX(float v, float st){ float g = abs(fract(v / st - .5) - .5) / fwidth(v / st); return 1. - min(g, 1.); }
+      float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+      // a short bright dash travelling along one family of major lines (each line has its own speed, phase, direction)
+      float pulses(float along, float across, float st){
+        float row = floor(across / st + .5), h = hash(row), dir = h > .5 ? 1. : -1.;
+        float u = fract((along * dir + uTime * (2.2 + h * 2.2)) / 18. + h * 7.);
+        return smoothstep(.0, .09, u) * (1. - smoothstep(.09, .13, u)) * step(.3, hash(row + 3.1)); // ~2.3 m comet: fades in, sharp head
+      }
       void main(){
-        float fine = line(vP, 1.), major = line(vP, 5.);
-        float r = length(vP / vec2(1.25, 1.)), fade = 1. - smoothstep(6., 21., r);
-        float a = (fine * .10 + major * .16) * fade;
+        const float F = .75, MJ = 3.75;
+        float fine = max(lineX(vP.x, F), lineX(vP.y, F));
+        float mx = lineX(vP.x, MJ), my = lineX(vP.y, MJ), major = max(mx, my);
+        float glow = my * pulses(vP.x, vP.y, MJ) + mx * pulses(vP.y + 9., vP.x, MJ);
+        float r = length(vP / vec2(1.25, 1.)), fade = 1. - smoothstep(6., 22., r);
+        vec3 c = mix(uCol, vec3(.3, .7, 1.), glow);
+        float a = (fine * .15 + major * .3 + glow * .95) * fade;
         if (a < .004) discard;
-        gl_FragColor = vec4(uCol, a);
+        gl_FragColor = vec4(c, a);
       }`,
   });
   const grid = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), gridMat);
@@ -228,15 +240,19 @@ function boot() {
           float k = clamp(1. - d / R, 0., 1.);
           s = max(s, k);
           float w = fract(d / 1.25 - uTime * .55);
-          ring += smoothstep(0., .03, w) * (1. - smoothstep(.03, .16, w)) * pow(k, .7);
+          ring += smoothstep(0., .04, w) * (1. - smoothstep(.04, .2, w)) * pow(k, .6); // waves rolling out from each device
           scan += exp(-pow((d - sd) * 1.6, 2.)) * step(0., sd) * k;
         }
         vec3 c = mix(vec3(.94, .6, .72), vec3(.97, .7, .44), smoothstep(.02, .3, s));
         c = mix(c, vec3(.93, .84, .4), smoothstep(.3, .55, s));
         c = mix(c, vec3(.2, .74, .56), smoothstep(.55, .88, s));
-        float hl = min(min(ring, 1.) * wave + min(scan, 1.), 1.);
-        c = mix(c, vec3(1.), hl * .45);
-        float a = (smoothstep(0., .05, s) * (.4 + .38 * s) + hl * .25) * uOn;
+        // the waves take the signal colour of where they are: green near the device, orange-red at the edge
+        vec3 rc = mix(vec3(.96, .36, .22), vec3(.98, .62, .2), smoothstep(.05, .35, s));
+        rc = mix(rc, vec3(.1, .72, .48), smoothstep(.4, .85, s));
+        float rg = min(ring, 1.);
+        c = mix(c, rc, rg * .8);
+        c = mix(c, vec3(1.), min(scan, 1.) * wave * .45);
+        float a = (smoothstep(0., .05, s) * (.4 + .38 * s) + rg * .42 + min(scan, 1.) * .25) * uOn;
         gl_FragColor = vec4(c, a);
       }`,
   });
@@ -366,7 +382,7 @@ function boot() {
     let sig = devs.length + ':' + R.toFixed(3) + ':' + cur.sel;
     devs.forEach(d => { sig += `|${d.x.toFixed(1)},${d.y.toFixed(1)}`; if (n - (d.born || 0) < 1800) need = true; });
     if (sig !== lastSig) { lastSig = sig; need = true; }
-    heatMat.uniforms.uTime.value = t;
+    heatMat.uniforms.uTime.value = t; gridMat.uniforms.uTime.value = t;
     for (let i = 0; i < MAX; i++) {
       const d = devs[i], m = d ? devMesh(i) : devPool[i];
       if (!d) { if (m) m.visible = false; heatMat.uniforms.uRad.value[i] = 0; continue; }
@@ -403,6 +419,7 @@ function boot() {
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       hTilt.uniforms.r.value = vTilt.uniforms.r.value = 1 - r.cy / VH;
     }
+    if (!REDUCED && cur.heatOn && cur.devs().length) need = true; // the signal waves move continuously
     if (!need) { if (cur.onFrame) cur.onFrame(n); return; }
     composer.render();
     // page markers follow the house
