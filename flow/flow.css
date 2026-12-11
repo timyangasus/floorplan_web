@@ -912,7 +912,7 @@ svg { display: block; }
 .v25-choice.small { padding: 6px 13px; font-size: 13px; }
 .v25-choice:hover { border-color: #b6caf8; }
 .v25-choice.selected { border-color: var(--v-blue); color: var(--v-blue); background: #eef3ff; }
-.v25-choice.v25-star.selected { border-color: #f1a33a; color: #9a530a; background: #fff4e3; }
+.v25-choice.v25-star.selected { border-color: #f08abb; color: #b8327f; background: #ffeef6; }
 .v25-hint { font-size: 14px; color: #56667d; margin: 12px 0; }
 .v25-ctrl { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 2px; }
 .v25-seg { display: inline-flex; background: #fff; border: 1px solid #dce4f0; border-radius: 9px; padding: 3px; flex-wrap: wrap; }
@@ -1440,13 +1440,13 @@ body.has-3d .q-split .q-main .v25 { position: relative; }
 .s3-uin { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); }
 .s3-use span { position: relative; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #7a6cff, #3d55f0 60%, #2c44d6); border: 2.5px solid #fff; box-shadow: 0 12px 26px rgba(61, 85, 240, .38), inset 0 1px 0 rgba(255, 255, 255, .45); }
 .s3-use span svg { width: 26px; height: 26px; }
-.s3-use.main span { width: 62px; height: 62px; background: linear-gradient(140deg, #8a5cff, #5040f2 55%, #3a2fd0); box-shadow: 0 14px 30px rgba(80, 64, 242, .45), 0 0 0 5px rgba(122, 108, 255, .22), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.s3-use.main span { width: 62px; height: 62px; background: linear-gradient(145deg, #ff9cc2 0%, #f35a9b 45%, #c83ca8 100%); box-shadow: 0 14px 30px rgba(214, 64, 150, .42), 0 0 0 6px rgba(255, 140, 190, .22), inset 0 1px 0 rgba(255, 255, 255, .55); }
 .s3-use.main span svg { width: 30px; height: 30px; }
-.s3-use em { position: absolute; right: -8px; top: -8px; width: 17px; height: 17px; border-radius: 50%; background: #fff; border: 1.5px solid #6a55f5; color: #5040f2; font-size: 11px; width: 20px; height: 20px; right: -6px; top: -6px; font-style: normal; display: grid; place-items: center; }
+.s3-use em { position: absolute; right: -8px; top: -8px; width: 17px; height: 17px; border-radius: 50%; background: #fff; border: 1.5px solid #e24f9c; color: #c83ca8; font-size: 11px; width: 20px; height: 20px; right: -6px; top: -6px; font-style: normal; display: grid; place-items: center; }
 .s3-ustem { display: block; width: 2.5px; height: 70px; margin-top: -1px; border-radius: 2px; background: linear-gradient(rgba(70, 85, 240, .85), rgba(110, 100, 255, 0)); transform-origin: bottom; }
-.s3-use.main .s3-ustem { background: linear-gradient(rgba(90, 64, 242, .95), rgba(122, 108, 255, 0)); }
+.s3-use.main .s3-ustem { background: linear-gradient(rgba(226, 79, 156, .95), rgba(255, 156, 194, 0)); }
 .s3-ubase { display: block; width: 34px; height: 13px; margin-top: -6px; border-radius: 50%; background: radial-gradient(rgba(70, 85, 240, .5), rgba(70, 85, 240, 0) 70%); }
-.s3-use.main .s3-ubase { width: 40px; height: 15px; background: radial-gradient(rgba(90, 64, 242, .6), rgba(90, 64, 242, 0) 70%); }
+.s3-use.main .s3-ubase { width: 40px; height: 15px; background: radial-gradient(rgba(243, 90, 155, .6), rgba(243, 90, 155, 0) 70%); }
 /* newly picked: the base ripples, the stem grows up out of the floor and the icon rides on top of it */
 .s3-use.pop .s3-ustem { animation: s3Stem .55s cubic-bezier(.2, .8, .2, 1) both; }
 .s3-use.pop span { animation: s3Rise .6s cubic-bezier(.2, .9, .3, 1.25) both; }
