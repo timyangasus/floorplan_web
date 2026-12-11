@@ -290,7 +290,7 @@ function boot() {
     if (!cur) { if (active) { active = false; document.body.classList.remove('has-3d'); } return; }
     if (document.hidden) return;
     const t = clock.getElapsedTime(), n = now();
-    let need = n < renderUntil || A.grow || A.slide || A.rise;
+    let need = n < renderUntil || A.grow || A.slide || A.rise || (cur && cur.anchors.some(a => !a.el.style.transform)); // new page markers still need placing
     // the house growing in: walls rise from the centre out, furniture drops in
     if (A.grow) {
       const s = (n - A.grow) / 1000, sp = REDUCED ? 0 : 1;
@@ -433,7 +433,8 @@ function boot() {
       if (opts.static && st.ghosts) st.ghosts.forEach(g => el('s3-ghost', `<button type="button" data-vf="${g.f}" title="切換到 ${g.f + 1}F"><i></i><span>${g.label}</span></button>`, () => [g.x, g.y, 0]));
       (opts.draggable || opts.noDevices || !opts.static ? [] : cfg.p).forEach(i => {
         const at = useAt(i), main = cfg.top === i, ico = (opts.icons && opts.icons[i] || '').replace('<svg ', '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ');
-        el(`s3-use${main ? ' main' : ''}${shownUses.has(i) ? '' : ' pop'}`, `<span title="${USES[i].label}${main ? '（最重要）' : ''}">${ico}${main ? '<em>★</em>' : ''}</span>`, () => [at[0], at[1], 1.45]);
+        // anchored on the floor: the icon stands on a gradient stem with a small floor ring, and rises out of the floor when newly picked
+        el(`s3-use${main ? ' main' : ''}${shownUses.has(i) ? '' : ' pop'}`, `<div class="s3-uin"><span title="${USES[i].label}${main ? '（最重要）' : ''}">${ico}${main ? '<em>★</em>' : ''}</span><i class="s3-ustem"></i><b class="s3-ubase"></b></div>`, () => [at[0], at[1], .04]);
       });
       if (opts.static) shownUses = new Set(cfg.p);
       if (d.moves && st.pos[0]) el('s3-cursor', '<svg width="22" height="28" viewBox="-2 -2 22 30" aria-hidden="true"><path d="M0 0 L0 22 L6 16 L10 26 L14 24 L10 14 L18 14 Z" fill="#1d2633" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>', () => [st.pos[0].x, st.pos[0].y, .7]);
