@@ -404,7 +404,7 @@ function boot() {
         const T0 = (top ? top.bottom : r.top + 60) + 6, T1 = Math.max(T0, note ? note.bottom - 34 : 0);
         const B = opts.draggable ? Math.min(floors ? floors.top : r.bottom - 60, go ? go.top : 1e9) - 6 : r.bottom - 54; // questionnaire: floor controls sit lower, the house keeps its size
         // questionnaire: as large as possible (it is only an illustration), allowed to run past the panel under the acrylic overlays
-        if (!opts.draggable) return { w: r.width * 1.85, h: (B - T0) * 1.8, cx: r.left + r.width * .46, cy: T0 + (B - T0) * .7 }; // sits low: lower-floor plates may run off the bottom
+        if (!opts.draggable) return { w: r.width * 1.3, h: (B - T0) * 1.25, cx: r.left + r.width * .5, cy: T0 + (B - T0) * .6 }; // sits low: lower-floor plates may run off the bottom
         return { w: r.width - 36, h: B - T1, cx: r.left + r.width / 2, cy: (T0 + B) / 2 };
       },
     };
