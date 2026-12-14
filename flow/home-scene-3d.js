@@ -70,12 +70,25 @@ function boot() {
   const houseG = new THREE.Group(), devG = new THREE.Group(), fx = new THREE.Group(), plates = new THREE.Group();
   world.add(houseG, devG, fx); scene.add(plates);
 
+  const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647; // seeded, so a layout always gets the same planks / books
   const clay = (c, r = .92) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
   const M = {
     slab: clay('#dfe1e6'), floor: clay('#f2f3f5'), wall: clay('#fbfbfc'), cap: clay('#c4c8d0', .8),
     soft: clay('#e4e5e9'), mid: clay('#d2d4da'), dark: clay('#9a9ea8', .7), screen: clay('#3a3e47', .35),
-    rug: clay('#e8e9ed', 1), green: clay('#c9cfc9'),
+    rug: clay('#e8e9ed', 1), green: clay('#c9cfc9'), frame: clay('#ffffff', .6),
   };
+  const glass = new THREE.MeshStandardMaterial({ color: '#dfe7f1', roughness: .12, metalness: 0, transparent: true, opacity: .42 });
+  // grey floor boards: near-white planks with faint seams, tinted by the theme's floor colour
+  M.floor.map = (() => {
+    const W = 2048, H = Math.round(2048 * (HD * 2) / 12), px = W / 12, row = .2 * px, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), R = rnd(7);
+    for (let y = 0; y < H; y += row) {
+      let x = -R() * px * 1.4;
+      while (x < W) { const len = px * (1 + R() * .9), v = 244 + Math.round(R() * 11); g.fillStyle = `rgb(${v},${v},${v + 1})`; g.fillRect(x, y, len, row); g.fillStyle = 'rgba(110,116,128,.16)'; g.fillRect(x, y, 1.5, row); x += len; }
+      g.fillStyle = 'rgba(110,116,128,.2)'; g.fillRect(0, y, W, 1.5);
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  })();
   // per-theme tints: 'base' = neutral clay (home, results); 'q' = the same grey clay over the coloured questionnaire backdrop
   const THEMES = {
     base: { slab: '#dfe1e6', floor: '#f2f3f5', wall: '#fbfbfc', cap: '#c4c8d0', soft: '#e4e5e9', mid: '#d2d4da', dark: '#9a9ea8', rug: '#e8e9ed', green: '#c9cfc9', hemi: '#cfd3dc', shadow: .15 },
@@ -90,6 +103,8 @@ function boot() {
     wake(400);
   }
   const box = (w, h, d, m, r = .04) => { const g = r ? new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
+  const cyl = (rt, rb, h, m, seg = 18) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.castShadow = o.receiveShadow = true; return o; };
+  const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
   const grp = (...parts) => { const g = new THREE.Group(); parts.forEach(([o, x, y, z]) => { o.position.set(x, y, z); g.add(o); }); return g; };
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: .15 }));
@@ -154,35 +169,81 @@ function boot() {
   // ── the house for a layout: slab, walls (door gaps), clay furniture per room ──
   let walls = [], items = [], layoutNow = -1;
   const dispose = g => { g.traverse(o => o.geometry && o.geometry.dispose()); g.clear(); };
+  // small shared pieces
+  const lamp = () => grp([cyl(.05, .07, .12, M.mid), 0, .06, 0], [cyl(.012, .012, .1, M.dark, 8), 0, .17, 0], [cyl(.09, .13, .17, M.wall), 0, .29, 0]);
+  const nightstand = () => grp([box(.46, .44, .4, M.soft, .03), 0, .22, 0], [box(.36, .008, .01, M.mid, 0), 0, .3, .2], [box(.36, .008, .01, M.mid, 0), 0, .15, .2], [lamp(), 0, .44, -.02]);
+  const leaf = (rad, m) => { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(rad, 1), m); o.castShadow = o.receiveShadow = true; return o; };
   function furnish(r, add) {
     const cx = r.x0 + r.w / 2, cz = r.z0 + r.d / 2;
     if (r.kind === 'living') {
-      const k = Math.min(1, r.w / 6, r.d / 5.2);
-      add(grp([box(2.4 * k, .45, .42, M.soft, .05), 0, .225, 0], [box(1.6 * k, .85, .05, M.screen, .02), 0, .92, -.08]), cx, r.z0 + .38);
-      add(box(3 * k, .02, 2 * k, M.rug, 0), cx, r.z0 + r.d * .5, .05);
-      add(grp([box(1.2 * k, .06, .65 * k, M.soft, .03), 0, .38, 0], [box(.06, .36, .06, M.dark, 0), -.5 * k, .18, -.25 * k], [box(.06, .36, .06, M.dark, 0), .5 * k, .18, .25 * k], [box(.06, .36, .06, M.dark, 0), -.5 * k, .18, .25 * k], [box(.06, .36, .06, M.dark, 0), .5 * k, .18, -.25 * k]), cx, r.z0 + r.d * .5);
-      add(grp([box(2.8 * k, .42, .9, M.mid, .12), 0, .21, 0], [box(2.8 * k, .48, .24, M.mid, .1), 0, .54, .34], [box(.24, .3, .9, M.mid, .1), -1.3 * k, .5, 0], [box(.24, .3, .9, M.mid, .1), 1.3 * k, .5, 0]), cx, Math.min(r.z0 + r.d - .7, r.z0 + r.d * .5 + 1.5 * k));
-      add(grp([box(.4, .4, .4, M.mid, .12), 0, .2, 0], [new THREE.Mesh(new THREE.IcosahedronGeometry(.4, 1), M.green), 0, .74, 0]), r.x0 + .5, r.z0 + .5);
+      const k = Math.min(1, r.w / 6, r.d / 5.2), tz = r.z0 + r.d * .52;
+      // TV wall: low console with door seams, soundbar, wall-mounted screen
+      add(grp([box(2.2 * k, .34, .42, M.soft, .03), 0, .17, 0], [box(2.1 * k, .008, .01, M.mid, 0), 0, .17, .211], [box(.008, .28, .01, M.mid, 0), -.37 * k, .17, .212], [box(.008, .28, .01, M.mid, 0), .37 * k, .17, .212],
+        [box(.9 * k, .06, .1, M.dark, .02), 0, .37, .05], [box(1.6 * k, .9, .04, M.screen, .02), 0, .95, -.16]), cx, r.z0 + .3);
+      add(box(3.2 * k, .012, 2.2 * k, M.rug, 0), cx, tz, .046);
+      const leg = h => cyl(.022, .022, h, M.dark, 8);
+      add(grp([box(1.15 * k, .045, .62 * k, M.wall, .02), 0, .4, 0], [box(1.05 * k, .03, .52 * k, M.soft, 0), 0, .13, 0], [leg(.38), -.5 * k, .2, -.25 * k], [leg(.38), .5 * k, .2, -.25 * k], [leg(.38), -.5 * k, .2, .25 * k], [leg(.38), .5 * k, .2, .25 * k],
+        [cyl(.06, .05, .14, M.mid, 12), -.25 * k, .49, 0], [box(.3, .04, .22, M.soft, .01), .2 * k, .445, .05]), cx, tz);
+      // sofa: frame, three seat + back cushions, arms, throw pillows, short legs
+      const sz = Math.min(r.z0 + r.d - .7, tz + 1.5 * k);
+      const sofa = grp([box(2.7 * k, .24, .92, M.mid, .06), 0, .17, 0], [box(2.7 * k, .52, .18, M.mid, .07), 0, .4, .37], [box(.2, .5, .92, M.mid, .08), -1.25 * k, .3, 0], [box(.2, .5, .92, M.mid, .08), 1.25 * k, .3, 0]);
+      [-1, 0, 1].forEach(i => { sofa.add(at(box(.76 * k, .13, .68, M.soft, .06), i * .78 * k, .355, .02)); const b = box(.74 * k, .38, .16, M.soft, .07); b.rotation.x = -.14; sofa.add(at(b, i * .78 * k, .6, .24)); });
+      [-1, 1].forEach(i => { const p = box(.32, .3, .11, M.wall, .06); p.rotation.set(-.2, i * .25, i * .1); sofa.add(at(p, i * .9 * k, .58, .12)); });
+      [[-1.25, -.4], [1.25, -.4], [-1.25, .4], [1.25, .4]].forEach(([x, z]) => sofa.add(at(cyl(.03, .025, .06, M.dark, 8), x * k, .03, z)));
+      add(sofa, cx, sz);
+      // armchairs either side of the coffee table, when the room is wide enough
+      const arm = () => grp([box(.78, .26, .78, M.mid, .07), 0, .18, 0], [box(.56, .12, .56, M.soft, .05), 0, .37, -.02], [box(.78, .46, .16, M.mid, .07), 0, .45, .31], [box(.13, .34, .78, M.mid, .06), -.33, .39, 0], [box(.13, .34, .78, M.mid, .06), .33, .39, 0]);
+      if (r.w > 5.2) { add(arm(), cx - 1.75 * k - .1, tz, 0, -Math.PI / 2); add(arm(), cx + 1.75 * k + .1, tz, 0, Math.PI / 2); }
+      add(grp([cyl(.2, .15, .36, M.mid, 16), 0, .18, 0], [leaf(.34, M.green), 0, .64, 0], [leaf(.22, M.green), .14, .9, .06]), r.x0 + .45, r.z0 + .45);
+      if (r.w > 4.4) add(grp([cyl(.14, .14, .025, M.dark, 20), 0, .012, 0], [cyl(.014, .014, .8, M.dark, 8), 0, .42, 0], [cyl(.12, .17, .2, M.wall, 20), 0, .9, 0]), cx + 1.65 * k, sz + .2);
     } else if (r.kind === 'dining' || r.kind === 'open') {
       const k = Math.min(1, r.w / 4.2, r.d / 3.2);
-      const chair = () => grp([box(.42, .05, .42, M.mid, .03), 0, .46, 0], [box(.42, .48, .05, M.mid, .03), 0, .72, .19], [box(.36, .44, .36, M.dark, .03), 0, .22, 0]);
-      add(grp([box(1.5 * k, .05, .88 * k, M.soft, .03), 0, .76, 0], [box(.12, .74, .12, M.dark, .04), 0, .37, 0], [box(.7 * k, .04, .5 * k, M.dark, .02), 0, .065, 0]), cx, cz); // foot plate above the floor top (.04): flush faces flickered
+      const chair = () => { const g = grp([box(.42, .045, .42, M.mid, .02), 0, .46, 0], [box(.42, .4, .04, M.mid, .02), 0, .7, .19]); [[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]].forEach(([x, z]) => g.add(at(box(.035, .44, .035, M.dark, 0), x, .22, z))); return g; };
+      const tl = box(1.5 * k, .045, .88 * k, M.wall, .02), table = grp([tl, 0, .76, 0], [cyl(.13, .1, .07, M.mid, 16), 0, .82, 0]);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => table.add(at(box(.06, .74, .06, M.dark, 0), x * .66 * k, .37, z * .36 * k)));
+      add(table, cx, cz);
       [[-.4, -.75, Math.PI], [.4, -.75, Math.PI], [-.4, .75, 0], [.4, .75, 0]].forEach(([x, z, ry]) => add(chair(), cx + x * k, cz + z * k, 0, ry));
-      if (r.kind === 'open') add(grp([box(.6, .9, Math.min(2.6, r.d - .6), M.soft, .04), 0, .45, 0], [box(.64, .04, Math.min(2.64, r.d - .56), M.mid, .02), 0, .92, 0]), r.x0 + .4, cz);
+      if (r.kind === 'open') { const L = Math.min(2.6, r.d - .6); add(grp([box(.6, .86, L, M.soft, .02), 0, .44, 0], [box(.64, .04, L + .04, M.wall, .01), 0, .88, 0], [box(.56, .06, L, M.mid, 0), 0, .03, 0]), r.x0 + .4, cz); }
     } else if (r.kind === 'kitchen') {
-      add(grp([box(r.w - .3, .9, .6, M.soft, .04), 0, .45, 0], [box(r.w - .26, .04, .64, M.mid, .02), 0, .92, 0]), cx, r.z0 + .4);
-      add(grp([box(.6, .9, Math.max(.6, r.d - 1.9), M.soft, .04), 0, .45, 0]), r.x0 + .4, cz + .2);
-      add(box(.7, 1.05, .66, M.wall, .06), r.x0 + r.w - .5, r.z0 + r.d - .5, .525);
+      // counter run: cabinets with door seams, darker toe kick, worktop, sink + tap, cooktop with four burners
+      const len = r.w - .3, n = Math.max(2, Math.round(len / .6));
+      const run = grp([box(len, .84, .6, M.soft, .02), 0, .44, 0], [box(len + .04, .04, .64, M.wall, .01), 0, .88, 0], [box(len, .06, .56, M.mid, 0), 0, .03, -.01]);
+      for (let i = 1; i < n; i++) run.add(at(box(.01, .7, .01, M.mid, 0), -len / 2 + i * len / n, .47, .301));
+      run.add(at(box(.52, .02, .38, M.dark, .01), -len * .2, .905, .02)); run.add(at(cyl(.012, .012, .2, M.mid, 8), -len * .2, .99, -.2));
+      run.add(at(box(.6, .012, .5, M.screen, .005), len * .2, .906, .02));
+      [[-.14, -.11], [.14, -.11], [-.14, .13], [.14, .13]].forEach(([x, z]) => run.add(at(cyl(.075, .075, .01, M.dark, 20), len * .2 + x, .915, .02 + z)));
+      add(run, cx, r.z0 + .4);
+      const sl = Math.max(.6, r.d - 1.9);
+      add(grp([box(.6, .84, sl, M.soft, .02), 0, .44, 0], [box(.64, .04, sl + .04, M.wall, .01), 0, .88, 0], [box(.56, .06, sl, M.mid, 0), 0, .03, 0]), r.x0 + .4, cz + .2);
+      add(grp([box(.7, 1.05, .66, M.wall, .04), 0, .525, 0], [box(.66, .006, .01, M.mid, 0), 0, .7, .331], [box(.025, .3, .03, M.mid, 0), -.27, .52, .34], [box(.025, .18, .03, M.mid, 0), -.27, .86, .34]), r.x0 + r.w - .5, r.z0 + r.d - .5, 0, Math.PI);
     } else if (r.kind === 'bed') {
+      // bed: frame, mattress, duvet with folded edge, headboard with panel, two pillows; nightstands with lamps; wardrobe
       const k = Math.min(1, (r.w - .5) / 2.2, (r.d - .6) / 2.5);
-      add(grp([box(2 * k, .42, 2.2 * k, M.mid, .1), 0, .21, 0], [box(1.9 * k, .18, 2.05 * k, M.soft, .08), 0, .5, .05], [box(2 * k, .85, .12, M.mid, .05), 0, .66, -1.06 * k], [box(.7 * k, .14, .38, M.wall, .06), -.45 * k, .66, -.78 * k], [box(.7 * k, .14, .38, M.wall, .06), .45 * k, .66, -.78 * k]), cx, r.z0 + .2 + 1.1 * k);
-      if (r.w > 3) { add(box(.45, .48, .42, M.soft, .05), cx - 1.35 * k, r.z0 + .35, .24); add(box(.45, .48, .42, M.soft, .05), cx + 1.35 * k, r.z0 + .35, .24); }
-      if (r.d > 3.2) add(box(Math.min(1.8, r.w - .8), 1.05, .58, M.soft, .04), cx, r.z0 + r.d - .42, .525);
+      const bed = grp([box(2 * k, .26, 2.2 * k, M.mid, .05), 0, .17, 0], [box(1.9 * k, .2, 2.08 * k, M.wall, .07), 0, .39, .04], [box(1.96 * k, .07, 1.4 * k, M.soft, .04), 0, .5, .38 * k],
+        [box(1.98 * k, .09, .18, M.wall, .04), 0, .51, -.3 * k], [box(2.1 * k, .86, .1, M.mid, .04), 0, .43, -1.12 * k], [box(1.9 * k, .5, .04, M.soft, .03), 0, .55, -1.06 * k]);
+      [-1, 1].forEach(i => { const p = box(.7 * k, .13, .4, M.wall, .07); p.rotation.x = .3; bed.add(at(p, i * .46 * k, .56, -.82 * k)); });
+      add(bed, cx, r.z0 + .2 + 1.1 * k);
+      if (r.w > 3) { add(nightstand(), cx - 1.35 * k, r.z0 + .35); add(nightstand(), cx + 1.35 * k, r.z0 + .35); }
+      if (r.d > 3.2) {
+        const ww = Math.min(1.8, r.w - .8), nd = Math.max(2, Math.round(ww / .6)), wr = grp([box(ww, 1.05, .58, M.soft, .03), 0, .525, 0]);
+        for (let i = 1; i < nd; i++) wr.add(at(box(.01, .98, .01, M.mid, 0), -ww / 2 + i * ww / nd, .53, -.291));
+        for (let i = 0; i < nd; i++) wr.add(at(box(.02, .18, .025, M.dark, 0), -ww / 2 + (i + .5) * ww / nd + (i % 2 ? -1 : 1) * ww / nd * .36, .6, -.3));
+        add(wr, cx, r.z0 + r.d - .42);
+      }
     } else if (r.kind === 'study') {
       const k = Math.min(1, (r.w - .6) / 2, (r.d - .5) / 2.2);
-      add(grp([box(1.7 * k, .05, .72, M.soft, .03), 0, .75, 0], [box(.05, .73, .66, M.dark, 0), -.8 * k, .37, 0], [box(.05, .73, .66, M.dark, 0), .8 * k, .37, 0], [box(.6, .36, .04, M.screen, .02), 0, .98, -.18]), cx, r.z0 + .45);
-      add(grp([box(.5, .06, .5, M.mid, .04), 0, .48, 0], [box(.5, .55, .06, M.mid, .04), 0, .8, .24], [box(.08, .45, .08, M.dark, .04), 0, .22, 0]), cx, r.z0 + 1.25);
-      add(grp([box(.38, 1.05, Math.min(1.6, r.d - .6), M.soft, .03), 0, .525, 0], [box(.34, .04, Math.min(1.5, r.d - .7), M.mid, 0), .02, .5, 0]), r.x0 + r.w - .3, cz);
+      add(grp([box(1.7 * k, .04, .7, M.wall, .01), 0, .75, 0], [box(.04, .73, .66, M.soft, 0), -.82 * k, .365, 0], [box(.04, .73, .66, M.soft, 0), .82 * k, .365, 0], [box(.45, .3, .62, M.soft, .01), .55 * k, .58, 0],
+        [box(.62, .36, .03, M.screen, .01), 0, 1.0, -.2], [cyl(.012, .012, .18, M.dark, 8), 0, .85, -.21], [box(.18, .012, .12, M.dark, 0), 0, .776, -.2], [box(.42, .015, .13, M.mid, .004), 0, .777, .05], [box(.07, .015, .1, M.mid, .004), .32, .777, .06]), cx, r.z0 + .45);
+      // office chair: seat, back, gas lift, five-spoke base with casters
+      const ch = grp([box(.5, .07, .5, M.mid, .04), 0, .48, 0], [box(.46, .5, .06, M.mid, .05), 0, .8, .24], [cyl(.025, .025, .36, M.dark, 8), 0, .27, 0]);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, sp = box(.26, .025, .04, M.dark, 0); sp.rotation.y = a; ch.add(at(sp, Math.cos(a) * .13, .07, -Math.sin(a) * .13)); ch.add(at(cyl(.025, .025, .04, M.dark, 8), Math.cos(a) * .25, .03, -Math.sin(a) * .25)); }
+      add(ch, cx, r.z0 + 1.25);
+      // open bookshelf against the side wall, filled with books of varied height / thickness / tone
+      const bl = Math.min(1.6, r.d - .6), shelf = grp([box(.03, 1.05, bl, M.soft, 0), .165, .525, 0], [box(.36, 1.05, .03, M.soft, 0), 0, .525, -bl / 2 + .015], [box(.36, 1.05, .03, M.soft, 0), 0, .525, bl / 2 - .015],
+        [box(.36, .03, bl, M.soft, 0), 0, 1.035, 0], [box(.36, .06, bl, M.soft, 0), 0, .03, 0], [box(.33, .02, bl - .06, M.soft, 0), .015, .35, 0], [box(.33, .02, bl - .06, M.soft, 0), .015, .68, 0]);
+      const R = rnd(Math.abs(Math.round(r.x0 * 97 + r.z0 * 31)) + 11), tones = [M.mid, M.dark, M.wall, M.cap];
+      [.06, .36, .69].forEach(y => { let z = -bl / 2 + .05; while (z < bl / 2 - .1) { if (R() < .12) { z += .1; continue; } const t = .035 + R() * .05, h = .17 + R() * .08; shelf.add(at(box(.22, h, t, tones[Math.floor(R() * 4)], 0), .02, y + h / 2, z + t / 2)); z += t + .004; } });
+      add(shelf, r.x0 + r.w - .3, cz);
     }
   }
   function buildHouse(li) {
@@ -190,21 +251,58 @@ function boot() {
     const L = planOf(li), K = 420 / L.W, X = L.W, Y = L.D, Dm = HD * 2;
     const slab = box(12.6, .42, Dm + .6, M.slab, .12); slab.position.y = -.21; houseG.add(slab);
     const floor = box(12, .04, Dm, M.floor, 0); floor.position.y = .02; houseG.add(floor);
-    const seg = (x1, y1, x2, y2, t, h = WALL_H) => {
+    const seg = (x1, y1, x2, y2, t, h = WALL_H, y0 = 0) => {
       const ax = wx(x1 * K), az = wz(y1 * K), bx = wx(x2 * K), bz = wz(y2 * K), horiz = Math.abs(az - bz) < 1e-6;
       const len = Math.hypot(bx - ax, bz - az) + t; if (len < t + .05) return;
       const g = new THREE.Group();
-      const body = box(horiz ? len : t, h, horiz ? t : len, M.wall, .02); body.position.y = h / 2; g.add(body);
+      const body = box(horiz ? len : t, h - y0, horiz ? t : len, M.wall, .02); body.position.y = y0 + (h - y0) / 2; g.add(body);
       const cap = box(horiz ? len : t, .03, horiz ? t : len, M.cap, 0); cap.position.y = h + .015; g.add(cap);
       g.position.set((ax + bx) / 2, 0, (az + bz) / 2); g.userData.d = Math.hypot(g.position.x, g.position.z);
       houseG.add(g); walls.push(g);
     };
-    seg(0, 0, X, 0, .22); seg(0, Y, X, Y, .22); seg(0, 0, 0, Y, .22); seg(X, 0, X, Y, .22);
     const rooms = L.rooms.map(([name, kind, x, y, w, d]) => ({ name, kind, x, y, w, d }));
+    // exterior walls with windows: each room gets one (two when long) centred on its stretch of outside wall.
+    // Built along local x, then turned for the side walls: wall below the sill + above the head, white frame,
+    // glazing bars and a pane of pale glass.
+    const ET = .22, SILL = .36, HEAD = .9;
+    const piece = (g, w, h, d, x, y, z, m, sh = true) => { const b = box(w, h, d, m, 0); b.position.set(x, y, z); b.castShadow = sh; g.add(b); };
+    const ext = (horiz, fixed, A, B, spans) => {
+      const P = u => (horiz ? [wx(u * K), wz(fixed * K)] : [wx(fixed * K), wz(u * K)]);
+      const part = (u0, u1, win) => {
+        const e0 = u0 === A ? ET / 2 : 0, e1 = u1 === B ? ET / 2 : 0, L = (u1 - u0) * K * S + e0 + e1;
+        const [ax, az] = P(u0), [bx, bz] = P(u1), sh = (e1 - e0) / 2, g = new THREE.Group();
+        if (!win) piece(g, L, WALL_H, ET, 0, WALL_H / 2, 0, M.wall);
+        else {
+          const oh = HEAD - SILL, my = (SILL + HEAD) / 2;
+          piece(g, L, SILL, ET, 0, SILL / 2, 0, M.wall); piece(g, L, WALL_H - HEAD, ET, 0, (WALL_H + HEAD) / 2, 0, M.wall);
+          piece(g, L + .06, .03, ET + .08, 0, SILL + .015, 0, M.frame); piece(g, L, .04, ET * .7, 0, HEAD - .02, 0, M.frame);
+          piece(g, .04, oh, ET * .7, -L / 2 + .02, my, 0, M.frame); piece(g, .04, oh, ET * .7, L / 2 - .02, my, 0, M.frame);
+          piece(g, L - .08, oh - .04, .012, 0, my, 0, glass, false);
+          const n = Math.max(2, Math.round(L / .5));
+          for (let i = 1; i < n; i++) piece(g, .022, oh, .05, -L / 2 + i * L / n, my, 0, M.frame);
+          piece(g, L - .08, .022, .05, 0, my + oh * .12, 0, M.frame);
+        }
+        piece(g, L, .03, ET, 0, WALL_H + .015, 0, M.cap, false);
+        g.position.set((ax + bx) / 2 + (horiz ? sh : 0), 0, (az + bz) / 2 + (horiz ? 0 : sh)); if (!horiz) g.rotation.y = Math.PI / 2;
+        g.userData.d = Math.hypot(g.position.x, g.position.z); houseG.add(g); walls.push(g);
+      };
+      let u = A; spans.sort((p, q) => p[0] - q[0]).forEach(([a, b]) => { if (a > u) part(u, a); part(a, b, true); u = b; }); if (u < B) part(u, B);
+    };
+    const winsOn = (onSide, from, len) => {
+      const out = []; rooms.filter(onSide).forEach(r => { const a = from(r), l = len(r); if (l < 70) return;
+        if (l > 230) { const w = Math.min(l * .22, 50); [.27, .73].forEach(f => out.push([a + l * f - w / 2, a + l * f + w / 2])); }
+        else { const w = Math.min(l * .42, 56); out.push([a + l / 2 - w / 2, a + l / 2 + w / 2]); } });
+      return out;
+    };
+    ext(true, 0, 0, X, winsOn(r => r.y === 0, r => r.x, r => r.w));
+    ext(true, Y, 0, X, winsOn(r => r.y + r.d === Y, r => r.x, r => r.w));
+    ext(false, 0, 0, Y, winsOn(r => r.x === 0, r => r.y, r => r.d));
+    ext(false, X, 0, Y, winsOn(r => r.x + r.w === X, r => r.y, r => r.d));
+    const DOOR_H = .96; // header over each interior doorway, so openings read as doors
     rooms.forEach(r => {
       const open = r.kind === 'open' || rooms.some(o => o.kind === 'open' && o.y === r.y + r.d && o.x < r.x + r.w && o.x + o.w > r.x);
-      if (r.x + r.w < X) { const gx = r.x + r.w, g0 = r.y + r.d * .45, g1 = g0 + 32; seg(gx, r.y, gx, g0, .12); seg(gx, g1, gx, r.y + r.d, .12); }
-      if (r.y + r.d < Y) { const h = open ? .42 : WALL_H, gy = r.y + r.d, g0 = r.x + r.w * (open ? .35 : .5), g1 = g0 + (open ? 70 : 34); seg(r.x, gy, g0, gy, .12, h); seg(g1, gy, r.x + r.w, gy, .12, h); }
+      if (r.x + r.w < X) { const gx = r.x + r.w, g0 = r.y + r.d * .45, g1 = g0 + 32; seg(gx, r.y, gx, g0, .12); seg(gx, g1, gx, r.y + r.d, .12); seg(gx, g0, gx, g1, .12, WALL_H, DOOR_H); }
+      if (r.y + r.d < Y) { const h = open ? .42 : WALL_H, gy = r.y + r.d, g0 = r.x + r.w * (open ? .35 : .5), g1 = g0 + (open ? 70 : 34); seg(r.x, gy, g0, gy, .12, h); seg(g1, gy, r.x + r.w, gy, .12, h); if (!open) seg(g0, gy, g1, gy, .12, WALL_H, DOOR_H); }
     });
     rooms.forEach(r => furnish({ kind: r.kind, x0: wx(r.x * K) + .1, z0: wz(r.y * K) + .1, w: r.w * K * S - .2, d: r.d * K * S - .2 }, (o, x, z, y = 0, ry = 0) => {
       o.position.set(x, y, z); o.rotation.y = ry; o.userData.y0 = y; houseG.add(o); items.push(o);
@@ -495,7 +593,6 @@ function boot() {
     };
 
     // ── markers on the house (HTML, follow the camera) ──
-    const roomsFor = () => (rooms || []).map(r => ({ name: r.name, at: [(r.x + r.w / 2) * r.K, (r.y + r.d - 14) * r.K] }));
     const useAt = i => {
       // whole-home coverage (the default pick) always stands in the middle of the plan
       if (i === 0 && rooms && rooms.length) { const K = rooms[0].K; return [Math.max(...rooms.map(o => o.x + o.w)) * K / 2, Math.max(...rooms.map(o => o.y + o.d)) * K / 2]; }
@@ -508,7 +605,6 @@ function boot() {
     function sync() {
       const A2 = [], el = (cls, html, at, extra = {}) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; Object.entries(extra.attrs || {}).forEach(([k, v]) => e.setAttribute(k, v)); layer.appendChild(e); A2.push({ el: e, at, born: extra.born, on: false }); return e; };
       layer.innerHTML = '';
-      roomsFor().forEach(r => el('s3-room', `<span>${r.name}</span>`, () => [r.at[0], r.at[1], .06]));
       const d = opts.static ? STATIC : DEMOS[st.mode][st.step];
       if (!opts.noDevices) st.pos.forEach((n, i) => {
         const lbl = (d.labels && d.labels[i]) || (i === 0 ? 'Router' : 'Mesh ' + i), host = i === 0 && st.vf === 0;
