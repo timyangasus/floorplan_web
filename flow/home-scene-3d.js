@@ -589,7 +589,7 @@ function boot() {
         const counts = cfg.floorUnits || [];
         const res = cfg.areas && st.posBy ? coverageOf(rooms, counts.map((k, f) => (st.posBy[f] || []).slice(0, k).map((p, i) => ({ x: p.x, y: p.y, a: f === 0 && i === 0 ? cfg.areas[0] : cfg.areas[1] }))), cfg.floorM2) : null;
         if (!res) { box.hidden = true; return; }
-        box.hidden = false; box.dataset.lv = res.total >= 90 ? 'good' : res.total >= 70 ? 'ok' : 'low';
+        box.hidden = false; box.dataset.lv = res.total >= 80 ? 'good' : res.total >= 50 ? 'ok' : 'low'; // loose on purpose: these are already recommended sets
         box.querySelector('small').textContent = '全屋估計覆蓋率';
         box.querySelector('b').textContent = res.total + '%';
         box.querySelector('em').style.width = res.total + '%';
