@@ -339,20 +339,30 @@
         <div class="rs-no">${String(i + 1).padStart(2, '0')}</div>
         <div class="rs-body"><h3>${roleLabel(b)}</h3>
           ${b.boost || b.reserved ? '<div class="rs-tags"><span class="rs-promo">本期主打</span></div>' : ''}
-          <div class="rs-actions"><button class="btn btn-sm" data-try="${i}">${tryLabel(b)}</button>${cartBtn(`data-buy-bundle="${i}"`)}</div></div>
-        <div class="rs-side"><b>${b.N} 台</b><small>${b.floorUnits.length > 1 ? b.floorUnits.map((k, f) => `${f + 1}F ${k}`).join(' · ') : `1 主機${b.N > 1 ? `＋${b.N - 1} 節點` : ''}`}</small></div>
+        </div>
+        <div class="rs-side">${covBox(covB(b))}<small>${b.N} 台 · ${b.floorUnits.length > 1 ? b.floorUnits.map((k, f) => `${f + 1}F ${k}`).join(' · ') : `1 主機${b.N > 1 ? `＋${b.N - 1} 節點` : ''}`}</small></div>
+        <div class="rs-actions">${cartBtn(`data-buy-bundle="${i}"`)}<button class="btn btn-sm" data-try="${i}">${tryLabel(b)}</button></div>
       </article>`;
-    // 機種榜：一型一筆、不顯示台數（spec §12.5）。右側顯示單台覆蓋率：一台的有效覆蓋（A × 環境折減 .85，同引擎）
-    // 佔你家室內面積的比例，最高 100%；面積模型估算，非實測
-    const oneCov = mm => Math.min(100, Math.round(mm.area * .85 / Math.max(1, u.area) * 100));
+    // 機種榜：一型一筆、不顯示台數（spec §12.5）；右側是只放 1 台時的全屋覆蓋率
+    // 覆蓋率：與右側住宅圖同一套算法（FPWHomeScene.estimateCoverage，裝置在預設位置時的全屋估計），所以選到的卡片
+    // 和住宅圖數字一致；拖曳裝置後，選中卡片跟著住宅圖更新。沒有 3D 時退回面積模型（有效面積 ÷ 室內面積）
+    const covFor = (floorUnits, areas) => {
+      const S = window.FPWHomeScene;
+      const r = S && S.estimateCoverage ? S.estimateCoverage({ floorUnits, areas, floorM2: u.area / u.floors, ping: u.area / PING }) : null;
+      return r ? r.total : Math.min(100, Math.round(floorUnits.reduce((t, k, f) => t + k * (f === 0 ? areas[0] : areas[1]), 0) * .85 / Math.max(1, u.area) * 100));
+    };
+    const modelUnits = () => Array.from({ length: u.floors }, (_, f) => (f === 0 ? 1 : 0));
+    const covB = b => covFor(b.floorUnits, [b.r.area, b.n.area]), covM = m => covFor(modelUnits(), [m.m.area, m.m.area]);
+    const covBox = v => `<span class="rs-cov"><b>${v}%</b><small>全屋覆蓋率</small></span>`;
     const modelCard = (m, i) => `<article class="rs-card rs-model" data-pickm="${i}" tabindex="0">
         <div class="rs-no">${i + 1}</div>
         <img class="rs-img" src="${productImg(m.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
         <div class="rs-body"><h3>${esc(m.id)}</h3>
           ${m.active ? '<div class="rs-tags"><span class="rs-promo">本期主打</span></div>' : ''}
           <span class="rs-line">${spec(m.m)}</span>
-          <div class="rs-actions">${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}<button class="rs-detail" data-model="${esc(m.id)}">查看機種詳情</button>${cartBtn(`data-buy-model="${esc(m.id)}"`)}</div></div>
-        <div class="rs-side"><b>${oneCov(m.m)}%</b><small>單台覆蓋率</small></div>
+        </div>
+        <div class="rs-side">${covBox(covM(m))}<small>放 1 台時</small></div>
+        <div class="rs-actions"><button class="rs-detail" data-model="${esc(m.id)}">查看機種詳情</button>${cartBtn(`data-buy-model="${esc(m.id)}"`)}${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}</div>
       </article>`;
     const B_SHOW = 3, M_SHOW = 3; // both lists: top 3, the rest folded
     el.innerHTML = `<div class="page"><div class="v25 rs">
@@ -367,13 +377,13 @@
       </div>
       <section class="rs-sec" id="rsSecB" role="tabpanel" aria-labelledby="rsTabB"${rsTab === 'bundle' ? '' : ' hidden'}>
         ${panel(chips('bbrand', brandOpts, state.bBrands, '主機品牌／系列') + chips('btier', tierOpts, state.bTiers, '主機產品定位') + sortSeg('b', [['fit', '建議排序'], ['cost', '較低整組參考成本優先']], state.bSort),
-          `僅篩選主路由器；Node 依空間與需求搭配，可跨系列與定位。${state.bSort === 'cost' ? '成本排序：依整組參考成本由低到高（不顯示金額），主打不插隊。' : '建議排序：依需求適配、整組參考成本與本期主打加權。'}台數為面積模型估算（每層至少 1 台、最多 6 台），非實測保證。`, fSum([...state.bBrands, ...state.bTiers.map(v => E.tierNames[v])], state.bSort === 'cost' ? '成本優先' : '建議排序'))}
+          `僅篩選主路由器；Node 依空間與需求搭配，可跨系列與定位。${state.bSort === 'cost' ? '成本排序：依整組參考成本由低到高（不顯示金額），主打不插隊。' : '建議排序：依需求適配、整組參考成本與本期主打加權。'}台數為面積模型估算（每層至少 1 台、最多 6 台），非實測保證。全屋覆蓋率依每台有效覆蓋面積與預設擺放位置估算，和右側住宅圖同步；拖曳裝置會更新。`, fSum([...state.bBrands, ...state.bTiers.map(v => E.tierNames[v])], state.bSort === 'cost' ? '成本優先' : '建議排序'))}
         ${bundles.length ? `<div class="rs-list">${bundles.slice(0, showBundles ? 10 : B_SHOW).map(bundleCard).join('')}</div>
         ${bundles.length > B_SHOW ? `<button class="rs-more" id="moreBundles">${showBundles ? '收起 ▴' : `查看全部 ${bundles.length} 組 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前主機篩選的配置；請放寬篩選。</div>'}
       </section>
       <section class="rs-sec" id="rsSecM" role="tabpanel" aria-labelledby="rsTabM"${rsTab === 'model' ? '' : ' hidden'}>
         ${panel(chips('brand', brandOpts, state.brands, '品牌／系列') + chips('tier', tierOpts, state.tiers, '產品定位') + sortSeg('m', [['fit', '建議排序'], ['cost', '較低參考成本優先']], state.mSort, `<label class="rs-check"><input type="checkbox" id="travel" ${state.includeTravel ? 'checked' : ''}>納入旅行系列</label>`),
-          `先選擇產品定位，再決定排列方式；成本排序只比較符合篩選條件的候選。${state.mSort === 'cost' ? '成本排序：依滿足室內面積所需的同型配置參考成本由低到高（並非單台售價、不顯示金額），主打與技術世代不插隊。' : '建議排序：本期主打 → 技術世代（WiFi＋AI 核心）→ 需求與成本綜合分；主打與技術世代優先會調整順位。'}機種排行代表優先考慮哪一型號，不代表一台就能覆蓋；單台覆蓋率＝一台的有效覆蓋面積佔室內面積的比例（面積模型估算，非實測）。所需台數請看「推薦配置套組」。`, fSum([...state.brands, ...state.tiers.map(v => E.tierNames[v])], state.mSort === 'cost' ? '成本優先' : '建議排序'))}
+          `先選擇產品定位，再決定排列方式；成本排序只比較符合篩選條件的候選。${state.mSort === 'cost' ? '成本排序：依滿足室內面積所需的同型配置參考成本由低到高（並非單台售價、不顯示金額），主打與技術世代不插隊。' : '建議排序：本期主打 → 技術世代（WiFi＋AI 核心）→ 需求與成本綜合分；主打與技術世代優先會調整順位。'}機種排行代表優先考慮哪一型號，不代表一台就能覆蓋；覆蓋率＝只放 1 台時，全屋室內有多少比例收得到訊號（依有效覆蓋面積估算，非實測）。所需台數請看「推薦配置套組」。`, fSum([...state.brands, ...state.tiers.map(v => E.tierNames[v])], state.mSort === 'cost' ? '成本優先' : '建議排序'))}
         ${models.length ? `<div class="rs-list">${models.slice(0, showMoreModels ? 10 : M_SHOW).map(modelCard).join('')}</div>
         ${models.length > M_SHOW ? `<button class="rs-more" id="moreModels">${showMoreModels ? '收起 ▴' : `查看全部 ${models.length} 款 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前品牌與定位篩選的機種；請放寬篩選。</div>'}
       </section>
@@ -382,16 +392,16 @@
     // right: the home with the selected bundle (router + nodes per floor)
     // the scene's own button opens the real floor plan (3_010 居家配置) with the selected set
     let intro = false; try { intro = sessionStorage.getItem('fpw_intro') === '1'; sessionStorage.removeItem('fpw_intro'); } catch (e) { /* ignore */ }
-    const scene = withScene(el, null, { draggable: true, intro, action: { label: '進入居家配置 →', onClick: () => { pickBundle(ctaBundle || currentBundle(bundles)); go('floorplan'); } } });
+    const scene = withScene(el, null, { draggable: true, intro, onCoverage: v => { const b = el.querySelector('.rs-card.on .rs-cov b'); if (b) b.textContent = v + '%'; }, action: { label: '進入居家配置 →', onClick: () => { pickBundle(ctaBundle || currentBundle(bundles)); go('floorplan'); } } });
     const show = b => {
       if (!scene) return;
-      scene.update({ p: state.p, top: state.top, floors: state.floors, n: b ? b.N : 1, ping: state.area / PING, floorUnits: b ? b.floorUnits : null, names: b ? [b.r.id, b.N > 1 ? b.n.id : b.r.id] : null });
+      scene.update({ p: state.p, top: state.top, floors: state.floors, n: b ? b.N : 1, ping: state.area / PING, floorUnits: b ? b.floorUnits : null, names: b ? [b.r.id, b.N > 1 ? b.n.id : b.r.id] : null, areas: b ? [b.r.area, b.n.area] : null, floorM2: state.area / state.floors });
       scene.setNote(b ? `主機 ${b.r.id}${b.N > 1 ? ` ＋ 節點 ${b.n.id}` : ''}` : '推薦配置預覽', b ? `${areaText(state.area)} · ${state.floors} 層 · 共 ${b.N} 台${b.N > 1 ? `（1 主機＋${b.N - 1} 節點）` : ''}` : '沒有符合條件的配置');
     };
     // a ranked model: v2.5 starts the trial with 1 unit (the ranking never states unit counts; see the bundles for that)
     const showModel = m => {
       if (!scene) return;
-      scene.update({ p: state.p, top: state.top, floors: state.floors, n: 1, ping: state.area / PING, floorUnits: Array.from({ length: state.floors }, (_, f) => (f === 0 ? 1 : 0)), names: [m.id, m.id] });
+      scene.update({ p: state.p, top: state.top, floors: state.floors, n: 1, ping: state.area / PING, floorUnits: Array.from({ length: state.floors }, (_, f) => (f === 0 ? 1 : 0)), names: [m.id, m.id], areas: [m.m.area, m.m.area], floorM2: state.area / state.floors });
       scene.setNote(`機種 ${m.id}`, '從 1 台開始試擺 · 所需台數請看「推薦配置套組」');
     };
     if (rsTab === 'model' && models[0]) { showModel(models[0]); ctaBundle = bestFor(models[0].id); } else show(sel);

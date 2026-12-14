@@ -486,9 +486,9 @@ function boot() {
     const devs = cur.devs(), R = cur.range();
     const fade = cur.heatOn ? 1 : 0, df = fade - heatMat.uniforms.uOn.value;
     if (Math.abs(df) > .003) { heatMat.uniforms.uOn.value += df * .1; need = true; }
-    let sig = devs.length + ':' + R.toFixed(3) + ':' + cur.sel;
+    let sig = devs.length + ':' + R.toFixed(3) + ':' + cur.sel + (cur.covKey ? cur.covKey() : '');
     devs.forEach(d => { sig += `|${d.x.toFixed(1)},${d.y.toFixed(1)}`; if (n - (d.born || 0) < 1800) need = true; });
-    if (sig !== lastSig) { lastSig = sig; need = true; if (cur.onCov) cur.onCov(devs, R / S); }
+    if (sig !== lastSig) { lastSig = sig; need = true; if (cur.onCov) cur.onCov(); }
     heatMat.uniforms.uTime.value = t; gridMat.uniforms.uTime.value = t;
     for (let i = 0; i < MAX; i++) {
       const d = devs[i], m = d ? devMesh(i) : devPool[i];
@@ -501,8 +501,9 @@ function boot() {
       m.userData.ring.material.opacity = sel ? .95 : .6;
       m.userData.ring.scale.setScalar(sel ? 1.35 : 1);
       heatMat.uniforms.uR.value[i].set(wx(d.x), 0, wz(d.y));
-      heatMat.uniforms.uRad.value[i] = age > 0 ? R * kr : 0;
-      const dr = Math.max(.001, R * .46 * kr), dm = m.userData.dome; // the dome covers the strong (green–yellow) part of the floor heat
+      const Ri = (cur.rangeOf && cur.rangeOf(i)) || R;
+      heatMat.uniforms.uRad.value[i] = age > 0 ? Ri * kr : 0;
+      const dr = Math.max(.001, Ri * .46 * kr), dm = m.userData.dome; // the dome covers the strong (green–yellow) part of the floor heat
       dm.scale.set(dr, Math.max(.001, DOME_H * kr), dr);
       dm.material.uniforms.uOn.value = heatMat.uniforms.uOn.value; dm.material.uniforms.uSel.value = sel ? 1 : 0;
     }
@@ -557,10 +558,10 @@ function boot() {
     setTheme(opts.static ? 'q' : 'base');
     if (!root || root.closest('.login-page')) return SVG.mount(root, opts);
     const st = { mode: 'rec', step: 0, flat: false, pos: [], vf: 0 };
-    const STATIC = { range: 115 }, COV_MIN = .15; // COV_MIN: signal level counted as covered (floor heat past the faint pink edge)
+    const STATIC = { range: 115 };
     if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME${opts.draggable ? '<em class="q-live"><i></i>可互動</em>' : ''}</span>${TOGGLE}</div>
       <div class="q-note" aria-live="polite"><b></b><span></span></div>${opts.action ? `<button class="q-go" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>${opts.action.label}</button>` : ''}
-      <div class="s3-layer" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"></div><div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>${opts.draggable ? '<div class="q-cov" hidden aria-live="polite"><small></small><b></b><i><em></em></i></div>' : ''}`;
+      <div class="s3-layer" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"></div><div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>${opts.draggable ? '<div class="q-cov" hidden aria-live="polite"><small></small><b></b><i><em></em></i><span class="q-cov-f"></span></div>' : ''}`;
     else root.innerHTML = `<div class="demo-left"><div class="scene-step" role="tablist" aria-label="功能特色"></div>
         <div class="float-note" aria-live="polite"><span class="fn-step"></span><b></b><span class="fn-sub"></span></div>${TOGGLE}</div>
       <div class="demo-right"><div class="demo-card" aria-hidden="true"></div></div>
@@ -579,23 +580,21 @@ function boot() {
       zoom: () => zoomT,
       range: () => (opts.static ? STATIC.range : (DEMOS[st.mode][st.step].range || 0)) * 1.25 * 1.5 * S,
       devs: () => (opts.noDevices ? [] : st.pos),
-      // estimated coverage of the floor on screen: share of the rooms that gets a usable
-      // signal (past the faint edge) from the nearest device, with the same linear falloff as the floor heat
-      onCov: opts.draggable ? (devs, Rp) => {
+      // device i on the floor on screen: heat radius from its effective area (host / node), so the picture matches the %
+      rangeOf: i => (cfg.areas && rooms && cfg.floorM2 ? discR((st.vf || 0) === 0 && i === 0 ? cfg.areas[0] : cfg.areas[1], rooms, cfg.floorM2) / (1 - COV_MIN) * S : 0),
+      // whole-home estimated coverage, recomputed when a device moves or the floor changes; tells the page too
+      covKey: () => JSON.stringify([cfg.areas, cfg.floorM2, cfg.floorUnits, st.vf]),
+      onCov: opts.draggable ? () => {
         const box = q('.q-cov'); if (!box) return;
-        if (!devs.length || Rp <= 0) { box.hidden = true; return; }
-        const reach = Rp * (1 - COV_MIN); let hit = 0, all = 0;
-        const inside = (x, y) => !rooms || !rooms.length || rooms.some(r => x >= r.x * r.K && x <= (r.x + r.w) * r.K && y >= r.y * r.K && y <= (r.y + r.d) * r.K);
-        for (let y = 4; y < 320; y += 6) for (let x = 4; x < 420; x += 6) {
-          if (!inside(x, y)) continue; // only the rooms count, not the plot around the house
-          all++; if (devs.some(d => (d.x - x) ** 2 + (d.y - y) ** 2 <= reach * reach)) hit++;
-        }
-        if (!all) { box.hidden = true; return; }
-        const pct = Math.round(hit / all * 100);
-        box.hidden = false; box.dataset.lv = pct >= 90 ? 'good' : pct >= 70 ? 'ok' : 'low';
-        box.querySelector('small').textContent = (cfg.floors > 1 ? `${(st.vf || 0) + 1}F ` : '') + '估計覆蓋率';
-        box.querySelector('b').textContent = pct + '%';
-        box.querySelector('em').style.width = pct + '%';
+        const counts = cfg.floorUnits || [];
+        const res = cfg.areas && st.posBy ? coverageOf(rooms, counts.map((k, f) => (st.posBy[f] || []).slice(0, k).map((p, i) => ({ x: p.x, y: p.y, a: f === 0 && i === 0 ? cfg.areas[0] : cfg.areas[1] }))), cfg.floorM2) : null;
+        if (!res) { box.hidden = true; return; }
+        box.hidden = false; box.dataset.lv = res.total >= 90 ? 'good' : res.total >= 70 ? 'ok' : 'low';
+        box.querySelector('small').textContent = '全屋估計覆蓋率';
+        box.querySelector('b').textContent = res.total + '%';
+        box.querySelector('em').style.width = res.total + '%';
+        box.querySelector('.q-cov-f').textContent = res.per.length > 1 ? res.per.map((v, f) => `${f + 1}F ${v}%`).join(' · ') : '';
+        if (opts.onCoverage) opts.onCoverage(res.total);
       } : null,
       fitRect() {
         const r = root.getBoundingClientRect(); if (!r.width) return null;
@@ -806,9 +805,37 @@ function boot() {
       },
     };
   }
+  // ── coverage (shared by the results scene and the cards on the results page, so both show the same number) ──
+  // A device covers a disc of its effective area (A m² × .85 wall loss, as in the engine), drawn to the plan's scale
+  // (rooms' plan area ↔ the floor's m²). Coverage = share of room points inside any disc, over all floors.
+  const COV_MIN = .15; // the floor heat counts as covered past this level, so the disc edge sits where the faint pink ends
+  function coverageOf(rms, floors, floorM2) {
+    if (!rms || !rms.length || !(floorM2 > 0)) return null;
+    const P = rms.reduce((t, r) => t + r.w * r.d * r.K * r.K, 0), per = [];
+    const inside = (x, y) => rms.some(r => x >= r.x * r.K && x <= (r.x + r.w) * r.K && y >= r.y * r.K && y <= (r.y + r.d) * r.K);
+    let hitT = 0, allT = 0;
+    floors.forEach(devs => {
+      const r2 = devs.map(d => d.a * .85 * P / floorM2 / Math.PI);
+      let hit = 0, all = 0;
+      for (let y = 4; y < 320; y += 6) for (let x = 4; x < 420; x += 6) {
+        if (!inside(x, y)) continue;
+        all++; if (devs.some((d, i) => (d.x - x) ** 2 + (d.y - y) ** 2 <= r2[i])) hit++;
+      }
+      per.push(all ? Math.round(hit / all * 100) : 0); hitT += hit; allT += all;
+    });
+    return allT ? { total: Math.round(hitT / allT * 100), per } : null;
+  }
+  const discR = (a, rms, floorM2) => Math.sqrt(a * .85 * rms.reduce((t, r) => t + r.w * r.d * r.K * r.K, 0) / floorM2 / Math.PI);
+  // where the results scene first puts k devices on floor f (same rule as drawStatic)
+  const startPos = (k, f) => (k === 0 ? [] : f > 0 && k === 1 ? [[310, 230]] : k === 1 ? [HALL] : (SPOTS[Math.min(k, 4) - 1] || []).slice(0, k));
+  // the number a set would show in the results scene before anything is dragged
+  function estimateCoverage({ floorUnits, areas, floorM2, ping }) {
+    const rms = roomsOf(layoutIndex(ping));
+    return coverageOf(rms, floorUnits.map((k, f) => startPos(k, f).map(([x, y], i) => ({ x, y, a: f === 0 && i === 0 ? areas[0] : areas[1] }))), floorM2);
+  }
   // rooms (plan units + scale) without rebuilding, when the house on screen already has this layout
   function roomsOf(li) { const L = planOf(li), K = 420 / L.W; return L.rooms.map(([name, kind, x, y, w, d]) => ({ name, kind, x, y, w, d, K })); }
 
-  window.FPWHomeScene = { mount, layoutName: SVG.layoutName, _data: SVG._data, is3D: true, _info: renderer.info };
+  window.FPWHomeScene = { mount, estimateCoverage, layoutName: SVG.layoutName, _data: SVG._data, is3D: true, _info: renderer.info };
 }
 })().catch(e => { console.warn('3D 場景載入失敗，改用平面插圖', e); if (window.__fpw3d) window.__fpw3d(); });

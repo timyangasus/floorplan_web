@@ -1626,3 +1626,18 @@ body.has-3d .s3-host .q-cov { -webkit-backdrop-filter: blur(12px); backdrop-filt
 /* tab 選中：藍底白字 */
 .rs-tabs button.on { background: #2459ed; color: #fff; box-shadow: 0 4px 12px rgba(36, 89, 237, .3); }
 .rs-tabs button.on span { background: rgba(255, 255, 255, .25); color: #fff; }
+/* 卡片右側：全屋覆蓋率（與住宅圖同步）為主，台數縮成小字 */
+.rs-cov { display: flex; flex-direction: column; align-items: flex-end; }
+.rs-cov b { font-size: 28px; line-height: 1.1; color: var(--v-blue); font-variant-numeric: tabular-nums; }
+.rs-cov small { font-size: 12.5px; color: #56667d; }
+.rs-side > small { margin-top: 2px; color: #8a97ab; }
+/* 「在我家試擺」等按鈕：卡片底部整列、靠右 */
+.rs-card > .rs-actions { grid-column: 1 / -1; justify-content: flex-end; margin-top: 2px; }
+/* 住宅圖覆蓋率卡放大 */
+.q-cov { min-width: 220px; padding: 14px 18px 16px; border-radius: 14px; }
+.q-cov small { font-size: 14px; font-weight: 600; color: #4d6280; }
+.q-cov b { font-size: 44px; line-height: 1.1; margin-top: 2px; }
+.q-cov i { height: 8px; margin-top: 10px; border-radius: 4px; }
+.q-cov em { border-radius: 4px; }
+.q-cov-f { display: block; margin-top: 8px; font-size: 13px; color: #56667d; font-variant-numeric: tabular-nums; }
+.q-cov-f:empty { display: none; }
