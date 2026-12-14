@@ -508,7 +508,7 @@
 
   // Loading screen while the editor opens: house outline drawing itself + progress steps; stays at least ~1.4 s
   // so it reads as a step, and fades once the editor frame has loaded.
-  let edLoadT0 = 0;
+  let edLoadT0 = 0, edFresh = false; // edFresh: a plan was just created → show the loading screen once
   function edLoading(plan) {
     edLoadT0 = Date.now();
     const name = plan ? esc(plan.name) : '居家配置';
@@ -529,7 +529,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html?v=20261214r#embed'; // bump ?v when the editor prototype changes
+  const ED_SRC = 'editor_layout_prototype.html?v=20261215c#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
@@ -549,19 +549,32 @@
     }
     return blankCache[k];
   }
-  function buildProject(b, u) {
+  // 新增方案 → 積木 → 兩房／三房: interior walls per layout (0–1 of the floor's width/depth, gaps = doors);
+  // drawn to match the picture on the layout card. Exterior walls are always added.
+  const TPL_WALLS = {
+    two: [
+      [0, .56, .15, .56, 'brick'], [.25, .56, .40, .56, 'brick'], [.47, .56, .70, .56, 'brick'], [.80, .56, 1, .56, 'brick'],
+      [.63, 0, .63, .20, 'brick'], [.63, .34, .63, .56, 'brick'],
+      [.36, .56, .36, 1, 'drywall'], [.61, .56, .61, 1, 'drywall'],
+    ],
+    three: [
+      [0, .48, .05, .48, 'brick'], [.55, .48, .75, .48, 'brick'], [.85, .48, 1, .48, 'brick'], [.70, 0, .70, .48, 'brick'],
+      [0, .61, .10, .61, 'drywall'], [.20, .61, .40, .61, 'drywall'], [.50, .61, .65, .61, 'drywall'], [.74, .61, .82, .61, 'drywall'], [.88, .61, 1, .61, 'drywall'],
+      [.30, .61, .30, 1, 'drywall'], [.60, .61, .60, 1, 'drywall'], [.79, .61, .79, 1, 'drywall'], [.89, .61, .89, 1, 'drywall'],
+    ],
+  };
+  function buildProject(b, u, tpl) {
     const perFloor = u.area / u.floors, w = Math.sqrt(perFloor * 4 / 3), d = perFloor / w;
     const W = w * 100, D = d * 100, x0 = -W / 2, y0 = -D / 2;
     const wall = (ax, ay, bx, by, type) => ({ start: { x: Math.round(ax), y: Math.round(ay) }, end: { x: Math.round(bx), y: Math.round(by) }, type });
     let node = 0;
     const floors = b.floorUnits.map((k, f) => {
-      const walls = [
-        wall(x0, y0, x0 + W, y0, 'concrete'), wall(x0 + W, y0, x0 + W, y0 + D, 'concrete'),
-        wall(x0 + W, y0 + D, x0, y0 + D, 'concrete'), wall(x0, y0 + D, x0, y0, 'concrete'),
+      const outer = [wall(x0, y0, x0 + W, y0, 'concrete'), wall(x0 + W, y0, x0 + W, y0 + D, 'concrete'), wall(x0 + W, y0 + D, x0, y0 + D, 'concrete'), wall(x0, y0 + D, x0, y0, 'concrete')];
+      const walls = TPL_WALLS[tpl] ? outer.concat(TPL_WALLS[tpl].map(([ax, ay, bx, by, t]) => wall(x0 + W * ax, y0 + D * ay, x0 + W * bx, y0 + D * by, t))) : outer.concat([
         wall(x0 + W * .55, y0, x0 + W * .55, y0 + D * .6, 'brick'),
         wall(x0, y0 + D * .5, x0 + W * .35, y0 + D * .5, 'drywall'),
         wall(x0 + W * .55, y0 + D * .6, x0 + W * .8, y0 + D * .6, 'drywall'),
-      ];
+      ]);
       const routers = Array.from({ length: k }, (_, i) => {
         const isMain = f === 0 && i === 0, model = isMain ? b.r.id : b.n.id;
         const label = isMain ? '主機 · ' + model : 'Node ' + (++node) + ' · ' + model;
@@ -738,11 +751,11 @@
   }
   function createFreePlan(setup) {
     const u = engineInput(), fb = freeBundle(u);
-    const project = setup.source === 'default' ? buildProject(fb, u).demo : projectFromSetup(fb, u, setup);
+    const project = setup.source === 'default' ? buildProject(fb, u, setup.template).demo : projectFromSetup(fb, u, setup);
     store.seq += 1;
     project.projectName = setup.name || '方案 ' + store.seq;
     const plan = { id: 'pl_' + Date.now(), free: true, name: project.projectName, createdAt: Date.now(), updatedAt: Date.now(), prefs: prefsOf(), bundleId: '', label: '自由配置', units: 0, project, blockDraft: setup.source === 'blocks' ? blockDraftFor(u) : null };
-    store.plans.unshift(plan); store.activeId = plan.id;
+    store.plans.unshift(plan); store.activeId = plan.id; edFresh = true;
     state.openGroups = ['other'];
     savePlans();
     return plan;
@@ -834,12 +847,14 @@
   }
 
   function createPlan(b, u, layout, setup) {
-    const built = setup && setup.source !== 'default' ? { project: projectFromSetup(b, u, setup), rebuilt: false } : placeOnLayout(b, u, setup && setup.template ? null : layout);
+    const built = setup && setup.source !== 'default' ? { project: projectFromSetup(b, u, setup), rebuilt: false }
+      : setup && setup.template ? { project: buildProject(b, u, setup.template).demo, rebuilt: false } // 兩房／三房: that layout, not the current plan's
+      : placeOnLayout(b, u, layout);
     const { project, rebuilt } = built;
     store.seq += 1;
     const plan = { id: 'pl_' + Date.now(), name: (setup && setup.name) || '方案 ' + store.seq, createdAt: Date.now(), updatedAt: Date.now(), prefs: prefsOf(), bundleId: bundleKey(b), label: bundleLabel(b), units: b.N, project, blockDraft: setup && setup.source === 'blocks' ? blockDraftFor(u) : null };
     if (!store.plans.some(x => x.kind === 'rec' && samePrefs(x.prefs, plan.prefs))) { const r = results(); recordRecommendation(r.models, r.bundles); }
-    store.plans.unshift(plan); store.activeId = plan.id;
+    store.plans.unshift(plan); store.activeId = plan.id; edFresh = true;
     delete state.openGroups; // 我的規劃 opens the group holding this plan next time
     savePlans();
     return { plan, rebuilt };
@@ -1047,11 +1062,12 @@
     if (NEW_EDITOR) {
       const canSwap = !!plan && !plan.free && !orphan;
       edView = editorView(plan, canSwap);
-      el.innerHTML = `<div class="page-full"><div class="ed-stage">${canSwap ? swapDrawer(plan) : ''}<iframe class="ed-frame" id="edFrame" title="居家配置編輯頁" src="${ED_SRC}"></iframe>${edLoading(plan)}</div></div>`;
+      el.innerHTML = `<div class="page-full"><div class="ed-stage">${canSwap ? swapDrawer(plan) : ''}<iframe class="ed-frame" id="edFrame" title="居家配置編輯頁" src="${ED_SRC}"></iframe>${edFresh ? edLoading(plan) : ''}</div></div>`;
+      edFresh = false;
       $('edFrame').onload = () => { sendEditor(); edLoaded(); };
       bindSwapDrawer(plan, allBundles);
       if (plan && plan.project.floors.length > 1) note = [note, `這組分在 ${plan.project.floors.length} 個樓層，點上方樓層切換查看`].filter(Boolean).join('；');
-      if (note) pendingToasts.push(setTimeout(() => toast(note), 1900)); // after the loading screen
+      if (note) pendingToasts.push(setTimeout(() => toast(note), $('edLoading') ? 1900 : 900)); // after the loading screen, if any
       return;
     }
     // Devices sit on different floors; the app only shows one floor at a time, so offer a floor switcher.

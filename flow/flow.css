@@ -1499,13 +1499,13 @@ body.has-3d .topbar, body.has-3d .flow-steps { background: transparent; border-c
 .s3-drag .q-go { left: auto; right: 28px; bottom: 20px; transform: none; padding: 11px 20px; font-size: 15px; }
 .s3-drag .q-go:hover { transform: translateY(-1px); }
 .s3-drag .q-floors { bottom: 28px; }
-/* 我的規劃: Fluent-style backdrop (colour washes on the left, fading to light grey) with acrylic cards on top */
+/* 我的規劃: Fluent-style backdrop (blue-teal washes, mostly blue, on the left, fading to light grey) with acrylic cards on top */
 .content:has(.hx-page) {
   background:
-    radial-gradient(34% 44% at 12% 22%, rgba(96, 110, 240, .42), transparent 72%),
-    radial-gradient(30% 40% at 40% 78%, rgba(170, 120, 240, .32), transparent 72%),
-    radial-gradient(28% 36% at 66% 30%, rgba(70, 190, 220, .24), transparent 72%),
-    radial-gradient(30% 40% at 90% 80%, rgba(240, 130, 190, .26), transparent 72%),
+    radial-gradient(34% 44% at 12% 22%, rgba(80, 130, 250, .42), transparent 72%),
+    radial-gradient(30% 40% at 40% 78%, rgba(100, 155, 255, .32), transparent 72%),
+    radial-gradient(28% 36% at 66% 30%, rgba(60, 195, 190, .24), transparent 72%),
+    radial-gradient(30% 40% at 90% 80%, rgba(80, 185, 215, .24), transparent 72%),
     #f2f3f7;
   background-attachment: fixed;
 }

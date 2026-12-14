@@ -52,11 +52,36 @@
   };
 
   // opts.static: questionnaire side visual (v2.5 style) — one router, a note card, no autoplay.
+  // ── coverage, same rule as home-scene-3d.js (used when the 3D view is not available) ──
+  // A device covers a disc of its effective area (A m² × .85) at the plan's scale; coverage = share of room points covered.
+  const COV_SPOTS = [[[190, 140]], [[130, 105], [320, 235]], [[110, 90], [330, 85], [270, 255]], [[100, 85], [330, 80], [300, 260], [90, 255]]];
+  const covRooms = li => { const L = LAYOUTS[li] || LAYOUTS[0], K = 420 / L.W; return L.rooms.map(([, , x, y, w, d]) => ({ x, y, w, d, K })); };
+  function coverageOf(rms, floors, floorM2) {
+    if (!rms || !rms.length || !(floorM2 > 0)) return null;
+    const P = rms.reduce((t, r) => t + r.w * r.d * r.K * r.K, 0), per = [];
+    const inside = (x, y) => rms.some(r => x >= r.x * r.K && x <= (r.x + r.w) * r.K && y >= r.y * r.K && y <= (r.y + r.d) * r.K);
+    let hitT = 0, allT = 0;
+    floors.forEach(devs => {
+      const r2 = devs.map(d => d.a * .85 * P / floorM2 / Math.PI);
+      let hit = 0, all = 0;
+      for (let y = 4; y < 320; y += 6) for (let x = 4; x < 420; x += 6) {
+        if (!inside(x, y)) continue;
+        all++; if (devs.some((d, i) => (d.x - x) ** 2 + (d.y - y) ** 2 <= r2[i])) hit++;
+      }
+      per.push(all ? Math.round(hit / all * 100) : 0); hitT += hit; allT += all;
+    });
+    return allT ? { total: Math.round(hitT / allT * 100), per } : null;
+  }
+  const covStart = (k, f) => (k === 0 ? [] : f > 0 && k === 1 ? [[310, 230]] : (COV_SPOTS[Math.min(k, 4) - 1] || []).slice(0, k));
+  function estimateCoverage({ floorUnits, areas, floorM2, ping }) {
+    return coverageOf(covRooms(layoutIndex(ping)), floorUnits.map((k, f) => covStart(k, f).map(([x, y], i) => ({ x, y, a: f === 0 && i === 0 ? areas[0] : areas[1] }))), floorM2);
+  }
+
   function mount(root, opts = {}) {
     const st = { mode: 'rec', step: 0, flat: false, pos: [], seg: 0 };
     const STATIC = { range: 115 };
     if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME${opts.draggable ? '<em class="q-live"><i></i>可互動</em>' : ''}</span><div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div></div>
-      <div class="q-note" aria-live="polite"><b></b><span></span></div>${opts.action ? `<button class="q-go" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>${opts.action.label}</button>` : ''}
+      <div class="q-note${opts.draggable ? ' q-note-cov' : ''}" aria-live="polite"><b></b><span></span>${opts.draggable ? '<div class="q-cov" hidden><small></small><b></b><i><em></em></i><span class="q-cov-f"></span></div>' : ''}</div>${opts.action ? `<button class="q-go" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>${opts.action.label}</button>` : ''}
       <svg class="scene-svg" viewBox="0 30 740 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"><defs></defs><g class="hs-house"></g><g class="hs-dyn"></g><g class="hs-cursor"></g><g class="hs-up"></g><g class="hs-top"></g></svg>
       <div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>`;
     else
@@ -170,6 +195,18 @@
         + `<text x="${top[0]}" y="${y + 17.5}" font-size="12.5" font-weight="700" fill="${host ? '#fff' : '#2459ed'}" text-anchor="middle">${lbl}</text></g>`;
     };
     // Coverage clouds, devices and the fake cursor (redrawn while devices glide).
+    // 推薦結果: whole-home estimated coverage in the note card (tells the page too, so the picked card follows)
+    function covUpdate() {
+      const box = root.querySelector('.q-cov'); if (!box) return;
+      const counts = cfg.floorUnits || [];
+      const res = cfg.areas && st.posBy ? coverageOf(covRooms(st.layout || 0), counts.map((k, f) => (st.posBy[f] || []).slice(0, k).map((q, i) => ({ x: q.x, y: q.y, a: f === 0 && i === 0 ? cfg.areas[0] : cfg.areas[1] }))), cfg.floorM2) : null;
+      if (!res) { box.hidden = true; return; }
+      box.hidden = false; box.dataset.lv = res.total >= 80 ? 'good' : res.total >= 50 ? 'ok' : 'low';
+      box.querySelector('small').textContent = '全屋估計覆蓋率';
+      box.querySelector('b').textContent = res.total + '%';
+      box.querySelector('em').style.width = res.total + '%';
+      if (opts.onCoverage && res.total !== covUpdate.last) { covUpdate.last = res.total; opts.onCoverage(res.total); }
+    }
     function drawDyn(dragging) {
       const d = opts.static ? STATIC : DEMOS[st.mode][st.step], r = d.range * 1.25;
       let s = '';
@@ -196,6 +233,7 @@
         const c = p(st.pos[0].x, st.pos[0].y, 20);
         gCur.innerHTML = `<g transform="translate(${c[0] + 6} ${c[1] - 4}) scale(${dragging ? .9 : 1})"><path d="M0 0 L0 22 L6 16 L10 26 L14 24 L10 14 L18 14 Z" fill="#1d2633" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></g>`;
       } else gCur.innerHTML = '';
+      if (opts.draggable) covUpdate();
     }
 
     function setCard(d) {
@@ -354,7 +392,7 @@
     }
     const gUp = svg.querySelector('.hs-up'), gTop = svg.querySelector('.hs-top');
     if (opts.static) {
-      const setNote = (t, sub) => { root.querySelector('.q-note b').textContent = t; root.querySelector('.q-note span').textContent = sub || ''; };
+      const setNote = (t, sub) => { root.querySelector('.q-note > b').textContent = t; root.querySelector('.q-note > span').textContent = sub || ''; };
       setNote(opts.title || '', opts.sub);
       drawHouse(); drawStatic();
       if (opts.draggable) { zoomCur = 1; setVB(1); } // 推薦結果: as large as the panel allows
@@ -472,7 +510,7 @@
     drawHouse(); play(0);
     return { setMode(m) { if (m === st.mode || !DEMOS[m]) return; st.mode = m; play(0); } };
   }
-  window.FPWHomeScene = { mount, layoutName: ping => LAYOUTS[layoutIndex(ping)].name,
+  window.FPWHomeScene = { mount, estimateCoverage, layoutName: ping => LAYOUTS[layoutIndex(ping)].name,
     // shared with the 3D background (home-scene-3d.js), which falls back to this 2D drawing
     _data: { LAYOUTS, USE_ROOMS, DEMOS, CARDS, STEP_MS, layoutIndex } };
 })();
