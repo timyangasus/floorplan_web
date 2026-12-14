@@ -337,11 +337,11 @@
     const spec = m => [`WiFi ${m.wifi}`, `${m.bands} 頻`, m.ai ? 'AI 核心' : '', m.special !== '無' ? m.special : ''].filter(Boolean).join(' · ');
     const bundleCard = (b, i) => `<article class="rs-card${sel && bundleKey(b) === bundleKey(sel) ? ' on' : ''}" data-pick="${i}" tabindex="0">
         <div class="rs-no">${String(i + 1).padStart(2, '0')}</div>
-        <div class="rs-body"><h3>${roleLabel(b)}</h3>
-          ${b.boost || b.reserved ? '<div class="rs-tags"><span class="rs-promo">本期主打</span></div>' : ''}
+        <div class="rs-body"><h3>${roleLabel(b)}${b.boost || b.reserved ? '<span class="rs-promo">本期主打</span>' : ''}</h3>
+          <span class="rs-line">共 ${b.N} 台${b.floorUnits.length > 1 ? ` · ${b.floorUnits.map((k, f) => `${f + 1}F ${k} 台`).join(' · ')}` : b.N > 1 ? ` · 1 主機＋${b.N - 1} 節點` : ''}</span>
         </div>
-        <div class="rs-side">${covBox(covB(b))}<small>${b.N} 台 · ${b.floorUnits.length > 1 ? b.floorUnits.map((k, f) => `${f + 1}F ${k}`).join(' · ') : `1 主機${b.N > 1 ? `＋${b.N - 1} 節點` : ''}`}</small></div>
-        <div class="rs-actions">${cartBtn(`data-buy-bundle="${i}"`)}<button class="btn btn-sm" data-try="${i}">${tryLabel(b)}</button></div>
+        <div class="rs-side">${covBox(covB(b))}</div>
+        <div class="rs-actions"><button class="btn btn-sm btn-ghost" data-try="${i}">${tryLabel(b)}</button>${cartBtn(`data-buy-bundle="${i}"`)}</div>
       </article>`;
     // 機種榜：一型一筆、不顯示台數（spec §12.5）；右側是只放 1 台時的全屋覆蓋率
     // 覆蓋率：與右側住宅圖同一套算法（FPWHomeScene.estimateCoverage，裝置在預設位置時的全屋估計），所以選到的卡片
@@ -353,16 +353,15 @@
     };
     const modelUnits = () => Array.from({ length: u.floors }, (_, f) => (f === 0 ? 1 : 0));
     const covB = b => covFor(b.floorUnits, [b.r.area, b.n.area]), covM = m => covFor(modelUnits(), [m.m.area, m.m.area]);
-    const covBox = v => `<span class="rs-cov"><b>${v}%</b><small>全屋覆蓋率</small></span>`;
+    const covBox = v => `<span class="rs-cov"><small>覆蓋率</small><b>${v}%</b></span>`;
     const modelCard = (m, i) => `<article class="rs-card rs-model" data-pickm="${i}" tabindex="0">
         <div class="rs-no">${i + 1}</div>
         <img class="rs-img" src="${productImg(m.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-        <div class="rs-body"><h3>${esc(m.id)}</h3>
-          ${m.active ? '<div class="rs-tags"><span class="rs-promo">本期主打</span></div>' : ''}
+        <div class="rs-body"><h3>${esc(m.id)}${m.active ? '<span class="rs-promo">本期主打</span>' : ''}</h3>
           <span class="rs-line">${spec(m.m)}</span>
         </div>
-        <div class="rs-side">${covBox(covM(m))}<small>放 1 台時</small></div>
-        <div class="rs-actions"><button class="rs-detail" data-model="${esc(m.id)}">查看機種詳情</button>${cartBtn(`data-buy-model="${esc(m.id)}"`)}${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}</div>
+        <div class="rs-side">${covBox(covM(m))}</div>
+        <div class="rs-actions">${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}<button class="rs-detail" data-model="${esc(m.id)}">查看機種詳情</button>${cartBtn(`data-buy-model="${esc(m.id)}"`)}</div>
       </article>`;
     const B_SHOW = 3, M_SHOW = 3; // both lists: top 3, the rest folded
     el.innerHTML = `<div class="page"><div class="v25 rs">

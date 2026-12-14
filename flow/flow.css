@@ -1641,3 +1641,16 @@ body.has-3d .s3-host .q-cov { -webkit-backdrop-filter: blur(12px); backdrop-filt
 .q-cov em { border-radius: 4px; }
 .q-cov-f { display: block; margin-top: 8px; font-size: 13px; color: #56667d; font-variant-numeric: tabular-nums; }
 .q-cov-f:empty { display: none; }
+/* 卡片 v3（依設計稿）：標題旁接本期主打、右側「覆蓋率」小標＋大數字、分隔線下一列靠右的按鈕 */
+.rs-card { align-items: center; row-gap: 14px; padding: 18px 20px 14px; }
+.rs-card .rs-no { align-self: start; font-size: 20px; }
+.rs-card .rs-img { width: 64px; height: 64px; object-fit: contain; }
+.rs-model { grid-template-columns: 26px 72px 1fr auto; }
+.rs-card h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 18px; }
+.rs-card h3 .rs-promo { font-size: 12.5px; font-weight: 600; line-height: 1.6; background: #fff1e0; color: #9a530a; border-radius: 6px; padding: 2px 8px; }
+.rs-card .rs-line { margin-top: 6px; }
+.rs-cov { align-items: flex-start; }
+.rs-cov small { font-size: 13px; color: #56667d; }
+.rs-cov b { font-size: 34px; line-height: 1.1; }
+.rs-card > .rs-actions { grid-column: 1 / -1; margin-top: 0; padding-top: 12px; border-top: 1px solid #e4e9f1; gap: 12px; }
+.rs-card > .rs-actions .btn-ghost { border-radius: 999px; padding-left: 18px; padding-right: 18px; }
