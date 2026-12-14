@@ -1710,3 +1710,5 @@ body.has-3d .s3-host .q-cov { -webkit-backdrop-filter: blur(12px); backdrop-filt
 .hx-page .hx-card-recommend { box-shadow: inset 4px 0 0 #2459ed, 0 14px 36px rgba(40, 50, 110, .10); }
 .hx-page .hx-card-free { box-shadow: inset 4px 0 0 #0e9f9a, 0 14px 36px rgba(40, 50, 110, .10); }
 .hx-page .hx-card-free .hx-foot .btn:not(.btn-ghost) { background: linear-gradient(135deg, #14a99c, #0b8a84); box-shadow: 0 6px 14px rgba(14, 159, 154, .25); }
+/* 卡片頂端色帶：兩類統一同一個藍色（靠文字與圖示區分） */
+.hx-page .hx-preview > .hx-origin-free { background: linear-gradient(90deg, #1d5fe6, #3b8cff); }
