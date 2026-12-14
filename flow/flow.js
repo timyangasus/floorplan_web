@@ -772,8 +772,8 @@
       const wrap = document.createElement('div');
       wrap.className = 'ask-wrap';
       const def = '方案 ' + (store.seq + 1);
-      // two ways in (per PM mock): 上傳圖檔 / 積木拼平面圖 (default); 積木 starts from a layout close to your home
-      let source = 'blocks', template = 'two', image = null, sampleOff = false;
+      // two ways in (per PM mock): 上傳圖檔 (default) / 積木拼平面圖; 積木 starts from a layout close to your home
+      let source = 'upload', template = 'two', image = null, sampleOff = false; // 上傳圖檔 first (PM)
       const TPL = [
         ['two', '兩房', '兩房一廳一衛', '<rect x="1" y="1" width="46" height="34" fill="#F1DCA6"/><rect x="47" y="1" width="26" height="34" fill="#CFDDF2"/><rect x="1" y="35" width="26" height="26" fill="#EBCBBE"/><rect x="27" y="35" width="18" height="26" fill="#CBE6DE"/><rect x="45" y="35" width="28" height="26" fill="#CFDDF2"/>'],
         ['three', '三房', '三房兩廳兩衛', '<rect x="1" y="1" width="32" height="30" fill="#F1DCA6"/><rect x="33" y="1" width="24" height="30" fill="#F4E5BF"/><rect x="57" y="1" width="24" height="30" fill="#CFDDF2"/><rect x="1" y="31" width="80" height="8" fill="#E6E9EE"/><rect x="1" y="39" width="24" height="24" fill="#CFDDF2"/><rect x="25" y="39" width="24" height="24" fill="#CFDDF2"/><rect x="49" y="39" width="16" height="24" fill="#EBCBBE"/><rect x="65" y="39" width="8" height="24" fill="#CBE6DE"/><rect x="73" y="39" width="8" height="24" fill="#CBE6DE"/>'],
