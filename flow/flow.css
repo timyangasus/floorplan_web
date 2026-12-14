@@ -1726,3 +1726,9 @@ body .s3-host .q-note.q-note-cov { min-width: 0; width: max-content; max-width: 
 .q-note-cov .q-cov b { font-size: 24px; line-height: 1.1; margin: 0; }
 .q-note-cov .q-cov i { grid-column: 1 / -1; height: 5px; margin-top: 6px; }
 .q-note-cov .q-cov-f { grid-column: 1 / -1; margin-top: 5px; font-size: 11.5px; }
+/* 合併卡移到住宅圖右上（2D／3D 切換下方） */
+body .s3-host .q-note.q-note-cov { left: auto; right: 28px; top: 74px; }
+/* 合併卡只留套組名稱與覆蓋率：坪數台數那行、各樓層小字拿掉 */
+.q-note-cov > span, .q-note-cov .q-cov-f { display: none !important; }
+/* 住宅圖左上「MY CONNECTED HOME／可互動」不顯示（保留位置讓 2D／3D 切換留在右上） */
+.s3-host .scene-top .scene-caption { visibility: hidden; }

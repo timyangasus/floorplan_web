@@ -605,6 +605,8 @@ function boot() {
         const B = opts.draggable ? (floors ? floors.top : r.bottom - 60) - 6 : r.bottom - 54; // results: the CTA sits beside the floor chips, not above them // questionnaire: floor controls sit lower, the house keeps its size
         // questionnaire: as large as possible (it is only an illustration), allowed to run past the panel under the acrylic overlays
         if (!opts.draggable) return { w: r.width * 1.3, h: (B - T0) * 1.25, cx: r.left + r.width * .5, cy: T0 + (B - T0) * .6 }; // sits low: lower-floor plates may run off the bottom
+        // results, 2D: the flat plan fills the frame, so keep it below the note card (now at the top right)
+        if (st.flat && note) { const T = note.bottom + 10; return { w: r.width - 32, h: B - T, cx: r.left + r.width / 2, cy: (T + B) / 2 }; }
         void T1; return { w: r.width * 1.08, h: (B - T0) * 1.1, cx: r.left + r.width * .52, cy: (T0 + B) / 2 + 16 }; // results: big, may tuck under the note card
       },
     };
