@@ -1623,3 +1623,6 @@ html body .routes .route[data-demo="plan"] .route-ico { color: #0b8a84; box-shad
 .q-cov i { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: #e8edf4; overflow: hidden; }
 .q-cov em { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #f0814e, #f2c443 55%, #22b07d); transition: width .4s ease; }
 body.has-3d .s3-host .q-cov { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background: rgba(255, 255, 255, .78); }
+/* tab 選中：藍底白字 */
+.rs-tabs button.on { background: #2459ed; color: #fff; box-shadow: 0 4px 12px rgba(36, 89, 237, .3); }
+.rs-tabs button.on span { background: rgba(255, 255, 255, .25); color: #fff; }

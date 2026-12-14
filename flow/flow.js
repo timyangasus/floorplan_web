@@ -342,7 +342,9 @@
           <div class="rs-actions"><button class="btn btn-sm" data-try="${i}">${tryLabel(b)}</button>${cartBtn(`data-buy-bundle="${i}"`)}</div></div>
         <div class="rs-side"><b>${b.N} 台</b><small>${b.floorUnits.length > 1 ? b.floorUnits.map((k, f) => `${f + 1}F ${k}`).join(' · ') : `1 主機${b.N > 1 ? `＋${b.N - 1} 節點` : ''}`}</small></div>
       </article>`;
-    // 機種榜：一型一筆、不顯示台數（spec §12.5）；Z 作綜合分
+    // 機種榜：一型一筆、不顯示台數（spec §12.5）。右側顯示單台覆蓋率：一台的有效覆蓋（A × 環境折減 .85，同引擎）
+    // 佔你家室內面積的比例，最高 100%；面積模型估算，非實測
+    const oneCov = mm => Math.min(100, Math.round(mm.area * .85 / Math.max(1, u.area) * 100));
     const modelCard = (m, i) => `<article class="rs-card rs-model" data-pickm="${i}" tabindex="0">
         <div class="rs-no">${i + 1}</div>
         <img class="rs-img" src="${productImg(m.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
@@ -350,7 +352,7 @@
           ${m.active ? '<div class="rs-tags"><span class="rs-promo">本期主打</span></div>' : ''}
           <span class="rs-line">${spec(m.m)}</span>
           <div class="rs-actions">${bestFor(m.id) ? `<button class="btn btn-sm btn-ghost" data-try-model="${esc(m.id)}">${tryLabel(bestFor(m.id))}</button>` : ''}<button class="rs-detail" data-model="${esc(m.id)}">查看機種詳情</button>${cartBtn(`data-buy-model="${esc(m.id)}"`)}</div></div>
-        <div class="rs-side"><b>${m.Z.toFixed(1)}</b><small>綜合分</small></div>
+        <div class="rs-side"><b>${oneCov(m.m)}%</b><small>單台覆蓋率</small></div>
       </article>`;
     const B_SHOW = 3, M_SHOW = 3; // both lists: top 3, the rest folded
     el.innerHTML = `<div class="page"><div class="v25 rs">
@@ -371,7 +373,7 @@
       </section>
       <section class="rs-sec" id="rsSecM" role="tabpanel" aria-labelledby="rsTabM"${rsTab === 'model' ? '' : ' hidden'}>
         ${panel(chips('brand', brandOpts, state.brands, '品牌／系列') + chips('tier', tierOpts, state.tiers, '產品定位') + sortSeg('m', [['fit', '建議排序'], ['cost', '較低參考成本優先']], state.mSort, `<label class="rs-check"><input type="checkbox" id="travel" ${state.includeTravel ? 'checked' : ''}>納入旅行系列</label>`),
-          `先選擇產品定位，再決定排列方式；成本排序只比較符合篩選條件的候選。${state.mSort === 'cost' ? '成本排序：依滿足室內面積所需的同型配置參考成本由低到高（並非單台售價、不顯示金額），主打與技術世代不插隊。' : '建議排序：本期主打 → 技術世代（WiFi＋AI 核心）→ 需求與成本綜合分；主打與技術世代優先會調整順位。'}機種排行代表優先考慮哪一型號，不代表一台就能覆蓋；所需台數請看「推薦配置套組」。`, fSum([...state.brands, ...state.tiers.map(v => E.tierNames[v])], state.mSort === 'cost' ? '成本優先' : '建議排序'))}
+          `先選擇產品定位，再決定排列方式；成本排序只比較符合篩選條件的候選。${state.mSort === 'cost' ? '成本排序：依滿足室內面積所需的同型配置參考成本由低到高（並非單台售價、不顯示金額），主打與技術世代不插隊。' : '建議排序：本期主打 → 技術世代（WiFi＋AI 核心）→ 需求與成本綜合分；主打與技術世代優先會調整順位。'}機種排行代表優先考慮哪一型號，不代表一台就能覆蓋；單台覆蓋率＝一台的有效覆蓋面積佔室內面積的比例（面積模型估算，非實測）。所需台數請看「推薦配置套組」。`, fSum([...state.brands, ...state.tiers.map(v => E.tierNames[v])], state.mSort === 'cost' ? '成本優先' : '建議排序'))}
         ${models.length ? `<div class="rs-list">${models.slice(0, showMoreModels ? 10 : M_SHOW).map(modelCard).join('')}</div>
         ${models.length > M_SHOW ? `<button class="rs-more" id="moreModels">${showMoreModels ? '收起 ▴' : `查看全部 ${models.length} 款 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前品牌與定位篩選的機種；請放寬篩選。</div>'}
       </section>
