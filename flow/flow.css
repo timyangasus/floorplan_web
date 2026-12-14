@@ -1589,3 +1589,8 @@ html body .routes .route[data-demo] .route-text strong { font-size: 20px; margin
 html body .routes .route[data-demo] .route-text small { padding-right: 0; font-size: 13.5px; line-height: 1.55; }
 html body .routes .route[data-demo] .route-id { top: 18px; right: 18px; }
 @media (max-width: 560px) { html body .routes .route[data-demo] { aspect-ratio: auto; min-height: 220px; gap: 14px; } html body .routes .route[data-demo] .route-ico { width: 60px; height: 60px; } }
+/* 自行配置與模擬 卡片也改藍色系（較亮的天藍，和需求分析的深藍區分） */
+html body .routes .route[data-demo="plan"] { background: linear-gradient(135deg, #3fa2ff, #1f72e0); box-shadow: 0 6px 18px rgba(31, 114, 224, .14); }
+html body .routes .route[data-demo="plan"]:is(:hover, .active) { background: linear-gradient(135deg, #1f86f0, #0f56c0); box-shadow: 0 12px 28px rgba(31, 114, 224, .28); }
+body.has-3d .routes .route[data-demo="plan"] { background: linear-gradient(90deg, #1f72e0 0%, #3a92f5 40%, rgba(63, 162, 255, .34) 100%); box-shadow: 0 10px 30px rgba(31, 114, 224, .16), inset 0 1px 0 rgba(255, 255, 255, .4); }
+body.has-3d .routes .route[data-demo="plan"]:is(:hover, .active) { background: linear-gradient(90deg, #0f56c0 0%, #1f86f0 42%, rgba(31, 134, 240, .42) 100%); }
