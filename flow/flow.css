@@ -1591,3 +1591,23 @@ html body .routes .route[data-demo] .route-id { top: 18px; right: 18px; }
 @media (max-width: 560px) { html body .routes .route[data-demo] { aspect-ratio: auto; min-height: 220px; gap: 14px; } html body .routes .route[data-demo] .route-ico { width: 60px; height: 60px; } }
 /* 自行配置與模擬 卡片維持綠色，icon 跟著用綠色 */
 html body .routes .route[data-demo="plan"] .route-ico { color: #0b8a84; box-shadow: 0 6px 16px rgba(6, 112, 106, .2); }
+/* 推薦結果：套組／機種排行改成兩個 tab（預設套組）；tab 已有標題，區塊內的 h3 不重複 */
+.rs-tabs { display: flex; gap: 4px; margin: 18px 0 16px; border-bottom: 1px solid #dfe5ee; }
+.rs-tabs button { position: relative; background: none; border: 0; padding: 10px 16px 12px; font-size: 16px; font-weight: 700; color: #6a7a90; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.rs-tabs button span { font-size: 12px; font-weight: 600; background: #eef1f6; color: #6a7a90; border-radius: 999px; padding: 1px 8px; }
+.rs-tabs button:hover { color: #182537; }
+.rs-tabs button.on { color: #2459ed; }
+.rs-tabs button.on span { background: #eef3ff; color: #2459ed; }
+.rs-tabs button.on::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #2459ed; }
+.rs-tabs button:focus-visible { outline: 2px solid #9cc0ff; outline-offset: -2px; border-radius: 8px; }
+.rs-sec[role=tabpanel] .rs-head h3 { display: none; }
+/* 推薦結果住宅圖：本層估計覆蓋率（依裝置位置即時計算，拖曳會變） */
+.q-cov { position: absolute; right: 28px; top: 74px; z-index: 2; min-width: 150px; padding: 10px 14px 12px; border-radius: 11px; border: 1px solid #e2e9f4; background: #ffffffed; box-shadow: 0 10px 25px #334c6b0a; }
+.q-cov[hidden] { display: none; }
+.q-cov small { display: block; font-size: 12px; color: #56667d; }
+.q-cov b { display: block; font-size: 24px; line-height: 1.2; color: #12936b; font-variant-numeric: tabular-nums; }
+.q-cov[data-lv="ok"] b { color: #c98a12; }
+.q-cov[data-lv="low"] b { color: #d9573a; }
+.q-cov i { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: #e8edf4; overflow: hidden; }
+.q-cov em { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #f0814e, #f2c443 55%, #22b07d); transition: width .4s ease; }
+body.has-3d .s3-host .q-cov { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background: rgba(255, 255, 255, .78); }

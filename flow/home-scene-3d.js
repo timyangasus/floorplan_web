@@ -488,7 +488,7 @@ function boot() {
     if (Math.abs(df) > .003) { heatMat.uniforms.uOn.value += df * .1; need = true; }
     let sig = devs.length + ':' + R.toFixed(3) + ':' + cur.sel;
     devs.forEach(d => { sig += `|${d.x.toFixed(1)},${d.y.toFixed(1)}`; if (n - (d.born || 0) < 1800) need = true; });
-    if (sig !== lastSig) { lastSig = sig; need = true; }
+    if (sig !== lastSig) { lastSig = sig; need = true; if (cur.onCov) cur.onCov(devs, R / S); }
     heatMat.uniforms.uTime.value = t; gridMat.uniforms.uTime.value = t;
     for (let i = 0; i < MAX; i++) {
       const d = devs[i], m = d ? devMesh(i) : devPool[i];
@@ -557,10 +557,10 @@ function boot() {
     setTheme(opts.static ? 'q' : 'base');
     if (!root || root.closest('.login-page')) return SVG.mount(root, opts);
     const st = { mode: 'rec', step: 0, flat: false, pos: [], vf: 0 };
-    const STATIC = { range: 115 };
+    const STATIC = { range: 115 }, COV_MIN = .15; // COV_MIN: signal level counted as covered (floor heat past the faint pink edge)
     if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME${opts.draggable ? '<em class="q-live"><i></i>可互動</em>' : ''}</span>${TOGGLE}</div>
       <div class="q-note" aria-live="polite"><b></b><span></span></div>${opts.action ? `<button class="q-go" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>${opts.action.label}</button>` : ''}
-      <div class="s3-layer" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"></div><div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>`;
+      <div class="s3-layer" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"></div><div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>${opts.draggable ? '<div class="q-cov" hidden aria-live="polite"><small></small><b></b><i><em></em></i></div>' : ''}`;
     else root.innerHTML = `<div class="demo-left"><div class="scene-step" role="tablist" aria-label="功能特色"></div>
         <div class="float-note" aria-live="polite"><span class="fn-step"></span><b></b><span class="fn-sub"></span></div>${TOGGLE}</div>
       <div class="demo-right"><div class="demo-card" aria-hidden="true"></div></div>
@@ -579,6 +579,24 @@ function boot() {
       zoom: () => zoomT,
       range: () => (opts.static ? STATIC.range : (DEMOS[st.mode][st.step].range || 0)) * 1.25 * 1.5 * S,
       devs: () => (opts.noDevices ? [] : st.pos),
+      // estimated coverage of the floor on screen: share of the rooms that gets a usable
+      // signal (past the faint edge) from the nearest device, with the same linear falloff as the floor heat
+      onCov: opts.draggable ? (devs, Rp) => {
+        const box = q('.q-cov'); if (!box) return;
+        if (!devs.length || Rp <= 0) { box.hidden = true; return; }
+        const reach = Rp * (1 - COV_MIN); let hit = 0, all = 0;
+        const inside = (x, y) => !rooms || !rooms.length || rooms.some(r => x >= r.x * r.K && x <= (r.x + r.w) * r.K && y >= r.y * r.K && y <= (r.y + r.d) * r.K);
+        for (let y = 4; y < 320; y += 6) for (let x = 4; x < 420; x += 6) {
+          if (!inside(x, y)) continue; // only the rooms count, not the plot around the house
+          all++; if (devs.some(d => (d.x - x) ** 2 + (d.y - y) ** 2 <= reach * reach)) hit++;
+        }
+        if (!all) { box.hidden = true; return; }
+        const pct = Math.round(hit / all * 100);
+        box.hidden = false; box.dataset.lv = pct >= 90 ? 'good' : pct >= 70 ? 'ok' : 'low';
+        box.querySelector('small').textContent = (cfg.floors > 1 ? `${(st.vf || 0) + 1}F ` : '') + '估計覆蓋率';
+        box.querySelector('b').textContent = pct + '%';
+        box.querySelector('em').style.width = pct + '%';
+      } : null,
       fitRect() {
         const r = root.getBoundingClientRect(); if (!r.width) return null;
         if (!opts.static) return { w: r.width * 1.34, h: VH * .9, cx: r.left + r.width * .27, cy: VH * .55 }; // home: big, bleeding off the screen and under the start buttons

@@ -310,9 +310,10 @@
   }
 
 
-  // ── 2_010 Results（v2.5 版型：左側推薦配置套組在上、推薦機種排行在下；右側住宅圖顯示所選套組）──
+  // ── 2_010 Results（v2.5 版型：左側「推薦配置套組／推薦機種排行」兩個 tab，預設套組；右側住宅圖顯示所選套組）──
   const BRANDS = ['ASUS', 'ROG', 'TUF'], TIERS = ['入門', '中階', '高階'];
   const RS_FILTERS = { brand: ['brands', BRANDS], tier: ['tiers', TIERS], bbrand: ['bBrands', BRANDS], btier: ['bTiers', TIERS] };
+  let rsTab = 'bundle'; // 推薦配置套組 / 推薦機種排行 tabs; opens on the bundles
   function renderResults(el) {
     const { u, models, bundles, allBundles } = results();
     const bestFor = id => allBundles.find(b => b.r.id === id) || null;
@@ -357,14 +358,18 @@
       <div class="rs-title"><h2 class="v25-h2">為你的家推薦的設備</h2><button class="rs-edit" id="edit">修改需求</button></div>
       <div class="rs-req"><span><b>你的需求</b>${esc(req)}</span></div>
       ${u.country !== 'TW' ? '<div class="card empty">此地區尚未建立價表與可推薦機種，請改選台灣。</div>' : `
-      <section class="rs-sec">
+      <div class="rs-tabs" role="tablist" aria-label="推薦內容">
+        <button role="tab" id="rsTabB" aria-controls="rsSecB" aria-selected="${rsTab === 'bundle'}" class="${rsTab === 'bundle' ? 'on' : ''}" data-rs-tab="bundle">推薦配置套組<span>${bundles.length}</span></button>
+        <button role="tab" id="rsTabM" aria-controls="rsSecM" aria-selected="${rsTab === 'model'}" class="${rsTab === 'model' ? 'on' : ''}" data-rs-tab="model">推薦機種排行<span>${models.length}</span></button>
+      </div>
+      <section class="rs-sec" id="rsSecB" role="tabpanel" aria-labelledby="rsTabB"${rsTab === 'bundle' ? '' : ' hidden'}>
         <div class="rs-head"><h3>推薦配置套組<span>${bundles.length}</span></h3><small>主機＋Node 一次搭好，台數依面積逐層估算</small></div>
         ${panel(chips('bbrand', brandOpts, state.bBrands, '主機品牌／系列') + chips('btier', tierOpts, state.bTiers, '主機產品定位') + sortSeg('b', [['fit', '建議排序'], ['cost', '較低整組參考成本優先']], state.bSort),
           `僅篩選主路由器；Node 依空間與需求搭配，可跨系列與定位。${state.bSort === 'cost' ? '成本排序：依整組參考成本由低到高（不顯示金額），主打不插隊。' : '建議排序：依需求適配、整組參考成本與本期主打加權。'}台數為面積模型估算（每層至少 1 台、最多 6 台），非實測保證。`)}
         ${bundles.length ? `<div class="rs-list">${bundles.slice(0, showBundles ? 10 : B_SHOW).map(bundleCard).join('')}</div>
         ${bundles.length > B_SHOW ? `<button class="rs-more" id="moreBundles">${showBundles ? '收起 ▴' : `查看全部 ${bundles.length} 組 ▾`}</button>` : ''}` : '<div class="card empty">沒有符合目前主機篩選的配置；請放寬篩選。</div>'}
       </section>
-      <section class="rs-sec">
+      <section class="rs-sec" id="rsSecM" role="tabpanel" aria-labelledby="rsTabM"${rsTab === 'model' ? '' : ' hidden'}>
         <div class="rs-head"><h3>推薦機種排行<span>${models.length}</span></h3><small>優先考慮哪一型號（不代表一台就能覆蓋）</small></div>
         ${panel(chips('brand', brandOpts, state.brands, '品牌／系列') + chips('tier', tierOpts, state.tiers, '產品定位') + sortSeg('m', [['fit', '建議排序'], ['cost', '較低參考成本優先']], state.mSort, `<label class="rs-check"><input type="checkbox" id="travel" ${state.includeTravel ? 'checked' : ''}>納入旅行系列</label>`),
           `先選擇產品定位，再決定排列方式；成本排序只比較符合篩選條件的候選。${state.mSort === 'cost' ? '成本排序：依滿足室內面積所需的同型配置參考成本由低到高（並非單台售價、不顯示金額），主打與技術世代不插隊。' : '建議排序：本期主打 → 技術世代（WiFi＋AI 核心）→ 需求與成本綜合分；主打與技術世代優先會調整順位。'}所需台數請看「推薦配置套組」。`)}
@@ -388,9 +393,19 @@
       scene.update({ p: state.p, top: state.top, floors: state.floors, n: 1, ping: state.area / PING, floorUnits: Array.from({ length: state.floors }, (_, f) => (f === 0 ? 1 : 0)), names: [m.id, m.id] });
       scene.setNote(`機種 ${m.id}`, '從 1 台開始試擺 · 所需台數請看「推薦配置套組」');
     };
-    show(sel);
+    if (rsTab === 'model' && models[0]) { showModel(models[0]); ctaBundle = bestFor(models[0].id); } else show(sel);
     $('back').onclick = () => go('needs');
     $('edit').onclick = () => go('home-size');
+    el.querySelectorAll('[data-rs-tab]').forEach(b => (b.onclick = () => {
+      if (rsTab === b.dataset.rsTab) return;
+      rsTab = b.dataset.rsTab;
+      el.querySelectorAll('[data-rs-tab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+      $('rsSecB').hidden = rsTab !== 'bundle'; $('rsSecM').hidden = rsTab !== 'model';
+      // the house follows the tab: the chosen set, or the top-ranked model
+      if (rsTab === 'bundle') { show(ctaBundle = currentBundle(bundles)); el.querySelectorAll('[data-pick]').forEach(c => c.classList.toggle('on', bundles[+c.dataset.pick] === ctaBundle)); }
+      else if (models[0]) { const c = el.querySelector('[data-pickm="0"]'); el.querySelectorAll('.rs-card').forEach(x => x.classList.toggle('on', x === c)); showModel(models[0]); ctaBundle = bestFor(models[0].id); }
+      if (scene) scene.drop();
+    }));
     el.querySelectorAll('[data-f]').forEach(b => (b.onclick = () => {
       const [key, all] = RS_FILTERS[b.dataset.f], v = b.dataset.v;
       if (!v) state[key] = [];
