@@ -413,7 +413,7 @@ function boot() {
   const ghostLine = new THREE.LineBasicMaterial({ color: '#7f8db0', transparent: true, opacity: .62, depthWrite: false });
   const ghostFill = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .2, depthWrite: false });
   const ghostSlab = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .42, roughness: .4, depthWrite: false });
-  const ghostLineUp = new THREE.LineBasicMaterial({ color: '#8a97b6', transparent: true, opacity: .4, depthWrite: false });
+  const ghostLineUp = new THREE.LineBasicMaterial({ color: '#8a97b6', transparent: true, opacity: .3, depthWrite: false });
   const ghostFillUp = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .07, depthWrite: false });
   const ghostSlabUp = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .12, roughness: .4, depthWrite: false }); // floors above stay light, so the floor on screen still reads through them
   let ghostProto = null, ghostFor = -1;
@@ -440,6 +440,8 @@ function boot() {
       const L = up ? ghostLineUp : ghostLine;
       const se = new THREE.LineSegments(slabE, L); se.position.y = -.07;
       const lines = new THREE.LineSegments(lg, L); lines.renderOrder = 3;
+      // floors above the real one: bare lines only (no glass), so nothing washes over the floor on screen
+      if (up) { g.add(se, lines); return g; }
       g.add(slab, se, lines);
       fills.forEach(f => { const w = new THREE.Mesh(f, up ? ghostFillUp : ghostFill); w.renderOrder = 2; g.add(w); });
       return g;
