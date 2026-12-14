@@ -1603,3 +1603,15 @@ html body .routes .route[data-demo]:hover .route-go { transform: translateX(3px)
 /* rows sit over the 3D house: a light frosted wash keeps the text readable without turning back into cards */
 html body .routes .route[data-demo] { background: rgba(255,255,255,.5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 html body .routes .route[data-demo]:hover, html body .routes .route[data-demo].active { background: linear-gradient(90deg, rgba(255,255,255,.92), rgba(255,255,255,.6)); }
+/* v2: rows were too faint over the 3D house — solid white panels, a clear border and always-filled arrow buttons */
+html body .routes { gap: 12px; }
+html body .routes-lbl { border-bottom: 0; padding-bottom: 0; color: #5b6b85; font-weight: 600; }
+html body .routes .route[data-demo] { background: #fff; border: 1px solid #d5dce6; border-radius: 12px; box-shadow: 0 6px 20px rgba(24, 37, 55, .08); padding: 20px 20px 20px 24px; overflow: hidden; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html body .routes .route[data-demo]::before { top: 0; bottom: 0; left: 0; width: 4px; border-radius: 0; }
+html body .routes .route[data-demo]:hover, html body .routes .route[data-demo].active { background: #fff; box-shadow: 0 10px 28px rgba(24, 37, 55, .14); }
+html body .routes .route[data-demo="rec"].active { border-color: #9db7f7; }
+html body .routes .route[data-demo="plan"].active { border-color: #8fd1ca; }
+html body .routes .route-go { width: 44px; height: 44px; border: 0; color: #fff; }
+html body .routes .route[data-demo="rec"] .route-go { background: #2459ed; }
+html body .routes .route[data-demo="plan"] .route-go { background: #0b8a84; }
+html body .routes .route[data-demo] .route-no { color: #5b6b85; }
