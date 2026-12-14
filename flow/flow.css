@@ -1732,3 +1732,7 @@ body .s3-host .q-note.q-note-cov { left: auto; right: 28px; top: 74px; }
 .q-note-cov > span, .q-note-cov .q-cov-f { display: none !important; }
 /* 住宅圖左上「MY CONNECTED HOME／可互動」不顯示（保留位置讓 2D／3D 切換留在右上） */
 .s3-host .scene-top .scene-caption { visibility: hidden; }
+/* 品牌：ASUS ｜ Signal Sight（Sight 粗體） */
+.home2-brand { align-items: center; }
+.home2-brand-sep { width: 1.5px; height: 24px; background: rgba(24, 37, 55, .28); border-radius: 1px; }
+.home2-brand-name b { font-weight: 800; }

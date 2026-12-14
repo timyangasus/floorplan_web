@@ -163,7 +163,7 @@
   function renderHome(el) {
     el.innerHTML = `<div class="home2">
       <section class="home2-left">
-        <div class="home2-brand"><span class="home2-brand-mark">ASUS</span><span class="home2-brand-name">Floor Plan</span></div>
+        <div class="home2-brand"><span class="home2-brand-mark">ASUS</span><i class="home2-brand-sep" aria-hidden="true"></i><span class="home2-brand-name">Signal <b>Sight</b></span></div>
         <div class="home2-eyebrow">PLAN YOUR PERFECT WI-FI</div>
         <h1 class="home2-title">你的空間，<br><span>理想的連線</span></h1>
         <p class="home2-intro">找到適合你家的 Wi-Fi 配置。<br>從需求出發，或直接探索設備的最佳位置。</p>
@@ -1288,7 +1288,7 @@
       pg.setAttribute('role', 'dialog'); pg.setAttribute('aria-modal', 'true'); pg.setAttribute('aria-labelledby', 'lgTitle');
       pg.innerHTML = `<button class="login-close" data-close aria-label="關閉，不登入">×</button>
         <div class="login-main">
-          <div class="login-eyebrow">ASUS WiFi Floor Plan</div>
+          <div class="login-eyebrow">ASUS Signal Sight</div>
           <h1 class="login-hero">讓每個角落都有好訊號</h1>
           <p class="login-tags">需求分析與推薦 ｜ 自行配置與模擬 ｜ 規劃紀錄雲端保存</p>
           <div class="login-card">
@@ -1332,16 +1332,16 @@
       const onKey = e => { if (e.key === 'Escape' && !w.classList.contains('busy')) close(null); };
       const av = a => `<span class="oa-av" style="background:${a.color}">${esc(a.name[0].toUpperCase())}</span>`;
       const choose = () => {
-        body.innerHTML = `<h2 id="oaTitle">選擇帳戶</h2><p class="oa-sub">以繼續前往 <b>ASUS WiFi Floor Plan</b></p>
+        body.innerHTML = `<h2 id="oaTitle">選擇帳戶</h2><p class="oa-sub">以繼續前往 <b>ASUS Signal Sight</b></p>
           <ul class="oa-list">${accts.map((a, i) => `<li><button data-acct="${i}">${av(a)}<span><b>${esc(a.name)}</b><small>${esc(a.email)}</small></span></button></li>`).join('')}
             <li><button data-other><span class="oa-av oa-av-add"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 12.5-4.3M18 14v6m-3-3h6"/></svg></span><span><b>使用其他帳戶</b></span></button></li></ul>
-          <p class="oa-legal">為了繼續操作，${n} 會將你的姓名、電子郵件地址和個人資料相片提供給 ASUS WiFi Floor Plan。（示意畫面，不會真的連線）</p>`;
+          <p class="oa-legal">為了繼續操作，${n} 會將你的姓名、電子郵件地址和個人資料相片提供給 ASUS Signal Sight。（示意畫面，不會真的連線）</p>`;
         body.querySelectorAll('[data-acct]').forEach(b => (b.onclick = () => signIn(accts[+b.dataset.acct])));
         body.querySelector('[data-other]').onclick = other;
         body.querySelector('[data-acct]').focus();
       };
       const other = () => {
-        body.innerHTML = `<h2 id="oaTitle">登入</h2><p class="oa-sub">繼續前往 <b>ASUS WiFi Floor Plan</b></p>
+        body.innerHTML = `<h2 id="oaTitle">登入</h2><p class="oa-sub">繼續前往 <b>ASUS Signal Sight</b></p>
           <label class="oa-field"><input id="oaEmail" type="email" placeholder=" " value="demo.user@${domain}" autocomplete="off"><span>電子郵件地址或電話號碼</span></label>
           <div class="oa-acts"><button class="oa-link" data-back>返回</button><button class="oa-next" data-next>繼續</button></div>`;
         const inp = body.querySelector('#oaEmail'); inp.focus(); inp.select();
@@ -1561,7 +1561,7 @@
     const TITLES = { home: '首頁', needs: '偏好設定', care: '偏好設定', 'home-size': '偏好設定', results: '推薦結果', model: '機種詳情', exit: '前往購買', plans: '我的規劃', floorplan: '居家配置' };
     $('pageTitle').textContent = TITLES[s.id] || '';
     document.querySelector('.app').classList.toggle('editor', s.id === 'floorplan' && NEW_EDITOR);
-    document.title = 'ASUS WiFi Floor Plan';
+    document.title = 'ASUS Signal Sight';
   }
   if (new URLSearchParams(location.search).get('demo') === '0') document.body.classList.add('no-demo');
   // '#try' = free floor plan trial without a recommendation (used by the landing page)
