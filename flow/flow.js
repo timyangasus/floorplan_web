@@ -506,6 +506,25 @@
     $('back').onclick = () => go('results');
   }
 
+  // Loading screen while the editor opens: house outline drawing itself + progress steps; stays at least ~1.4 s
+  // so it reads as a step, and fades once the editor frame has loaded.
+  let edLoadT0 = 0;
+  function edLoading(plan) {
+    edLoadT0 = Date.now();
+    const name = plan ? esc(plan.name) : '居家配置';
+    return `<div class="ed-loading" id="edLoading" role="status" aria-live="polite">
+      <div class="ed-ld-card">
+        <svg class="ed-ld-house" viewBox="0 0 120 96" aria-hidden="true"><path class="ed-ld-wall" d="M10 88V40L60 8l50 32v48Z"/><path class="ed-ld-room" d="M10 56h44V88M54 56V40h56M80 40v48"/><circle class="ed-ld-dev" cx="34" cy="72" r="4"/><circle class="ed-ld-dev d2" cx="95" cy="64" r="4"/></svg>
+        <b>正在準備${name}</b>
+        <ol class="ed-ld-steps"><li>建立平面圖</li><li>擺放裝置</li><li>計算訊號覆蓋</li></ol>
+        <i class="ed-ld-bar"><em></em></i>
+      </div></div>`;
+  }
+  function edLoaded() {
+    const box = $('edLoading'); if (!box) return;
+    setTimeout(() => { box.classList.add('done'); setTimeout(() => box.remove(), 400); }, Math.max(0, 1400 - (Date.now() - edLoadT0)));
+  }
+
   // ── 3_010 Floor plan (embedded standalone app) ──
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
@@ -740,7 +759,16 @@
       const wrap = document.createElement('div');
       wrap.className = 'ask-wrap';
       const def = '方案 ' + (store.seq + 1);
-      let source = 'default', image = null, sampleOff = false;
+      // two ways in (per PM mock): 上傳圖檔 / 積木拼平面圖 (default); 積木 starts from a layout close to your home
+      let source = 'blocks', template = 'two', image = null, sampleOff = false;
+      const TPL = [
+        ['two', '兩房', '兩房一廳一衛', '<rect x="1" y="1" width="46" height="34" fill="#F1DCA6"/><rect x="47" y="1" width="26" height="34" fill="#CFDDF2"/><rect x="1" y="35" width="26" height="26" fill="#EBCBBE"/><rect x="27" y="35" width="18" height="26" fill="#CBE6DE"/><rect x="45" y="35" width="28" height="26" fill="#CFDDF2"/>'],
+        ['three', '三房', '三房兩廳兩衛', '<rect x="1" y="1" width="32" height="30" fill="#F1DCA6"/><rect x="33" y="1" width="24" height="30" fill="#F4E5BF"/><rect x="57" y="1" width="24" height="30" fill="#CFDDF2"/><rect x="1" y="31" width="80" height="8" fill="#E6E9EE"/><rect x="1" y="39" width="24" height="24" fill="#CFDDF2"/><rect x="25" y="39" width="24" height="24" fill="#CFDDF2"/><rect x="49" y="39" width="16" height="24" fill="#EBCBBE"/><rect x="65" y="39" width="8" height="24" fill="#CBE6DE"/><rect x="73" y="39" width="8" height="24" fill="#CBE6DE"/>'],
+        ['blank', '空白', '從空白畫布開始', ''],
+      ];
+      const tplCard = ([v, name, sub, rects]) => `<button type="button" class="np-tpl${template === v ? ' on' : ''}" data-tpl="${v}" aria-pressed="${template === v}">
+          <span class="np-tpl-pic">${rects ? `<svg viewBox="0 0 ${v === 'three' ? 82 : 74} ${v === 'three' ? 64 : 62}">${rects.replace(/<rect /g, '<rect stroke="#5b6472" stroke-width=".8" ')}</svg>` : '<i></i>'}</span>
+          <b>${name}</b><small>${sub}</small></button>`;
       const srcBtn = (v, ico, label) => `<button type="button" class="np-src" data-src="${v}">${ico}<span>${label}</span></button>`;
       wrap.innerHTML = `<div class="np" role="dialog" aria-modal="true" aria-labelledby="npTitle">
         <div class="np-head"><h2 id="npTitle">新增方案</h2><button class="np-x" data-a="0" aria-label="關閉">×</button></div>
@@ -750,7 +778,7 @@
             ${needCountry ? `<label class="np-label" for="npCountry">國家</label><select id="npCountry" class="np-input"><option value="TW">台灣</option><option value="CN">中國</option><option value="DE">歐洲 · 德國</option><option value="US">美洲 · 美國</option></select><p class="np-note">之後可以在方案中修改。</p>` : ''}
           </div>
           <div class="np-right">
-            <div class="np-srcs">${srcBtn('default', '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 4l9 6.5V20H3z"/><path d="M9 20v-6h6v6"/></svg>', '預設格局')}${srcBtn('upload', '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9H7z"/><path d="M12 15V10m-2.5 2.5L12 10l2.5 2.5"/></svg>', '上傳圖檔')}${srcBtn('blocks', '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1"/><rect x="13" y="4" width="7" height="5" rx="1"/><rect x="13" y="11" width="7" height="9" rx="1"/><rect x="4" y="15" width="7" height="5" rx="1"/></svg>', '積木拼平面圖')}</div>
+            <div class="np-srcs">${srcBtn('upload', '<svg viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9H7z"/><path d="M12 15V10m-2.5 2.5L12 10l2.5 2.5"/></svg>', '上傳圖檔')}${srcBtn('blocks', '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1"/><rect x="13" y="4" width="7" height="5" rx="1"/><rect x="13" y="11" width="7" height="9" rx="1"/><rect x="4" y="15" width="7" height="5" rx="1"/></svg>', '積木拼平面圖')}</div>
             <div class="np-pane" id="npPane"></div>
           </div>
         </div>
@@ -762,7 +790,10 @@
         wrap.querySelectorAll('.np-src').forEach(b => b.classList.toggle('on', b.dataset.src === source));
         const P = q('#npPane');
         if (source === 'default') P.innerHTML = `<div class="np-info"><b>${layoutFrom ? `沿用「${esc(layoutFrom.name)}」的格局` : '使用示意格局'}</b><p>${layoutFrom ? '牆面與平面圖沿用目前方案，裝置換成這一組。' : needCountry ? '自動產生簡單的示意格局，進入後可放置路由器並調整牆面。' : '依你填的坪數與樓層自動產生簡單格局，裝置已擺好，可直接拖曳調整。'}</p></div>`;
-        else if (source === 'blocks') P.innerHTML = '<div class="np-info"><b>用房間積木拼出你家</b><p>進入後從右側加入客廳、臥室、廚房等房間，拖曳排好位置，系統會自動產生牆面。</p></div>';
+        else if (source === 'blocks') {
+          P.innerHTML = `<div class="np-label np-tpl-lbl">選一個接近你家的格局</div><div class="np-tpls">${TPL.map(tplCard).join('')}</div>`;
+          P.querySelectorAll('[data-tpl]').forEach(b => (b.onclick = () => { template = b.dataset.tpl; pane(); }));
+        }
         else if (!image && !sampleOff && window.FPW_SAMPLE_PLAN) {
           // Upload starts with a sample floor plan; × swaps it for the user's own file.
           image = { ...window.FPW_SAMPLE_PLAN, sample: true }; pane(); return;
@@ -789,7 +820,9 @@
       const done = ok => {
         document.removeEventListener('keydown', onKey); wrap.remove();
         if (!ok) return resolve(null);
-        resolve({ name: q('#npName').value.trim() || def, country: needCountry ? q('#npCountry').value : null, source, image });
+        // 兩房／三房 open as a ready house (walls drawn); 空白 opens the empty 積木 canvas
+        const src = source === 'blocks' && template !== 'blank' ? 'default' : source;
+        resolve({ name: q('#npName').value.trim() || def, country: needCountry ? q('#npCountry').value : null, source: src, template: source === 'blocks' ? template : null, image });
       };
       const onKey = e => { if (e.key === 'Escape') done(false); };
       document.addEventListener('keydown', onKey);
@@ -801,7 +834,7 @@
   }
 
   function createPlan(b, u, layout, setup) {
-    const built = setup && setup.source !== 'default' ? { project: projectFromSetup(b, u, setup), rebuilt: false } : placeOnLayout(b, u, layout);
+    const built = setup && setup.source !== 'default' ? { project: projectFromSetup(b, u, setup), rebuilt: false } : placeOnLayout(b, u, setup && setup.template ? null : layout);
     const { project, rebuilt } = built;
     store.seq += 1;
     const plan = { id: 'pl_' + Date.now(), name: (setup && setup.name) || '方案 ' + store.seq, createdAt: Date.now(), updatedAt: Date.now(), prefs: prefsOf(), bundleId: bundleKey(b), label: bundleLabel(b), units: b.N, project, blockDraft: setup && setup.source === 'blocks' ? blockDraftFor(u) : null };
@@ -1014,11 +1047,11 @@
     if (NEW_EDITOR) {
       const canSwap = !!plan && !plan.free && !orphan;
       edView = editorView(plan, canSwap);
-      el.innerHTML = `<div class="page-full"><div class="ed-stage">${canSwap ? swapDrawer(plan) : ''}<iframe class="ed-frame" id="edFrame" title="居家配置編輯頁" src="${ED_SRC}"></iframe></div></div>`;
-      $('edFrame').onload = sendEditor;
+      el.innerHTML = `<div class="page-full"><div class="ed-stage">${canSwap ? swapDrawer(plan) : ''}<iframe class="ed-frame" id="edFrame" title="居家配置編輯頁" src="${ED_SRC}"></iframe>${edLoading(plan)}</div></div>`;
+      $('edFrame').onload = () => { sendEditor(); edLoaded(); };
       bindSwapDrawer(plan, allBundles);
       if (plan && plan.project.floors.length > 1) note = [note, `這組分在 ${plan.project.floors.length} 個樓層，點上方樓層切換查看`].filter(Boolean).join('；');
-      if (note) pendingToasts.push(setTimeout(() => toast(note), 900));
+      if (note) pendingToasts.push(setTimeout(() => toast(note), 1900)); // after the loading screen
       return;
     }
     // Devices sit on different floors; the app only shows one floor at a time, so offer a floor switcher.
