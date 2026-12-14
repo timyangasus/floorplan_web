@@ -1694,3 +1694,19 @@ body.has-3d .s3-host .q-cov { -webkit-backdrop-filter: blur(12px); backdrop-filt
 @keyframes edStep { to { opacity: 1; color: #2459ed; font-weight: 600; } }
 @keyframes edBar { to { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .ed-loading * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* 我的規劃：兩種紀錄一眼分得出來——卡片頂端整條色帶標籤（藍＝需求分析與推薦、綠＝自行配置與模擬）、
+   預覽區底色與主按鈕也跟著換色 */
+.hx-page .hx-card { overflow: hidden; border-top: 0 !important; }
+.hx-page .hx-preview { height: 176px; padding-top: 52px; border-radius: 0; }
+.hx-page .hx-preview > .hx-origin { left: 0; right: 0; top: 0; justify-content: flex-start; gap: 10px; padding: 9px 16px; border-radius: 0; font-size: 15px; font-weight: 800; letter-spacing: .02em; color: #fff; }
+.hx-page .hx-preview > .hx-origin i { width: 26px; height: 26px; border-radius: 7px; background: rgba(255, 255, 255, .22) !important; color: #fff; }
+.hx-page .hx-preview > .hx-origin i svg { width: 16px; height: 16px; }
+.hx-page .hx-preview > .hx-origin-recommend { background: linear-gradient(90deg, #1d5fe6, #3b8cff); }
+.hx-page .hx-preview > .hx-origin-free { background: linear-gradient(90deg, #0b8a84, #1fbfb0); }
+.hx-page .hx-preview.hx-recommend { background: linear-gradient(180deg, rgba(219, 231, 255, .9), rgba(240, 245, 255, .6)); }
+.hx-page .hx-preview.hx-free { background: linear-gradient(180deg, rgba(212, 244, 239, .9), rgba(238, 250, 248, .6)); }
+.hx-page .hx-preview > .tag-new { top: 9px; right: 12px; z-index: 1; }
+.hx-page .hx-card-recommend { box-shadow: inset 4px 0 0 #2459ed, 0 14px 36px rgba(40, 50, 110, .10); }
+.hx-page .hx-card-free { box-shadow: inset 4px 0 0 #0e9f9a, 0 14px 36px rgba(40, 50, 110, .10); }
+.hx-page .hx-card-free .hx-foot .btn:not(.btn-ghost) { background: linear-gradient(135deg, #14a99c, #0b8a84); box-shadow: 0 6px 14px rgba(14, 159, 154, .25); }
