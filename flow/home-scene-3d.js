@@ -4,15 +4,18 @@
 // the floor on screen, the devices and their coverage. The page's own UI floats on top as acrylic.
 // Same API as home-scene.js (mount → setMode / setNote / update / drop); falls back to that 2D
 // drawing when WebGL is not available, and for the login page art.
-import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { HorizontalTiltShiftShader } from 'three/addons/shaders/HorizontalTiltShiftShader.js';
-import { VerticalTiltShiftShader } from 'three/addons/shaders/VerticalTiltShiftShader.js';
+// Loaded as a classic (deferred) script, not a module: Chrome blocks local module files when the page is
+// opened straight from disk (file://), which silently dropped the 3D scene back to the 2D drawing.
+// Classic scripts load fine there, and import() still resolves 'three' through the page's import map.
+(async () => {
+'use strict';
+const A = 'three/addons/';
+const [THREE, { RoundedBoxGeometry }, { RoomEnvironment }, { EffectComposer }, { RenderPass }, { ShaderPass }, { OutputPass },
+  { HorizontalTiltShiftShader }, { VerticalTiltShiftShader }] = await Promise.all([
+  import('three'), import(A + 'geometries/RoundedBoxGeometry.js'), import(A + 'environments/RoomEnvironment.js'),
+  import(A + 'postprocessing/EffectComposer.js'), import(A + 'postprocessing/RenderPass.js'), import(A + 'postprocessing/ShaderPass.js'),
+  import(A + 'postprocessing/OutputPass.js'), import(A + 'shaders/HorizontalTiltShiftShader.js'), import(A + 'shaders/VerticalTiltShiftShader.js'),
+]);
 
 const SVG = window.FPWHomeScene;
 try { if (SVG && SVG._data) boot(); } catch (e) { console.warn('3D 場景無法使用，改用平面插圖', e); }
@@ -694,3 +697,4 @@ function boot() {
 
   window.FPWHomeScene = { mount, layoutName: SVG.layoutName, _data: SVG._data, is3D: true, _info: renderer.info };
 }
+})().catch(e => { console.warn('3D 場景載入失敗，改用平面插圖', e); if (window.__fpw3d) window.__fpw3d(); });
