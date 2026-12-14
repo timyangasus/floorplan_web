@@ -451,10 +451,14 @@ function boot() {
     if (!floors) { ghostPool.forEach(g => g && (g.visible = false)); return; }
     if (ghostFor !== layoutNow) { ghostPool.forEach(g => g && ghostG.remove(g)); ghostPool.length = 0; ghostProto = buildGhost(); ghostFor = layoutNow; }
     for (let f = 0; f < Math.max(floors, ghostPool.length); f++) {
-      const up = f > vf, want = f < floors && f !== vf;
-      if (want && (!ghostPool[f] || ghostPool[f].userData.up !== up)) {
+      const up = f > vf, want = f < floors && f !== vf, dist = Math.abs(f - vf), key = (up ? 'u' : 'd') + dist;
+      if (want && (!ghostPool[f] || ghostPool[f].userData.key !== key)) {
         const old = ghostPool[f]; if (old) ghostG.remove(old);
-        const g = ghostProto.make(up); g.userData.up = up; g.position.y = old ? old.position.y : f * LEVEL + (REDUCED ? 0 : 1.6); ghostG.add(g); ghostPool[f] = g; // a new floor drops onto the stack
+        const g = ghostProto.make(up); g.userData.key = key;
+        // layered depth: the floor right below the real one is pale glass, each floor further down fades toward a bare line drawing
+        const kf = up ? 1 : [0, 2.6, 1.1, .45, .2][Math.min(dist, 4)], kl = up ? 1 : [0, 1.3, 1.1, .9, .75][Math.min(dist, 4)];
+        g.traverse(o => { if (!o.material) return; o.material = o.material.clone(); o.material.opacity = Math.min(.9, o.material.opacity * (o.isLineSegments ? kl : kf)); });
+        g.position.y = old ? old.position.y : f * LEVEL + (REDUCED ? 0 : 1.6); ghostG.add(g); ghostPool[f] = g; // a new floor drops onto the stack
       }
       if (ghostPool[f]) { ghostPool[f].visible = want; ghostPool[f].userData.ty = f * LEVEL; }
     }
@@ -591,7 +595,8 @@ function boot() {
       camera.updateProjectionMatrix();
       camera.projectionMatrix.elements[8] -= view.sx; camera.projectionMatrix.elements[9] -= view.sy;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      hTilt.uniforms.r.value = vTilt.uniforms.r.value = 1 - r.cy / VH;
+      if (stk) { v3.set(0, world.position.y + .5, 0).project(camera); hTilt.uniforms.r.value = vTilt.uniforms.r.value = (v3.y + 1) / 2; } // stack: keep the real floor sharp
+      else hTilt.uniforms.r.value = vTilt.uniforms.r.value = 1 - r.cy / VH;
     }
     if (!REDUCED && cur.heatOn && cur.devs().length) need = true; // the signal waves move continuously
     if (!need) { if (cur.onFrame) cur.onFrame(n); return; }
