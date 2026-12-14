@@ -51,13 +51,13 @@ function boot() {
   const BG = new THREE.Color('#eef0f4');
   const scene = new THREE.Scene();
   scene.background = BG;
-  // Questionnaire backdrop: a soft coloured "mica" gradient with light blobs, so the acrylic cards on top read as layers
+  // Questionnaire backdrop: a soft blue-teal "mica" gradient (mostly blue) with light blobs, so the acrylic cards on top read as layers
   const bgTex = (() => {
     const c = document.createElement('canvas'); c.width = 512; c.height = 320; const g = c.getContext('2d');
-    const lin = g.createLinearGradient(0, 0, 512, 320); lin.addColorStop(0, '#dfe6fb'); lin.addColorStop(.55, '#e7e3f8'); lin.addColorStop(1, '#d9eef0');
+    const lin = g.createLinearGradient(0, 0, 512, 320); lin.addColorStop(0, '#dbe6fc'); lin.addColorStop(.55, '#e1eafa'); lin.addColorStop(1, '#d6efee');
     g.fillStyle = lin; g.fillRect(0, 0, 512, 320);
     // colour only behind the question panel (left); fades to light grey toward the floor plan
-    [[60, 60, 190, 'rgba(120,150,255,.6)'], [170, 260, 180, 'rgba(170,140,250,.45)'], [230, 40, 140, 'rgba(110,210,205,.4)'], [40, 300, 140, 'rgba(255,190,210,.35)']].forEach(([x, y, r, col]) => {
+    [[60, 60, 200, 'rgba(90,140,255,.62)'], [170, 260, 180, 'rgba(105,160,255,.5)'], [230, 40, 140, 'rgba(70,200,190,.4)'], [40, 300, 140, 'rgba(90,195,215,.34)']].forEach(([x, y, r, col]) => {
       const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 512, 320);
     });
     const fade = g.createLinearGradient(0, 0, 512, 0); fade.addColorStop(.3, 'rgba(242,243,247,0)'); fade.addColorStop(.58, 'rgba(242,243,247,1)'); fade.addColorStop(1, 'rgba(242,243,247,1)');
