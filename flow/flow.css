@@ -1738,3 +1738,5 @@ body .s3-host .q-note.q-note-cov { left: auto; right: 28px; top: 74px; }
 .home2-brand-name b { font-weight: 800; }
 /* Signal Sight 一起粗體 */
 .home2-brand-name { font-weight: 800; }
+/* 問卷：左側面板更透明、更模糊（推薦結果頁不變） */
+body.has-3d .q-split .q-main:not(:has(.rs-tabs)) { background: rgba(255, 255, 255, .34); -webkit-backdrop-filter: blur(48px) saturate(1.8); backdrop-filter: blur(48px) saturate(1.8); border-color: rgba(255, 255, 255, .62); }
