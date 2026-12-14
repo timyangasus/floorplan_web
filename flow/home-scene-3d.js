@@ -597,6 +597,8 @@ function boot() {
       camera.updateProjectionMatrix();
       camera.projectionMatrix.elements[8] -= view.sx; camera.projectionMatrix.elements[9] -= view.sy;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      const tk = REDUCED ? 0 : cur.flat ? .6 : 1.6; // depth-of-field strength: light (top-down 2D almost none)
+      hTilt.uniforms.h.value = tk / VW; vTilt.uniforms.v.value = tk / VH;
       if (stk) { v3.set(0, world.position.y + .5, 0).project(camera); hTilt.uniforms.r.value = vTilt.uniforms.r.value = (v3.y + 1) / 2; } // stack: keep the real floor sharp
       else hTilt.uniforms.r.value = vTilt.uniforms.r.value = 1 - r.cy / VH;
     }
