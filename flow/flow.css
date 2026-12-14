@@ -1736,3 +1736,5 @@ body .s3-host .q-note.q-note-cov { left: auto; right: 28px; top: 74px; }
 .home2-brand { align-items: center; }
 .home2-brand-sep { width: 1.5px; height: 24px; background: rgba(24, 37, 55, .28); border-radius: 1px; }
 .home2-brand-name b { font-weight: 800; }
+/* Signal Sight 一起粗體 */
+.home2-brand-name { font-weight: 800; }
