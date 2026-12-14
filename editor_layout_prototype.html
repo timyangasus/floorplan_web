@@ -564,6 +564,10 @@ function drawFloor() {
   const im = $('world').querySelector('img');
   if (im && !im.complete) im.onload = doFit; else doFit();
 }
+// 記住看的樓層：換套組時整頁重新載入，回來仍停在同一層（同一個方案才沿用）
+const FLOOR_KEY = 'fpw-ed-floor';
+const rememberFloor = () => { try { sessionStorage.setItem(FLOOR_KEY, JSON.stringify({ id: plan && plan.id, f: floorIdx })); } catch (e) { /* ignore */ } };
+const recallFloor = id => { try { const v = JSON.parse(sessionStorage.getItem(FLOOR_KEY) || 'null'); return v && id && v.id === id ? v.f : 0; } catch (e) { return 0; } };
 // 樓層：畫布左上一排按鈕（與問卷、推薦頁一致），取代頂列下拉
 function drawFloorChips() {
   let box = $('floorChips');
@@ -571,7 +575,7 @@ function drawFloorChips() {
   if (!EMBED || !plan) { box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = '<span class="fchips-lbl">樓層</span>' + plan.floors.map((f, i) => `<button type="button" role="tab" data-fi="${i}" aria-selected="${i === floorIdx}" class="${i === floorIdx ? 'on' : ''}" title="${f.devices.length ? escH(f.devices.map(d => d.label).join('、')) : '沒有裝置'}"><b>${escH(f.name)}</b>${f.devices.length} 台</button>`).join('');
-  box.onclick = e => { const b = e.target.closest('[data-fi]'); if (b && +b.dataset.fi !== floorIdx) { floorIdx = +b.dataset.fi; drawFloor(); } };
+  box.onclick = e => { const b = e.target.closest('[data-fi]'); if (b && +b.dataset.fi !== floorIdx) { floorIdx = +b.dataset.fi; rememberFloor(); drawFloor(); } };
 }
 function setView(mesh) {
   $('meshView').hidden = !mesh;
@@ -599,7 +603,7 @@ if (EMBED) {
     m.innerHTML = plan.floors.map((f, i) => `<button data-fi="${i}" class="${i === floorIdx ? 'on' : ''}">${escH(f.name)}<small>${f.devices.length ? escH(f.devices.map(d => d.label).join('、')) : '沒有裝置'}</small></button>`).join('');
     document.body.appendChild(m);
     const r = $('floorBtn').getBoundingClientRect(); m.style.left = r.left + 'px'; m.style.top = (r.bottom + 6) + 'px';
-    m.onclick = ev => { const b = ev.target.closest('[data-fi]'); if (b) { floorIdx = +b.dataset.fi; drawFloor(); } m.remove(); };
+    m.onclick = ev => { const b = ev.target.closest('[data-fi]'); if (b) { floorIdx = +b.dataset.fi; rememberFloor(); drawFloor(); } m.remove(); };
   };
   document.addEventListener('click', e => { const m = document.querySelector('.floor-menu'); if (m && !e.target.closest('.floor-menu')) m.remove(); });
   // re-attach tooltips to the new buttons
@@ -610,7 +614,9 @@ if (EMBED) {
   addEventListener('message', e => {
     const d = e.data || {};
     if (d.type === 'fpw-plan') {
-      plan = d.view; floorIdx = Math.min(floorIdx, plan.floors.length - 1);
+      const first = !plan; plan = d.view;
+      if (first) floorIdx = recallFloor(plan.id);
+      floorIdx = Math.max(0, Math.min(floorIdx, plan.floors.length - 1));
       $('projName').innerHTML = `<span title="${escH(plan.label)}">${escH(plan.name)}</span>`;
       $('meshSub').textContent = `${plan.name} · 回程等級 · 極佳 ≥ -67 · 良好 ≥ -77 · 不佳 ≥ -85 dBm`;
       $('swapBtn').hidden = !plan.canSwap; $('swapBtn').classList.toggle('on', !!plan.swapOpen);

@@ -529,7 +529,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html?v=20261215o#embed'; // bump ?v when the editor prototype changes
+  const ED_SRC = 'editor_layout_prototype.html?v=20261215q#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
@@ -1144,7 +1144,7 @@
       return { name: f.name, w, h, img: real ? f.floorplanImg : '', walls, devices: (f.routers || []).map(r => ({ label: r.displayName || r.name, x: r.position.x, y: r.position.y })) };
     });
     if (!floors.length) floors.push({ name: '1F', w: 1300, h: 1000, img: '', walls: [], devices: [] });
-    return { name: plan ? plan.name : '自由試用', label: plan ? plan.label : '', canSwap, swapOpen, floors };
+    return { id: plan ? plan.id : '', name: plan ? plan.name : '自由試用', label: plan ? plan.label : '', canSwap, swapOpen, floors };
   }
   function sendEditor() {
     const f = $('edFrame');
