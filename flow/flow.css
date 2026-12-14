@@ -1712,3 +1712,8 @@ body.has-3d .s3-host .q-cov { -webkit-backdrop-filter: blur(12px); backdrop-filt
 .hx-page .hx-card-free .hx-foot .btn:not(.btn-ghost) { background: linear-gradient(135deg, #14a99c, #0b8a84); box-shadow: 0 6px 14px rgba(14, 159, 154, .25); }
 /* 我的規劃篩選標籤：三個選中時都用同一個深灰底白字（不再分藍／綠） */
 .hx-page .hx-tabs .hx-tab-recommend.selected, .hx-page .hx-tabs .hx-tab-free.selected { background: #182537; border-color: #182537; color: #fff; box-shadow: 0 6px 16px rgba(24, 37, 55, .22); }
+/* 推薦結果住宅圖：套組說明＋全屋估計覆蓋率 合成一張毛玻璃卡 */
+body .s3-host .q-note.q-note-cov { min-width: 300px; padding: 16px 20px 18px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 12px 32px rgba(30, 50, 90, .12), inset 0 1px 0 rgba(255, 255, 255, .8); }
+.q-note-cov .q-cov { position: static; min-width: 0; margin-top: 14px; padding: 14px 0 0; border: 0; border-top: 1px solid rgba(24, 37, 55, .1); border-radius: 0; background: none !important; box-shadow: none; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.q-note-cov .q-cov small { display: block; font-size: 13px; }
+.q-note-cov .q-cov b { font-size: 40px; }
