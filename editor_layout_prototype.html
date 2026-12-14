@@ -58,7 +58,11 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .world { position: absolute; left: 50%; top: 50%; width: 900px; transform-origin: center; transition: transform .25s ease; }
 .world img { width: 100%; display: block; user-select: none; -webkit-user-drag: none; border-radius: 4px; background: #fff; box-shadow: var(--shadow); }
 .world .heat { position: absolute; border-radius: 50%; pointer-events: none; mix-blend-mode: multiply; }
-.dev { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dev { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: grab; touch-action: none; user-select: none; z-index: 2; }
+.dev:hover span.dot { box-shadow: 0 0 0 5px rgba(36, 89, 237, .18), var(--shadow); }
+.dev.dragging { cursor: grabbing; z-index: 3; }
+.dev.dragging span.dot { transform: scale(1.15); box-shadow: 0 0 0 7px rgba(36, 89, 237, .22), 0 8px 18px rgba(0, 0, 0, .18); }
+.dev span.dot { transition: transform .12s, box-shadow .12s; }
 .dev span.dot { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 2px solid var(--act); display: grid; place-items: center; color: var(--act); box-shadow: var(--shadow); }
 .dev span.dot .i { width: 16px; height: 16px; }
 .dev span.name { font-size: 11px; background: rgba(23, 35, 54, .85); color: #fff; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
@@ -499,12 +503,34 @@ function drawFloor() {
   const f = plan.floors[floorIdx]; if (!f) return;
   const devs = f.devices.map(d => ({ ...d, l: (d.x + f.w / 2) / f.w * 100, t: (d.y + f.h / 2) / f.h * 100 }));
   const heatW = Math.max(28, Math.min(70, 1000 / f.w * 100));
-  const heat = l => `<div class="heat" style="left:${l.l - heatW / 2}%;top:calc(${l.t}% - ${heatW / 2 * 9}px);width:${heatW}%;aspect-ratio:1;background:radial-gradient(circle, rgba(75,227,160,.55), rgba(255,210,94,.35) 55%, rgba(255,122,122,0) 75%)"></div>`;
+  const heatPos = l => `left:${l.l - heatW / 2}%;top:calc(${l.t}% - ${heatW / 2 * 9}px)`;
+  const heat = (l, i) => `<div class="heat" data-h="${i}" style="${heatPos(l)};width:${heatW}%;aspect-ratio:1;background:radial-gradient(circle, rgba(75,227,160,.55), rgba(255,210,94,.35) 55%, rgba(255,122,122,0) 75%)"></div>`;
   const walls = f.walls.length ? `<svg class="walls" viewBox="${-f.w / 2} ${-f.h / 2} ${f.w} ${f.h}" preserveAspectRatio="none">${f.walls.map(([x1, y1, x2, y2, t]) => { const [c, sw] = WALL[t] || WALL.drywall; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${sw * f.w / 900}" stroke-linecap="square"/>`; }).join('')}</svg>` : '';
   $('world').innerHTML = (f.img ? `<img src="${f.img}" alt="平面圖">` : `<div class="sheet" style="aspect-ratio:${f.w}/${f.h}"></div>`) + walls
     + devs.map(heat).join('')
-    + devs.map(d => `<div class="dev" style="left:${d.l}%;top:${d.t}%"><span class="dot"><svg class="i"><use href="#i-device"/></svg></span><span class="name">${escH(d.label)}</span></div>`).join('');
+    + devs.map((d, i) => `<div class="dev" data-i="${i}" title="拖曳移動" style="left:${d.l}%;top:${d.t}%"><span class="dot"><svg class="i"><use href="#i-device"/></svg></span><span class="name">${escH(d.label)}</span></div>`).join('');
   $('floorBtn').firstChild.textContent = f.name + ' ';
+  // routers: drag anywhere on the plan; the signal circle follows, and the flow saves the new spot
+  $('world').querySelectorAll('.dev').forEach(el => el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || panning) return;
+    e.stopPropagation(); e.preventDefault();
+    const i = +el.dataset.i, hEl = $('world').querySelector(`[data-h="${i}"]`);
+    el.classList.add('dragging'); el.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const r = $('world').getBoundingClientRect();
+      const l = Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100)), t = Math.max(0, Math.min(100, (ev.clientY - r.top) / r.height * 100));
+      devs[i].l = l; devs[i].t = t;
+      el.style.left = l + '%'; el.style.top = t + '%';
+      if (hEl) hEl.setAttribute('style', hEl.getAttribute('style').replace(/left:[^;]*;top:calc\([^)]*\)/, heatPos(devs[i])));
+    };
+    const up = () => {
+      el.classList.remove('dragging'); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      const x = Math.round(devs[i].l / 100 * f.w - f.w / 2), y = Math.round(devs[i].t / 100 * f.h - f.h / 2);
+      f.devices[i].x = x; f.devices[i].y = y;
+      if (EMBED) toFlow('move', { floor: floorIdx, index: i, x, y });
+    };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  }));
   const im = $('world').querySelector('img');
   if (im && !im.complete) im.onload = doFit; else doFit();
 }

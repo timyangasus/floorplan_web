@@ -529,7 +529,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html#embed';
+  const ED_SRC = 'editor_layout_prototype.html?v=20261214r#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
@@ -1162,6 +1162,13 @@
     if (d.action === 'back') go('plans');
     if (d.action === 'swap') setSwapOpen(!swapOpen);
     if (d.action === 'login') loginFromTop();
+    // a router dragged in the editor: keep its new spot in the plan (auto-save)
+    if (d.action === 'move') {
+      const plan = activePlan(), r = plan && plan.project.floors[d.floor] && plan.project.floors[d.floor].routers[d.index];
+      if (r) { r.position = { x: d.x, y: d.y }; plan.updatedAt = Date.now(); savePlans(); }
+      const v = edView && edView.floors[d.floor] && edView.floors[d.floor].devices[d.index];
+      if (v) { v.x = d.x; v.y = d.y; }
+    }
   });
   // Right-side drawer listing the recommendation's bundles; picking one swaps the plan's devices.
   function swapDrawer(plan) {
