@@ -1712,3 +1712,5 @@ body.has-3d .s3-host .q-cov { -webkit-backdrop-filter: blur(12px); backdrop-filt
 .hx-page .hx-card-free .hx-foot .btn:not(.btn-ghost) { background: linear-gradient(135deg, #14a99c, #0b8a84); box-shadow: 0 6px 14px rgba(14, 159, 154, .25); }
 /* 卡片頂端色帶：兩類統一同一個藍色（靠文字與圖示區分） */
 .hx-page .hx-preview > .hx-origin-free { background: linear-gradient(90deg, #1d5fe6, #3b8cff); }
+/* 我的規劃篩選標籤：三個選中時都用同一個深灰底白字（不再分藍／綠） */
+.hx-page .hx-tabs .hx-tab-recommend.selected, .hx-page .hx-tabs .hx-tab-free.selected { background: #182537; border-color: #182537; color: #fff; box-shadow: 0 6px 16px rgba(24, 37, 55, .22); }
