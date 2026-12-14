@@ -148,9 +148,8 @@
     plan: '<svg viewBox="0 0 26 26"><path d="m3 9 9-6 9 6v12H3Z"/><path d="M9 21v-8h6v8M7 9h10"/></svg>',
   };
   function homeChoices() {
-    // Numbered list rows (not gradient cards): 01/02 + title + one line + arrow; the left bar marks the demo shown.
-    const route = (id, k, title, desc, tag, on) => `<button class="route${on ? ' active' : ''}" id="${id}" data-demo="${k}" aria-label="${title}（${tag}）"><span class="route-no">${k === 'rec' ? '01' : '02'}</span><span class="route-text"><strong>${title}</strong><small>${desc}</small></span><span class="route-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span></button>`;
-    return `<div class="routes"><div class="routes-lbl">你想怎麼開始？</div>
+    const route = (id, k, title, desc, tag, on) => `<button class="route${on ? ' active' : ''}" id="${id}" data-demo="${k}"><span class="route-ico">${ROUTE_ICON[k]}</span><span class="route-text"><strong>${title}</strong><small>${desc}</small></span><span class="route-id">${tag}</span></button>`;
+    return `<div class="routes">
         ${route('start', 'rec', '需求分析與推薦', '根據住宅與使用需求，推薦機種排行與配置套組。', '從需求開始', true)}
         ${route('startPlan', 'plan', '自行配置與模擬', '從 10 款示範機種挑選設備與台數，看看訊號如何覆蓋。', '從空間開始', false)}
       </div>`;

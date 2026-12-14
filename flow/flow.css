@@ -1580,38 +1580,12 @@ body:has(.hx-page) :is(.topbar, .rail, .flow-steps) { background: rgba(248, 249,
 /* scene: label the floor chips as a preview switcher */
 .q-floors .q-fl-lbl { align-self: center; font-size: 11.5px; letter-spacing: .04em; color: #6b7a90; margin-right: 2px; }
 
-/* 首頁入口：編號清單（取代漸層大卡片，避免 AI 範本感）。高權重覆寫前面 .route[data-demo] 與 has-3d 樣式 */
-html body .routes { gap: 0; }
-html body .routes-lbl { font-size: 13px; color: #7d8ba5; letter-spacing: .5px; padding: 0 0 12px; border-bottom: 1px solid #d5dce6; }
-html body .routes .route[data-demo] { background: transparent; border: 0; border-bottom: 1px solid #d5dce6; border-radius: 0; box-shadow: none; color: #182537; padding: 22px 8px 22px 22px; gap: 20px; -webkit-backdrop-filter: none; backdrop-filter: none; transform: none; filter: none; outline: none; align-items: flex-start; }
-html body .routes .route[data-demo]::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 2px; background: currentColor; color: #2459ed; transform: scaleY(0); transform-origin: top; transition: transform .25s ease; }
-html body .routes .route[data-demo="plan"]::before { color: #0b8a84; }
-html body .routes .route[data-demo].active::before { transform: scaleY(1); }
-html body .routes .route[data-demo]:hover, html body .routes .route[data-demo].active { background: linear-gradient(90deg, rgba(255,255,255,.75), rgba(255,255,255,0)); box-shadow: none; transform: none; }
-html body .routes .route[data-demo]:focus-visible { box-shadow: inset 0 0 0 2px #9cc0ff; }
-html body .routes .route-no { font: 600 14px/1 ui-monospace, "SF Mono", Menlo, monospace; color: #9aa6b8; padding-top: 6px; letter-spacing: 1px; transition: color .2s; }
-html body .routes .route[data-demo="rec"].active .route-no { color: #2459ed; }
-html body .routes .route[data-demo="plan"].active .route-no { color: #0b8a84; }
-html body .routes .route-text { flex: 1; }
-html body .routes .route[data-demo] .route-text strong { color: #182537; font-size: 20px; text-shadow: none; margin-bottom: 6px; }
-html body .routes .route[data-demo] .route-text small { color: #657489; text-shadow: none; padding-right: 0; }
-html body .routes .route-go { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #c9d2de; display: grid; place-items: center; flex-shrink: 0; align-self: center; color: #182537; transition: background .2s, border-color .2s, color .2s, transform .2s; }
-html body .routes .route-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-html body .routes .route[data-demo="rec"]:is(:hover, .active) .route-go { background: #2459ed; border-color: #2459ed; color: #fff; }
-html body .routes .route[data-demo="plan"]:is(:hover, .active) .route-go { background: #0b8a84; border-color: #0b8a84; color: #fff; }
-html body .routes .route[data-demo]:hover .route-go { transform: translateX(3px); }
-/* rows sit over the 3D house: a light frosted wash keeps the text readable without turning back into cards */
-html body .routes .route[data-demo] { background: rgba(255,255,255,.5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-html body .routes .route[data-demo]:hover, html body .routes .route[data-demo].active { background: linear-gradient(90deg, rgba(255,255,255,.92), rgba(255,255,255,.6)); }
-/* v2: rows were too faint over the 3D house — solid white panels, a clear border and always-filled arrow buttons */
-html body .routes { gap: 12px; }
-html body .routes-lbl { border-bottom: 0; padding-bottom: 0; color: #5b6b85; font-weight: 600; }
-html body .routes .route[data-demo] { background: #fff; border: 1px solid #d5dce6; border-radius: 12px; box-shadow: 0 6px 20px rgba(24, 37, 55, .08); padding: 20px 20px 20px 24px; overflow: hidden; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html body .routes .route[data-demo]::before { top: 0; bottom: 0; left: 0; width: 4px; border-radius: 0; }
-html body .routes .route[data-demo]:hover, html body .routes .route[data-demo].active { background: #fff; box-shadow: 0 10px 28px rgba(24, 37, 55, .14); }
-html body .routes .route[data-demo="rec"].active { border-color: #9db7f7; }
-html body .routes .route[data-demo="plan"].active { border-color: #8fd1ca; }
-html body .routes .route-go { width: 44px; height: 44px; border: 0; color: #fff; }
-html body .routes .route[data-demo="rec"] .route-go { background: #2459ed; }
-html body .routes .route[data-demo="plan"] .route-go { background: #0b8a84; }
-html body .routes .route[data-demo] .route-no { color: #5b6b85; }
+/* 首頁入口：兩個正方形卡片並排（保留原本漸層），icon 放大、白底藍色 icon */
+html body .routes { grid-template-columns: 1fr 1fr; gap: 16px; max-width: 520px; }
+html body .routes .route[data-demo] { aspect-ratio: 1 / 1; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 0; padding: 22px; border-radius: 16px; }
+html body .routes .route[data-demo] .route-ico { width: 72px; height: 72px; border-radius: 18px; background: #fff; color: #2459ed; box-shadow: 0 6px 16px rgba(13, 56, 176, .18); }
+html body .routes .route[data-demo] .route-ico svg { width: 40px; height: 40px; stroke-width: 1.6; }
+html body .routes .route[data-demo] .route-text strong { font-size: 20px; margin-bottom: 6px; }
+html body .routes .route[data-demo] .route-text small { padding-right: 0; font-size: 13.5px; line-height: 1.55; }
+html body .routes .route[data-demo] .route-id { top: 18px; right: 18px; }
+@media (max-width: 560px) { html body .routes .route[data-demo] { aspect-ratio: auto; min-height: 220px; gap: 14px; } html body .routes .route[data-demo] .route-ico { width: 60px; height: 60px; } }
