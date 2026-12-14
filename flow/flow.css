@@ -1591,16 +1591,28 @@ html body .routes .route[data-demo] .route-id { top: 18px; right: 18px; }
 @media (max-width: 560px) { html body .routes .route[data-demo] { aspect-ratio: auto; min-height: 220px; gap: 14px; } html body .routes .route[data-demo] .route-ico { width: 60px; height: 60px; } }
 /* 自行配置與模擬 卡片維持綠色，icon 跟著用綠色 */
 html body .routes .route[data-demo="plan"] .route-ico { color: #0b8a84; box-shadow: 0 6px 16px rgba(6, 112, 106, .2); }
-/* 推薦結果：套組／機種排行改成兩個 tab（預設套組）；tab 已有標題，區塊內的 h3 不重複 */
-.rs-tabs { display: flex; gap: 4px; margin: 18px 0 16px; border-bottom: 1px solid #dfe5ee; }
-.rs-tabs button { position: relative; background: none; border: 0; padding: 10px 16px 12px; font-size: 16px; font-weight: 700; color: #6a7a90; display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.rs-tabs button span { font-size: 12px; font-weight: 600; background: #eef1f6; color: #6a7a90; border-radius: 999px; padding: 1px 8px; }
-.rs-tabs button:hover { color: #182537; }
-.rs-tabs button.on { color: #2459ed; }
-.rs-tabs button.on span { background: #eef3ff; color: #2459ed; }
-.rs-tabs button.on::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #2459ed; }
-.rs-tabs button:focus-visible { outline: 2px solid #9cc0ff; outline-offset: -2px; border-radius: 8px; }
-.rs-sec[role=tabpanel] .rs-head h3 { display: none; }
+/* 推薦結果：套組／機種排行 = 分段切換（灰底軌道＋白色選中塊），一眼看得出是兩個可切換的頁籤 */
+.rs-tabs { display: flex; gap: 4px; margin: 16px 0 14px; padding: 4px; border-radius: 14px; background: rgba(226, 232, 242, .85); }
+.rs-tabs button { flex: 1; position: relative; border: 0; background: none; padding: 12px 10px; border-radius: 10px; font-size: 16px; font-weight: 700; color: #5b6b85; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
+.rs-tabs button span { font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, .7); color: #6a7a90; border-radius: 999px; padding: 1px 8px; }
+.rs-tabs button:hover:not(.on) { color: #182537; background: rgba(255, 255, 255, .45); }
+.rs-tabs button.on { background: #fff; color: #2459ed; box-shadow: 0 2px 8px rgba(24, 37, 55, .12); }
+.rs-tabs button.on span { background: #2459ed; color: #fff; }
+.rs-tabs button:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 1px; }
+.rs-sec[role=tabpanel] { border-top: 0; margin-top: 0; padding-top: 0; }
+/* 你的需求：附註文字，不用白底 */
+.rs-req, body.has-3d .q-split .q-main .rs-req { display: block; background: none; border: 0; box-shadow: none; padding: 0; margin: -6px 0 0; font-size: 13.5px; color: #6a7a90; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* 篩選與排序：預設收合成一行 */
+.rs-filter { margin: 0 0 12px; }
+.rs-filter summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 14px; color: #4d6280; padding: 6px 2px; }
+.rs-filter summary::-webkit-details-marker { display: none; }
+.rs-filter summary span { font-weight: 700; color: #182537; display: inline-flex; align-items: center; gap: 6px; }
+.rs-filter summary span::before { content: ''; width: 14px; height: 14px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M7 12h10M10 18h4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M7 12h10M10 18h4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.rs-filter summary em { font-style: normal; color: #6a7a90; }
+.rs-filter summary::after { content: '▾'; margin-left: auto; color: #8a97ab; transition: transform .15s; }
+.rs-filter[open] summary::after { transform: rotate(180deg); }
+.rs-filter .rs-panel { margin-top: 6px; }
+.rs-note { margin: 8px 2px 0; font-size: 12.5px; line-height: 1.7; color: #6a7a90; }
 /* 推薦結果住宅圖：本層估計覆蓋率（依裝置位置即時計算，拖曳會變） */
 .q-cov { position: absolute; right: 28px; top: 74px; z-index: 2; min-width: 150px; padding: 10px 14px 12px; border-radius: 11px; border: 1px solid #e2e9f4; background: #ffffffed; box-shadow: 0 10px 25px #334c6b0a; }
 .q-cov[hidden] { display: none; }
