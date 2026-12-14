@@ -243,8 +243,15 @@
           <div class="hs-quick" id="quick"><span>常見</span>${quick().map(v => `<button class="hs-q" data-q="${v}">${v} ${un}</button>`).join('')}</div>
         </section>
         <section class="hs-sec">
-          <span class="v25-label">樓層</span>
-          <div class="v25-seg hs-floors">${[1, 2, 3, 4, 5, 6].map(v => `<button class="${state.floors === v ? 'selected' : ''}" aria-pressed="${state.floors === v}" data-fl="${v}">${v} 層</button>`).join('')}</div>
+          <span class="v25-label" id="flLbl">你家有幾層？</span>
+          <div class="hs-step-row">
+            <div class="hs-step" role="group" aria-labelledby="flLbl">
+              <button data-fs="-1" aria-label="少一層" ${state.floors <= 1 ? 'disabled' : ''}>−</button>
+              <output aria-live="polite"><b>${state.floors}</b> 層</output>
+              <button data-fs="1" aria-label="多一層" ${state.floors >= 6 ? 'disabled' : ''}>＋</button>
+            </div>
+            <p class="hs-hint">共 ${state.floors} 層${state.floors > 1 ? '，右側可逐層預覽' : ''}</p>
+          </div>
         </section>
         <section class="hs-sec hs-two">
           <div><span class="v25-label">回程<span class="opt">主機與 Node 怎麼連</span></span>${v25Seg('data-bh', [['wired', '有線'], ['wireless', '無線']], state.bh)}</div>
@@ -253,7 +260,7 @@
         </section>`;
       $('country').value = state.country;
       $('form').querySelectorAll('[data-unit]').forEach(b => (b.onclick = () => { state.areaUnit = b.dataset.unit; save(); draw(); }));
-      $('form').querySelectorAll('[data-fl]').forEach(b => (b.onclick = () => { state.floors = +b.dataset.fl; save(); draw(); }));
+      $('form').querySelectorAll('[data-fs]').forEach(b => (b.onclick = () => { state.floors = Math.min(6, Math.max(1, state.floors + +b.dataset.fs)); save(); draw(); const nb = $('form').querySelector(`[data-fs="${b.dataset.fs}"]`); if (nb && !nb.disabled) nb.focus(); }));
       $('form').querySelectorAll('[data-q]').forEach(b => (b.onclick = () => { const v = +b.dataset.q; state.area = state.areaUnit === 'ping' ? v * PING : v; save(); $('area').value = v; refresh(); }));
       $('form').querySelectorAll('[data-bh]').forEach(b => (b.onclick = () => { state.bh = b.dataset.bh; save(); draw(); }));
       $('area').oninput = () => { const v = +$('area').value; state.area = v > 0 ? (state.areaUnit === 'ping' ? v * PING : v) : 0; save(); refresh(); };

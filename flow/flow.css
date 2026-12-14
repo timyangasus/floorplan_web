@@ -951,8 +951,6 @@ svg { display: block; }
 .hs-q { border: 1px solid transparent; background: #f1f4f9; color: #4d6280; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 14px; cursor: pointer; }
 .hs-q:hover { border-color: #b6caf8; }
 .hs-q.selected { background: #eef3ff; border-color: var(--v-blue); color: var(--v-blue); }
-.hs-floors { display: flex; width: 100%; box-sizing: border-box; flex-wrap: nowrap; }
-.hs-floors button { flex: 1; padding: 8px 0; }
 .hs-two { display: grid; grid-template-columns: auto 1fr; gap: 0 28px; align-items: start; }
 .hs-two .hs-span { grid-column: 1 / -1; margin: 10px 0 0; }
 .hs-two .v25-select { min-width: 160px; }
@@ -1569,3 +1567,15 @@ body:has(.hx-page) :is(.topbar, .rail, .flow-steps) { background: rgba(248, 249,
 .hx-page .hx-tabs .hx-tab-recommend.selected i, .hx-page .hx-tabs .hx-tab-free.selected i { background: rgba(255, 255, 255, .22); }
 .hx-page .hx-tabs .hx-tab-recommend.selected span, .hx-page .hx-tabs .hx-tab-free.selected span { background: rgba(255, 255, 255, .22); color: #fff; }
 .hx-page .hx-search { border-radius: 999px; padding-left: 18px; }
+
+/* questionnaire: number of floors as a stepper (reads as "how many", not as floor tabs) */
+.hs-step-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hs-step-row .hs-hint { margin: 0; }
+.hs-step { display: inline-flex; align-items: center; background: #fff; border: 1px solid #dce4f0; border-radius: 12px; padding: 4px; }
+.hs-step button { width: 38px; height: 38px; border: 0; border-radius: 9px; background: #f1f4f9; color: #20334c; font: 600 18px/1 inherit; font-family: inherit; cursor: pointer; }
+.hs-step button:hover:not(:disabled) { background: #e3eaf6; }
+.hs-step button:disabled { color: #b7c2d3; cursor: default; }
+.hs-step output { min-width: 76px; text-align: center; font-size: 14px; color: #4d6280; }
+.hs-step output b { font-size: 22px; color: #20334c; margin-right: 3px; font-variant-numeric: tabular-nums; }
+/* scene: label the floor chips as a preview switcher */
+.q-floors .q-fl-lbl { align-self: center; font-size: 11.5px; letter-spacing: .04em; color: #6b7a90; margin-right: 2px; }

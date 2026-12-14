@@ -591,7 +591,7 @@ function boot() {
       }
       q('.q-stack').innerHTML = cfg.floors > 1 ? ms + '</svg>' : '';
       lastFloors = cfg.floors;
-      q('.q-floors').innerHTML = counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台</button>`).join('');
+      q('.q-floors').innerHTML = (counts.length > 1 ? '<span class="q-fl-lbl">預覽樓層</span>' : '') + counts.map((k, f) => `<button data-vf="${f}" class="${f === st.vf ? 'on' : ''}" aria-pressed="${f === st.vf}"><b>${f + 1}F</b>${k} 台</button>`).join('');
       sync();
     }
 
