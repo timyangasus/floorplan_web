@@ -223,6 +223,35 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .embed .login #loginTxt { display: none; }
 .embed .login-btn { background: var(--card); color: var(--act); border: 1.5px solid var(--line); border-radius: 10px; padding: 7px 14px; }
 .embed .login-btn:hover { border-color: var(--act); }
+/* ── 質感版（嵌入流程時）：淡藍綠畫布＋浮動毛玻璃工具列，參考 Adobe／Figma 的「畫布＋浮動面板」層次 ── */
+.embed { --glass: rgba(255,255,255,.72); --glass-line: rgba(255,255,255,.9); --glass-shadow: 0 8px 28px rgba(28, 48, 96, .1), 0 1px 2px rgba(28, 48, 96, .06); }
+body.embed {
+  background:
+    radial-gradient(42% 52% at 8% 10%, rgba(96, 146, 255, .22), transparent 70%),
+    radial-gradient(38% 48% at 96% 92%, rgba(70, 200, 190, .2), transparent 70%),
+    radial-gradient(30% 40% at 70% 6%, rgba(120, 170, 255, .14), transparent 70%),
+    linear-gradient(160deg, #eef3fb 0%, #f2f5fa 45%, #edf5f4 100%);
+}
+.embed .app { grid-template-rows: 64px 1fr 52px; }
+.embed .top { background: none; border: 0; padding: 10px 12px 0; }
+.embed .top > .proj, .embed .top > .tools, .embed .top > .right { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); border-radius: 14px; height: 54px; }
+.embed .top > .proj { padding: 0 8px 0 6px; justify-self: start; max-width: 100%; }
+.embed .top > .tools { padding: 0 4px; gap: 6px; }
+.embed .top > .right { padding: 0 8px; justify-self: end; gap: 8px; }
+.embed .tools .grp[data-cap] { background: rgba(23, 35, 54, .045); }
+.embed .tools .ib.on { background: linear-gradient(180deg, #1f6fd6, #07569a); }
+.embed .stage { background: none; }
+.embed .status { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); border-radius: 12px; margin: 0 12px 10px; padding: 0 16px; }
+.embed .view, .embed .fchips { background: var(--glass); border-color: var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+.embed .view { border-radius: 14px; padding: 5px 6px; }
+.embed .fchips button.on { background: linear-gradient(180deg, #1f6fd6, #07569a); }
+/* 平面圖：白底以 multiply 融進畫布，只留線條 */
+.embed .world { mix-blend-mode: multiply; } /* .world is transformed (own stacking context), so blend the whole layer into the canvas */
+/* 裝置：實心藍底＋光暈，名稱改膠囊 */
+.embed .dev span.dot { width: 34px; height: 34px; background: linear-gradient(180deg, #2a7be6, #07569a); color: #fff; border: 2.5px solid #fff; box-shadow: 0 0 0 6px rgba(31, 111, 214, .16), 0 6px 14px rgba(7, 86, 154, .35); }
+.embed .dev:hover span.dot { box-shadow: 0 0 0 9px rgba(31, 111, 214, .2), 0 8px 18px rgba(7, 86, 154, .38); }
+.embed .dev span.name { font-size: 11.5px; font-weight: 500; background: rgba(23, 35, 54, .82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-radius: 999px; padding: 3px 9px; box-shadow: 0 4px 10px rgba(23, 35, 54, .18); }
+.embed .legend .bar { height: 6px; border-radius: 3px; width: 140px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
