@@ -69,6 +69,7 @@ function boot() {
   const world = new THREE.Group(); scene.add(world); // the floor on screen (slides when the floor changes)
   const houseG = new THREE.Group(), devG = new THREE.Group(), fx = new THREE.Group(), plates = new THREE.Group();
   world.add(houseG, devG, fx); scene.add(plates);
+  const ghostG = new THREE.Group(); scene.add(ghostG); // questionnaire: the other floors as see-through outlines, stacked above / below
 
   const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647; // seeded, so a layout always gets the same planks / books
   const clay = (c, r = .92) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
@@ -407,6 +408,58 @@ function boot() {
     }
   }
 
+  // ── questionnaire: every floor stacked; the one on screen is the real house, the others glass + line drawings ──
+  const LEVEL = 2.9; // floor-to-floor gap in the stack (walls 1.15 + air)
+  const ghostLine = new THREE.LineBasicMaterial({ color: '#7f8db0', transparent: true, opacity: .62, depthWrite: false });
+  const ghostFill = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .2, depthWrite: false });
+  const ghostSlab = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .42, roughness: .4, depthWrite: false });
+  const ghostLineUp = new THREE.LineBasicMaterial({ color: '#8a97b6', transparent: true, opacity: .4, depthWrite: false });
+  const ghostFillUp = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .07, depthWrite: false });
+  const ghostSlabUp = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .12, roughness: .4, depthWrite: false }); // floors above stay light, so the floor on screen still reads through them
+  let ghostProto = null, ghostFor = -1;
+  const ghostPool = [];
+  function buildGhost() {
+    // walls only (no furniture): box outlines + a faint fill, from the wall pieces as built (ignoring the grow-in scale)
+    const pos = [], fills = [], m = new THREE.Matrix4(), gm = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), bb = new THREE.Vector3(), c = new THREE.Vector3();
+    walls.forEach(g => {
+      gm.compose(g.position, g.quaternion, one);
+      g.children.forEach(o => {
+        if (!o.isMesh || o.material !== M.wall) return;
+        o.updateMatrix(); m.multiplyMatrices(gm, o.matrix);
+        o.geometry.computeBoundingBox(); o.geometry.boundingBox.getSize(bb); o.geometry.boundingBox.getCenter(c);
+        const bx = new THREE.BoxGeometry(bb.x, bb.y, bb.z); bx.translate(c.x, c.y, c.z); bx.applyMatrix4(m);
+        const e = new THREE.EdgesGeometry(bx); pos.push(...e.attributes.position.array); e.dispose();
+        fills.push(bx);
+      });
+    });
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const slabG = new THREE.BoxGeometry(12.6, .14, HD * 2 + .6), slabE = new THREE.EdgesGeometry(slabG);
+    const make = up => {
+      const g = new THREE.Group();
+      const slab = new THREE.Mesh(slabG, up ? ghostSlabUp : ghostSlab); slab.position.y = -.07; slab.renderOrder = 1;
+      const L = up ? ghostLineUp : ghostLine;
+      const se = new THREE.LineSegments(slabE, L); se.position.y = -.07;
+      const lines = new THREE.LineSegments(lg, L); lines.renderOrder = 3;
+      g.add(slab, se, lines);
+      fills.forEach(f => { const w = new THREE.Mesh(f, up ? ghostFillUp : ghostFill); w.renderOrder = 2; g.add(w); });
+      return g;
+    };
+    return { make };
+  }
+  // floors: how many in the stack (0 = off); vf: the floor shown as the real house
+  function setStack(floors, vf) {
+    if (!floors) { ghostPool.forEach(g => g && (g.visible = false)); return; }
+    if (ghostFor !== layoutNow) { ghostPool.forEach(g => g && ghostG.remove(g)); ghostPool.length = 0; ghostProto = buildGhost(); ghostFor = layoutNow; }
+    for (let f = 0; f < Math.max(floors, ghostPool.length); f++) {
+      const up = f > vf, want = f < floors && f !== vf;
+      if (want && (!ghostPool[f] || ghostPool[f].userData.up !== up)) {
+        const old = ghostPool[f]; if (old) ghostG.remove(old);
+        const g = ghostProto.make(up); g.userData.up = up; g.position.y = old ? old.position.y : f * LEVEL + (REDUCED ? 0 : 1.6); ghostG.add(g); ghostPool[f] = g; // a new floor drops onto the stack
+      }
+      if (ghostPool[f]) { ghostPool[f].visible = want; ghostPool[f].userData.ty = f * LEVEL; }
+    }
+  }
+
   // ── camera + post: AO on the house only, then a tilt-shift depth of field ──
   const camera = new THREE.PerspectiveCamera(24, 1, .5, 300), fitCam = new THREE.PerspectiveCamera(24, 1, .5, 300);
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType }));
@@ -432,8 +485,9 @@ function boot() {
   const A = { grow: null, slide: null, rise: null, first: null };
   const view = { az: .72, el: .8, dist: 60, sx: 0, sy: 0, ready: false };
   const T = new THREE.Vector3(0, .45, 0), v3 = new THREE.Vector3();
-  const CORNERS = [];
-  [-6.35, 6.35].forEach(x => [-.42, 1.3].forEach(y => [-HD - .3, HD + .3].forEach(z => CORNERS.push(new THREE.Vector3(x, y, z)))));
+  let CORNERS = [], cornersTop = null;
+  const setCorners = top => { if (top === cornersTop) return; cornersTop = top; CORNERS = []; [-6.35, 6.35].forEach(x => [-.42, top].forEach(y => [-HD - .3, HD + .3].forEach(z => CORNERS.push(new THREE.Vector3(x, y, z))))); };
+  setCorners(1.3);
   const orbit = (cam, az, el, dist) => { cam.position.set(T.x + Math.sin(az) * Math.cos(el) * dist, T.y + Math.sin(el) * dist, T.z + Math.cos(az) * Math.cos(el) * dist); cam.lookAt(T); cam.updateMatrixWorld(); };
   // distance + screen shift so the house fills the page's box (r) at zoom z
   function fit(az, el, r, z) {
@@ -479,7 +533,19 @@ function boot() {
     let yOff = 0;
     if (A.slide) { const k = ease((n - A.slide.t0) / 650); yOff += A.slide.from * (1 - k); if (k >= 1) A.slide = null; }
     if (A.rise) { const k = ease((n - A.rise) / 900); yOff += -1.6 * (1 - k); if (k >= 1) A.rise = null; }
-    world.position.y = yOff;
+    const stk = cur.stack ? cur.stack() : null;
+    if (stk) {
+      // the stack stays put; the real house moves to the floor on screen
+      const ty = stk.vf * LEVEL, dy = ty - world.position.y;
+      world.position.y = Math.abs(dy) > .002 ? world.position.y + dy * .12 : ty; if (Math.abs(dy) > .002) need = true;
+      world.position.y += A.rise ? yOff : 0;
+      setStack(stk.floors, stk.vf);
+      ghostPool.forEach(g => { if (!g || !g.visible) return; const d = g.userData.ty - g.position.y; if (Math.abs(d) > .002) { g.position.y += d * .12; need = true; } });
+      T.y = .45 + (stk.floors - 1) * LEVEL / 2; setCorners((stk.floors - 1) * LEVEL + 1.3);
+    } else {
+      world.position.y = yOff; setStack(0);
+      T.y = .45; setCorners(1.3);
+    }
     platePool.forEach(p => { const dy = p.userData.ty - p.position.y; if (Math.abs(dy) > .002) { p.position.y += dy * .12; need = true; } p.visible = p.position.y > -5.5; });
 
     // devices + coverage
@@ -534,7 +600,7 @@ function boot() {
     const rr = cur.root.getBoundingClientRect(), uz = (rr.width / cur.root.offsetWidth) || 1; // the UI may be CSS-zoomed (screen px → layer px)
     cur.anchors.forEach(a => {
       const p = a.at(); if (!p) return;
-      v3.set(wx(p[0]), p[2] + yOff, wz(p[1])).project(camera);
+      v3.set(wx(p[0]), p[2] + world.position.y, wz(p[1])).project(camera);
       a.el.style.transform = `translate(${(((v3.x + 1) / 2 * VW - rr.left) / uz).toFixed(1)}px, ${(((1 - v3.y) / 2 * VH - rr.top) / uz).toFixed(1)}px)`;
       if (a.born && !a.on && n > a.born + 380) { a.on = true; a.el.classList.add('on'); }
     });
@@ -573,10 +639,12 @@ function boot() {
 
     const ctrl = {
       root, anchors: [], sel: null, heatOn: true,
+      // questionnaire (picking how many floors): all floors stacked; results keep one floor
+      stack: opts.static && !opts.draggable ? () => ({ floors: Math.max(1, cfg.floors), vf: Math.min(st.vf || 0, Math.max(1, cfg.floors) - 1) }) : null,
       get flat() { return st.flat; },
       layout: () => layoutIndex(cfg.ping),
       // home: a near top-down tilt; questionnaire / results: the iso view; 2D: straight down
-      angle: () => (st.flat ? { az: 0, el: 1.53 } : opts.static ? { az: .72, el: .8 } : { az: .3, el: 1.12 }),
+      angle: () => (st.flat ? { az: 0, el: 1.53 } : opts.static ? { az: .72, el: !opts.draggable && cfg.floors > 1 ? .6 : .8 } : { az: .3, el: 1.12 }),
       zoom: () => zoomT,
       range: () => (opts.static ? STATIC.range : (DEMOS[st.mode][st.step].range || 0)) * 1.25 * 1.5 * S,
       devs: () => (opts.noDevices ? [] : st.pos),
@@ -678,7 +746,7 @@ function boot() {
     }
 
     // ── questionnaire / results ──
-    const floorSlide = up => { if (!REDUCED) { A.slide = { t0: now(), from: up ? 2.8 : -2.8 }; } scan(); };
+    const floorSlide = up => { if (!REDUCED && !ctrl.stack) { A.slide = { t0: now(), from: up ? 2.8 : -2.8 }; } scan(); };
     let lastFloors = 1, primed = false;
     const perFloor = () => { const F = Math.max(1, cfg.floors), out = []; for (let f = 0; f < F; f++) out.push(Math.floor(cfg.n / F) + (f < cfg.n % F ? 1 : 0)); return out; };
     const spots = k => (SPOTS[Math.min(k, 4) - 1] || []).slice(0, k);
@@ -695,7 +763,7 @@ function boot() {
       STATIC.labels = labelsFor(st.vf);
       st.pos = posFor(st.vf);
       st.ghosts = opts.draggable && cfg.names ? counts.flatMap((k, f) => (f === st.vf ? [] : posFor(f).map((p, i) => ({ x: p.x, y: p.y, f, label: `${f + 1}F · ${labelsFor(f)[i]}` })))) : null;
-      setPlates(st.vf);
+      setPlates(ctrl.stack ? 0 : st.vf);
       if (!opts.draggable && st.allowLit && cfg.floors > lastFloors) st.litF = cfg.floors - 1;
       if (st.litF != null && st.litF >= cfg.floors) st.litF = null;
       const sw = 92, sh = 26, lift = 15, H = sh + (cfg.floors - 1) * lift + 6;
