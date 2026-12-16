@@ -265,6 +265,12 @@ body.embed {
   .embed .top > .tools { justify-self: center; gap: 4px; }
   .embed .swap-btn { padding: 7px 12px; }
 }
+/* 編輯頁左上麵包屑：⌂ › 我的規劃 › 方案名稱（可直接回首頁） */
+.embed .crumb { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.embed .crumb .back { color: #3a4a63; }
+.embed .crumb .back:hover, .embed .crumb-link:hover { background: rgba(30,90,200,.08); color: #1a56db; }
+.embed .crumb-link { height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px; color: #5b6b82; white-space: nowrap; }
+.embed .crumb-sep { color: #a3afc2; font-size: 14px; padding: 0 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -285,7 +291,7 @@ body.embed {
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-slice" viewBox="0 0 24 24"><path d="M12 3v6M9 6l3-3 3 3M12 21v-6M9 18l3 3 3-3M4 12h16"/></symbol>
   <symbol id="i-view" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
@@ -629,10 +635,11 @@ function setView(mesh) {
 if (EMBED) {
   document.body.classList.add('embed');
   $('loginTxt').textContent = '登入即可跨裝置儲存'; $('loginBtn').title = '登入即可跨裝置儲存';
-  document.querySelector('.proj').innerHTML = `<button class="back" id="backBtn" data-tip="回我的規劃" aria-label="回我的規劃"><svg class="i" style="transform:rotate(90deg)"><use href="#i-down"/></svg></button>
+  document.querySelector('.proj').innerHTML = `<nav class="crumb" aria-label="位置"><button class="back" id="homeBtn" data-tip="回首頁" aria-label="回首頁"><svg class="i"><use href="#i-home"/></svg></button><span class="crumb-sep">›</span><button class="crumb-link" id="backBtn" aria-label="回我的規劃">我的規劃</button><span class="crumb-sep">›</span></nav>
     <div class="proj-name" id="projName"><span>方案</span></div>
     <div class="vseg" role="tablist" aria-label="檢視"><button class="on" data-vw="plan" data-tip="平面圖" aria-label="平面圖"><svg class="i"><use href="#i-grid"/></svg></button><button data-vw="mesh" data-tip="Mesh 拓撲" aria-label="Mesh 拓撲"><svg class="i"><use href="#i-share"/></svg></button></div>`;
   $('backBtn').onclick = () => toFlow('back');
+  $('homeBtn').onclick = () => toFlow('home');
   document.querySelectorAll('[data-vw]').forEach(b => (b.onclick = () => setView(b.dataset.vw === 'mesh')));
   $('meshBands').querySelectorAll('button').forEach(b => (b.onclick = () => $('meshBands').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b))));
   $('swapBtn').onclick = () => toFlow('swap');
