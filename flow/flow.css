@@ -1757,3 +1757,23 @@ body.has-3d .q-split .q-main:not(:has(.rs-tabs)) { background: rgba(255, 255, 25
 .ask-wrap > .np .np-tpl:not(.on) { background: rgba(255, 255, 255, .55); border-color: rgba(255, 255, 255, .85); }
 .ask-wrap > .np .np-drop { background: rgba(255, 255, 255, .4); }
 .ask-wrap > .np .np-preview { background: rgba(255, 255, 255, .5); }
+
+/* 無左側欄：首頁／我的規劃改頂列左上文字分頁，設定＋帳號在右上 */
+.app, .app.editor { grid-template-columns: 1fr; }
+.topbar, .main-col, .app.editor .main-col { grid-column: 1; }
+.topbar { gap: 16px; padding: 0 20px 0 16px; }
+.topbar #pageTitle { display: none; }
+.topbar .rail { grid-column: auto; grid-row: auto; flex-direction: row; align-items: center; gap: 4px; padding: 0; border: 0; background: none; flex: none; }
+.topbar .rail-btn { position: relative; width: auto; height: 36px; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.topbar .rail-btn svg { width: 18px; height: 18px; }
+.topbar .rail-btn.active { background: #e8f0fe; color: #1a56db; box-shadow: none; font-weight: 600; }
+.topbar .rail-btn[data-tip]:hover::after { display: none; }
+.topbar .rail-dot { top: 6px; right: 4px; width: 7px; height: 7px; }
+.topbar .rail-btn.active .rail-dot { box-shadow: 0 0 0 2px #e8f0fe; }
+.topbar .topbar-actions { align-items: center; gap: 8px; flex: none; }
+.topbar:not(.has-steps) .topbar-actions { margin-left: auto; }
+@media (max-width: 760px) {
+  .app { grid-template-rows: var(--topbar-h) 1fr; }
+  .topbar .rail { grid-row: auto; border-top: 0; padding: 0; justify-content: flex-start; }
+  .topbar .rail-btn span:not(.rail-dot) { display: none; }
+}

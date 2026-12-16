@@ -25,7 +25,7 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/math/SimplexNoise.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/HorizontalTiltShiftShader.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/VerticalTiltShiftShader.js">
-  <link rel="stylesheet" href="flow/flow.css?v=20261216a">
+  <link rel="stylesheet" href="flow/flow.css?v=20261216b">
 </head>
 <body>
   <!-- Demo control bar (meta layer, not part of the product UI) -->
@@ -46,15 +46,14 @@
 
   <div class="app">
     <header class="topbar">
+      <nav class="rail" id="rail" aria-label="主要導覽"></nav>
       <div class="page-title" id="pageTitle"></div>
       <nav class="flow-steps" id="flowSteps" aria-label="規劃步驟"></nav>
       <div class="topbar-actions">
-        <button class="icon-btn" title="通知" aria-label="通知"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg></button>
-        <button class="icon-btn" title="搜尋" aria-label="搜尋"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></button>
+        <button class="icon-btn" id="railSettings" title="設定" aria-label="設定" aria-haspopup="dialog"></button>
         <div class="auth-slot" id="authSlot"></div>
       </div>
     </header>
-    <nav class="rail" id="rail" aria-label="主要導覽"></nav>
     <div class="main-col">
       <main class="content" id="screen"></main>
     </div>
@@ -72,10 +71,10 @@
 
   <!-- the 3D background loads as a module; the app waits for it a moment (falls back to the 2D drawing) -->
   <script>document.documentElement.classList.add('wait-3d'); window.FPW3D_READY = new Promise(function (r) { window.__fpw3d = r; setTimeout(r, 6000); });</script>
-  <script src="flow/engine.js?v=20261216a"></script>
-  <script src="flow/sample-floorplan.js?v=20261216a"></script>
-  <script src="flow/home-scene.js?v=20261216a"></script>
-  <script defer src="flow/home-scene-3d.js?v=20261216a" onerror="window.__fpw3d && window.__fpw3d()"></script>
-  <script src="flow/flow.js?v=20261216a"></script>
+  <script src="flow/engine.js?v=20261216b"></script>
+  <script src="flow/sample-floorplan.js?v=20261216b"></script>
+  <script src="flow/home-scene.js?v=20261216b"></script>
+  <script defer src="flow/home-scene-3d.js?v=20261216b" onerror="window.__fpw3d && window.__fpw3d()"></script>
+  <script src="flow/flow.js?v=20261216b"></script>
 </body>
 </html>

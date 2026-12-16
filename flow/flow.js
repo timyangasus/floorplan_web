@@ -89,14 +89,13 @@
   // ── Rail ──
   // The rail holds global destinations only; the planning flow itself is linear (see stepper).
   function renderRail(active) {
-    $('rail').innerHTML = `<button class="rail-btn${active === 'home' ? ' active' : ''}" data-to="home" data-tip="首頁" aria-label="首頁">${I.home}</button>`
-      + `<button class="rail-btn${active === 'plans' ? ' active' : ''}" data-to="plans" data-tip="我的規劃" aria-label="我的規劃${hasNewPlans() ? '（有新資料）' : ''}">${I.plans}${hasNewPlans() ? '<span class="rail-dot"></span>' : ''}</button>`
-      + '<div class="rail-spacer"></div>'
-      + `<button class="rail-btn" id="railSettings" data-tip="設定" aria-label="設定" aria-haspopup="dialog">${I.admin}</button>`
-      + `<button class="rail-btn" id="railAccount" data-tip="帳號・登入（示意）" aria-label="帳號">${I.account}</button>`;
+    // 首頁／我的規劃: text tabs at the top-left of the top bar (no side rail)
+    $('rail').innerHTML = `<button class="rail-btn${active === 'home' ? ' active' : ''}" data-to="home" aria-label="首頁">${I.home}<span>首頁</span></button>`
+      + `<button class="rail-btn${active === 'plans' ? ' active' : ''}" data-to="plans" aria-label="我的規劃${hasNewPlans() ? '（有新資料）' : ''}">${I.plans}<span>我的規劃</span>${hasNewPlans() ? '<span class="rail-dot"></span>' : ''}</button>`;
     $('rail').querySelectorAll('[data-to]').forEach(b => (b.onclick = () => go(b.dataset.to)));
-    $('railSettings').onclick = e => { e.stopPropagation(); toggleSettings(); };
-    $('railAccount').onclick = e => { if (!loggedIn()) return loginFromTop(); e.stopPropagation(); const b = $('acctBtn'); if (b && b.offsetParent) b.click(); else toast(`已登入：${auth.name}`); };
+    const st = $('railSettings');
+    if (!st.firstChild) st.innerHTML = I.admin;
+    st.onclick = e => { e.stopPropagation(); toggleSettings(); };
   }
   // 設定: app-wide preferences (moved here from the editor's own rail: 深淺色、語言) + 後台 link.
   const SETTINGS = { theme: '淺色', lang: '繁體中文', unit: '公制' };
@@ -114,8 +113,8 @@
       <button class="set-link" data-href="router_recommendation_wireframe%201.html"><span>後台：機種資料與權重</span><span>↗</span></button>`;
     document.body.appendChild(pop);
     const r = $('railSettings').getBoundingClientRect();
-    pop.style.left = (r.right + 10) + 'px';
-    pop.style.top = Math.max(10, Math.min(innerHeight - pop.offsetHeight - 10, r.bottom - pop.offsetHeight)) + 'px';
+    pop.style.left = Math.max(10, r.right - pop.offsetWidth) + 'px';
+    pop.style.top = (r.bottom + 8) + 'px';
     const keep = () => { try { localStorage.setItem('fpw_settings', JSON.stringify(SETTINGS)); } catch (e) { /* ignore */ } };
     pop.querySelectorAll('[data-set]').forEach(b => (b.onclick = () => {
       SETTINGS[b.dataset.set] = b.textContent; keep();
@@ -529,7 +528,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html?v=20261216a#embed'; // bump ?v when the editor prototype changes
+  const ED_SRC = 'editor_layout_prototype.html?v=20261216b#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
