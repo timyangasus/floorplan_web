@@ -88,14 +88,19 @@
 
   // ── Rail ──
   // The rail holds global destinations only; the planning flow itself is linear (see stepper).
+  let lastRail = null;
   function renderRail(active) {
-    // 首頁／我的規劃: text tabs at the top-left of the top bar (no side rail)
-    $('rail').innerHTML = `<button class="rail-btn${active === 'home' ? ' active' : ''}" data-to="home" aria-label="首頁">${I.home}<span>首頁</span></button>`
-      + `<button class="rail-btn${active === 'plans' ? ' active' : ''}" data-to="plans" aria-label="我的規劃${hasNewPlans() ? '（有新資料）' : ''}">${I.plans}<span>我的規劃</span>${hasNewPlans() ? '<span class="rail-dot"></span>' : ''}</button>`;
-    $('rail').querySelectorAll('[data-to]').forEach(b => (b.onclick = () => go(b.dataset.to)));
-    const st = $('railSettings');
-    if (!st.firstChild) st.innerHTML = I.admin;
-    st.onclick = e => { e.stopPropagation(); toggleSettings(); };
+    lastRail = active;
+    // 依 RD 版：左上 logo＋品牌（點了回首頁）；右上「我的規劃紀錄」、語言、深淺色
+    $('rail').innerHTML = `<button class="tb-brand" data-to="home" aria-label="ASUS Signal Plan 首頁"><span class="tb-logo">${I.wifi || '<svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.2a9.5 9.5 0 0 1 13 0M8.6 15.4a5 5 0 0 1 6.8 0"/><circle cx="12" cy="18.6" r="1.1"/></svg>'}</span><b>Signal Plan</b><small>ASUS</small></button>`;
+    $('rail').querySelector('[data-to]').onclick = () => go('home');
+    const acts = $('tbActs');
+    acts.innerHTML = `<button class="tb-pill${active === 'plans' ? ' on' : ''}" data-to="plans" aria-label="我的規劃紀錄${hasNewPlans() ? '（有新資料）' : ''}">${I.plans}<span>我的規劃紀錄</span>${hasNewPlans() ? '<span class="rail-dot"></span>' : ''}</button>
+      <button class="tb-round tb-lang" id="railSettings" aria-label="語言與偏好設定" aria-haspopup="dialog" title="語言與偏好設定">${({ '繁體中文': '繁中', English: 'EN', '简体中文': '简中', '日本語': '日本' })[SETTINGS.lang] || '繁中'}</button>
+      <button class="tb-round" id="tbTheme" aria-label="切換佈景主題：${SETTINGS.theme === '深色' ? '深色' : '淺色'}" title="切換深淺色">${SETTINGS.theme === '深色' ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'}</button>`;
+    acts.querySelector('[data-to]').onclick = () => go('plans');
+    $('railSettings').onclick = e => { e.stopPropagation(); toggleSettings(); };
+    $('tbTheme').onclick = () => { SETTINGS.theme = SETTINGS.theme === '深色' ? '淺色' : '深色'; try { localStorage.setItem('fpw_settings', JSON.stringify(SETTINGS)); } catch (e) { /* ignore */ } toast(`示意：外觀已設為「${SETTINGS.theme}」`); renderRail(active); };
   }
   // 設定: app-wide preferences (moved here from the editor's own rail: 深淺色、語言) + 後台 link.
   const SETTINGS = { theme: '淺色', lang: '繁體中文', unit: '公制' };
@@ -106,7 +111,7 @@
     pop = document.createElement('div');
     pop.className = 'set-pop'; pop.id = 'setPop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '設定');
     const seg = (k, opts) => `<div class="seg seg-sm">${opts.map(o => `<button data-set="${k}" class="${SETTINGS[k] === o ? 'on' : ''}">${o}</button>`).join('')}</div>`;
-    pop.innerHTML = `<h3>設定</h3>
+    pop.innerHTML = `<h3>語言與偏好設定</h3>
       <div class="set-row"><span>外觀</span>${seg('theme', ['淺色', '深色', '跟隨系統'])}</div>
       <div class="set-row"><span>語言</span><select data-set-lang>${['繁體中文', 'English', '简体中文', '日本語'].map(o => `<option${SETTINGS.lang === o ? ' selected' : ''}>${o}</option>`).join('')}</select></div>
       <div class="set-row"><span>長度單位</span>${seg('unit', ['公制', '英制'])}</div>
@@ -121,7 +126,7 @@
       pop.querySelectorAll(`[data-set="${b.dataset.set}"]`).forEach(x => x.classList.toggle('on', x === b));
       toast(`示意：${b.dataset.set === 'theme' ? '外觀' : '長度單位'}已設為「${b.textContent}」`);
     }));
-    pop.querySelector('[data-set-lang]').onchange = e => { SETTINGS.lang = e.target.value; keep(); toast(`示意：語言已設為「${e.target.value}」`); };
+    pop.querySelector('[data-set-lang]').onchange = e => { SETTINGS.lang = e.target.value; keep(); toast(`示意：語言已設為「${e.target.value}」`); renderRail(lastRail); };
     pop.querySelector('[data-href]').onclick = e => window.open(e.currentTarget.dataset.href, '_blank');
   }
   document.addEventListener('click', e => { if ($('setPop') && !e.target.closest('#setPop, #railSettings')) toggleSettings(false); });
@@ -162,7 +167,7 @@
   function renderHome(el) {
     el.innerHTML = `<div class="home2">
       <section class="home2-left">
-        <div class="home2-brand"><span class="home2-brand-mark">ASUS</span><i class="home2-brand-sep" aria-hidden="true"></i><span class="home2-brand-name">Signal Sight</span></div>
+        <div class="home2-brand"><span class="home2-brand-mark">ASUS</span><i class="home2-brand-sep" aria-hidden="true"></i><span class="home2-brand-name">Signal Plan</span></div>
         <div class="home2-eyebrow">PLAN YOUR PERFECT WI-FI</div>
         <h1 class="home2-title">你的空間，<br><span>理想的連線</span></h1>
         <p class="home2-intro">找到適合你家的 Wi-Fi 配置。<br>從需求出發，或直接探索設備的最佳位置。</p>
@@ -528,7 +533,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html?v=20261216c#embed'; // bump ?v when the editor prototype changes
+  const ED_SRC = 'editor_layout_prototype.html?v=20261217a#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
@@ -1288,7 +1293,7 @@
       pg.setAttribute('role', 'dialog'); pg.setAttribute('aria-modal', 'true'); pg.setAttribute('aria-labelledby', 'lgTitle');
       pg.innerHTML = `<button class="login-close" data-close aria-label="關閉，不登入">×</button>
         <div class="login-main">
-          <div class="login-eyebrow">ASUS Signal Sight</div>
+          <div class="login-eyebrow">ASUS Signal Plan</div>
           <h1 class="login-hero">讓每個角落都有好訊號</h1>
           <p class="login-tags">需求分析與推薦 ｜ 自行配置與模擬 ｜ 規劃紀錄雲端保存</p>
           <div class="login-card">
@@ -1332,16 +1337,16 @@
       const onKey = e => { if (e.key === 'Escape' && !w.classList.contains('busy')) close(null); };
       const av = a => `<span class="oa-av" style="background:${a.color}">${esc(a.name[0].toUpperCase())}</span>`;
       const choose = () => {
-        body.innerHTML = `<h2 id="oaTitle">選擇帳戶</h2><p class="oa-sub">以繼續前往 <b>ASUS Signal Sight</b></p>
+        body.innerHTML = `<h2 id="oaTitle">選擇帳戶</h2><p class="oa-sub">以繼續前往 <b>ASUS Signal Plan</b></p>
           <ul class="oa-list">${accts.map((a, i) => `<li><button data-acct="${i}">${av(a)}<span><b>${esc(a.name)}</b><small>${esc(a.email)}</small></span></button></li>`).join('')}
             <li><button data-other><span class="oa-av oa-av-add"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 12.5-4.3M18 14v6m-3-3h6"/></svg></span><span><b>使用其他帳戶</b></span></button></li></ul>
-          <p class="oa-legal">為了繼續操作，${n} 會將你的姓名、電子郵件地址和個人資料相片提供給 ASUS Signal Sight。（示意畫面，不會真的連線）</p>`;
+          <p class="oa-legal">為了繼續操作，${n} 會將你的姓名、電子郵件地址和個人資料相片提供給 ASUS Signal Plan。（示意畫面，不會真的連線）</p>`;
         body.querySelectorAll('[data-acct]').forEach(b => (b.onclick = () => signIn(accts[+b.dataset.acct])));
         body.querySelector('[data-other]').onclick = other;
         body.querySelector('[data-acct]').focus();
       };
       const other = () => {
-        body.innerHTML = `<h2 id="oaTitle">登入</h2><p class="oa-sub">繼續前往 <b>ASUS Signal Sight</b></p>
+        body.innerHTML = `<h2 id="oaTitle">登入</h2><p class="oa-sub">繼續前往 <b>ASUS Signal Plan</b></p>
           <label class="oa-field"><input id="oaEmail" type="email" placeholder=" " value="demo.user@${domain}" autocomplete="off"><span>電子郵件地址或電話號碼</span></label>
           <div class="oa-acts"><button class="oa-link" data-back>返回</button><button class="oa-next" data-next>繼續</button></div>`;
         const inp = body.querySelector('#oaEmail'); inp.focus(); inp.select();
@@ -1561,7 +1566,7 @@
     const TITLES = { home: '首頁', needs: '偏好設定', care: '偏好設定', 'home-size': '偏好設定', results: '推薦結果', model: '機種詳情', exit: '前往購買', plans: '我的規劃', floorplan: '居家配置' };
     $('pageTitle').textContent = TITLES[s.id] || '';
     document.querySelector('.app').classList.toggle('editor', s.id === 'floorplan' && NEW_EDITOR);
-    document.title = 'ASUS Signal Sight';
+    document.title = 'ASUS Signal Plan';
   }
   if (new URLSearchParams(location.search).get('demo') === '0') document.body.classList.add('no-demo');
   // '#try' = free floor plan trial without a recommendation (used by the landing page)

@@ -271,6 +271,57 @@ body.embed {
 .embed .crumb .back:hover, .embed .crumb-link:hover { background: rgba(30,90,200,.08); color: #1a56db; }
 .embed .crumb-link { height: 32px; padding: 0 8px; border-radius: 8px; font-size: 13px; color: #5b6b82; white-space: nowrap; }
 .embed .crumb-sep { color: #a3afc2; font-size: 14px; padding: 0 2px; }
+/* ── 依 RD 版：左側直排工具、右側固定資訊面板、左上專案＋樓層、下方置中縮放列 ── */
+.embed .app { grid-template-columns: minmax(0, 1fr) 332px; grid-template-rows: 64px 1fr 52px; grid-template-areas: "top top" "stage side" "status side"; }
+.embed .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.embed .top > .proj { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.embed .stage > .tools { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 14px; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+.embed .stage > .tools .grp { display: flex; flex-direction: column; gap: 2px; padding: 0; background: none; }
+.embed .stage > .tools .grp::before { display: none; }
+.embed .stage > .tools .sep { width: 24px; height: 1px; margin: 4px 0; background: var(--line); }
+.embed .stage > .tools .ib { width: 40px; min-width: 40px; height: 40px; padding: 0; flex-direction: row; justify-content: center; }
+.embed .stage > .tools .ib .tl { display: none; }
+.embed .view { left: 50%; transform: translateX(-50%); bottom: 14px; }
+.embed #slicePop { left: 50% !important; transform: translateX(-50%); }
+.embed .dimseg { position: absolute; right: 14px; top: 12px; z-index: 6; display: flex; padding: 4px; gap: 2px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.embed .dimseg button { height: 32px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.embed .dimseg button.on { background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; }
+.embed #dimBtn, .embed .status .legend { display: none; }
+.embed .status { grid-template-columns: 1fr auto; }
+/* 樓層膠囊：放在左上專案名稱旁 */
+.embed .proj > .fchips { position: static; box-shadow: none; border: 0; background: rgba(30, 60, 120, .06); -webkit-backdrop-filter: none; backdrop-filter: none; padding: 3px; flex-shrink: 0; }
+.embed .proj > .fchips .fchips-lbl { display: none; }
+.embed .proj > .fchips button { height: 28px; }
+.embed .proj > .fchips .fadd { width: 28px; padding: 0; justify-content: center; font-size: 16px; color: var(--muted); }
+/* 右側固定面板 */
+.embed .side { grid-area: side; margin: 10px 12px 10px 0; display: flex; flex-direction: column; overflow: auto; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 14px; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+.embed .side section { padding: 16px 18px; border-bottom: 1px solid rgba(30, 60, 120, .08); }
+.embed .side section:last-child { border-bottom: 0; }
+.embed .side .sh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.embed .side .sh b { font-size: 14px; color: var(--ink); }
+.embed .side .sh .cnt { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: rgba(30, 60, 120, .08); font-size: 11px; color: var(--muted); font-weight: 600; }
+.embed .side .sbtn { height: 30px; padding: 0 12px; border-radius: 9px; font-size: 12px; font-weight: 600; color: #1a56db; background: rgba(31, 111, 214, .08); }
+.embed .side .sbtn:hover { background: rgba(31, 111, 214, .14); }
+.embed .side .bands { display: flex; padding: 3px; gap: 2px; border-radius: 11px; background: rgba(30, 60, 120, .06); }
+.embed .side .bands button { flex: 1; height: 32px; border-radius: 9px; font-size: 13px; color: var(--muted); }
+.embed .side .bands button.on { background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; font-weight: 600; }
+.embed .side .lg { margin-top: 14px; }
+.embed .side .lg .bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; }
+.embed .side .lg .bar i { flex: 1; }
+.embed .side .lg .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--muted); }
+.embed .side .dlist { display: flex; flex-direction: column; gap: 6px; }
+.embed .side .dlist button { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(30, 60, 120, .08); text-align: left; font-size: 13px; color: var(--ink); }
+.embed .side .dlist button:hover { border-color: #9fc0ec; }
+.embed .side .dlist .dd { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #2f80ed, #0b5cb8); color: #fff; flex-shrink: 0; }
+.embed .side .dlist .dd svg { width: 14px; height: 14px; }
+.embed .side .dlist small { display: block; font-size: 11px; color: var(--muted); }
+.embed .side .empty { font-size: 12px; color: var(--muted); }
+.embed .side .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.embed .side .stats div { padding: 10px; border-radius: 10px; background: rgba(255, 255, 255, .55); border: 1px solid rgba(30, 60, 120, .08); }
+.embed .side .stats b { display: block; font-size: 20px; font-weight: 700; color: var(--ink); }
+.embed .side .stats span { font-size: 11px; color: var(--muted); }
+.embed .panel { top: 74px; right: 12px; bottom: 10px; width: 320px; border-radius: 14px; z-index: 30; }
+.embed .dev.hl .dot { box-shadow: 0 0 0 4px #fff, 0 0 0 8px rgba(31, 111, 214, .45); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -405,7 +456,7 @@ const $ = id => document.getElementById(id);
 const MATS = [['混凝土','#2f7f86',15],['輕隔間（標準）','#3d5fa8',3],['輕隔間（加強）','#2c7166',4],['玻璃（標準）','#45b8d6',2],['玻璃（薄）','#8fd0e6',1],['磚牆','#b0412e',5],['金屬','#6b7686',10],['木板','#8a5a2b',5]];
 const DEVICES = [['GT-BN98_Pro','ROG'],['BN12','ZenWiFi'],['GS-BE12000','ROG'],['GS-BE18000','ROG'],['GT-BE19000AI','ROG'],['BT8','ZenWiFi'],['TUF-BE6500','TUF'],['RT-BE58 Go','ASUS']];
 const TOOLS = {
-  select: { hint: '點選物件檢視屬性 · 選擇上方工具開始編輯' },
+  select: { hint: '點選物件檢視屬性 · 選擇左側工具開始編輯' },
   wall: { title: '繪製牆面', hint: '點一下設定牆面起點，雙擊結束；按住 Alt 自由角度 · Esc 取消', body: () => `
     <button class="wide">自動繪製牆面</button>
     <div class="lbl">繪製方式</div>
@@ -516,6 +567,7 @@ document.querySelectorAll('[data-tip]').forEach(b => {
     const [name, key] = b.dataset.tip.split('|');
     tip.innerHTML = name + (key ? ` <kbd>${key}</kbd>` : '');
     const r = b.getBoundingClientRect(), up = r.top > innerHeight / 2;
+    if (b.closest('.stage > .tools')) { tip.style.left = (r.right + 10) + 'px'; tip.style.top = (r.top + r.height / 2 - tip.offsetHeight / 2) + 'px'; tip.classList.add('show'); return; }
     tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
     tip.style.top = (up ? r.top - tip.offsetHeight - 8 : r.bottom + 8) + 'px';
     tip.classList.add('show');
@@ -588,6 +640,7 @@ function drawFloor() {
     + devs.map((d, i) => `<div class="dev" data-i="${i}" title="拖曳移動" style="left:${d.l}%;top:${d.t}%"><span class="dot"><svg class="i"><use href="#i-device"/></svg></span><span class="name">${escH(d.label)}</span></div>`).join('');
   if ($('floorBtn')) $('floorBtn').firstChild.textContent = f.name + ' ';
   drawFloorChips();
+  if (EMBED) drawSide();
   // routers: drag anywhere on the plan; the signal circle follows, and the flow saves the new spot
   $('world').querySelectorAll('.dev').forEach(el => el.addEventListener('pointerdown', e => {
     if (e.button !== 0 || panning) return;
@@ -619,11 +672,42 @@ const recallFloor = id => { try { const v = JSON.parse(sessionStorage.getItem(FL
 // 樓層：畫布左上一排按鈕（與問卷、推薦頁一致），取代頂列下拉
 function drawFloorChips() {
   let box = $('floorChips');
-  if (!box) { box = document.createElement('div'); box.id = 'floorChips'; box.className = 'fchips'; box.setAttribute('role', 'tablist'); box.setAttribute('aria-label', '樓層'); $('stage').appendChild(box); }
+  if (!box) { box = document.createElement('div'); box.id = 'floorChips'; box.className = 'fchips'; box.setAttribute('role', 'tablist'); box.setAttribute('aria-label', '樓層'); (EMBED ? document.querySelector('.proj') : $('stage')).appendChild(box); }
   if (!EMBED || !plan) { box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = '<span class="fchips-lbl">樓層</span>' + plan.floors.map((f, i) => `<button type="button" role="tab" data-fi="${i}" aria-selected="${i === floorIdx}" class="${i === floorIdx ? 'on' : ''}" title="${f.devices.length ? escH(f.devices.map(d => d.label).join('、')) : '沒有裝置'}"><b>${escH(f.name)}</b>${f.devices.length} 台</button>`).join('');
+  box.insertAdjacentHTML('beforeend', '<button type="button" class="fadd" aria-label="新增樓層" title="新增樓層">+</button>');
+  box.querySelector('.fadd').onclick = e => { e.stopPropagation(); toast('示意：新增樓層'); };
   box.onclick = e => { const b = e.target.closest('[data-fi]'); if (b && +b.dataset.fi !== floorIdx) { floorIdx = +b.dataset.fi; rememberFloor(); drawFloor(); } };
+}
+// 右側固定面板（依 RD 版）：Wi-Fi 覆蓋範圍、此樓層裝置、Mesh 網路
+const BAND_COLORS = ['#db6178', '#f2a140', '#f5cc40', '#8cc74d', '#33a866'];
+function buildSide() {
+  const side = document.createElement('aside');
+  side.className = 'side'; side.id = 'side'; side.setAttribute('aria-label', '方案資訊');
+  side.innerHTML = `<section><div class="sh"><b>Wi-Fi 覆蓋範圍</b></div>
+      <div class="bands" role="tablist" aria-label="頻段"><button class="on" data-sband>2.4 GHz</button><button data-sband>5 GHz</button><button data-sband>6 GHz</button></div>
+      <div class="lg"><div class="bar">${BAND_COLORS.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="ends"><span>弱</span><span>強</span></div></div></section>
+    <section><div class="sh"><b id="sideFloor">此樓層<span class="cnt">0</span></b><button class="sbtn" id="sideAdd">新增裝置</button></div><div class="dlist" id="sideDevs"></div></section>
+    <section><div class="sh"><b>Mesh 網路</b><button class="sbtn" id="sideMesh">檢視拓撲</button></div><div class="stats" id="sideStats"></div></section>`;
+  document.querySelector('.app').appendChild(side);
+  side.querySelectorAll('[data-sband]').forEach(b => (b.onclick = () => side.querySelectorAll('[data-sband]').forEach(x => x.classList.toggle('on', x === b))));
+  $('sideAdd').onclick = () => setTool('device');
+  $('sideMesh').onclick = () => setView(true);
+}
+function drawSide() {
+  if (!$('side')) buildSide();
+  const f = plan.floors[floorIdx], all = plan.floors.reduce((n, x) => n + x.devices.length, 0);
+  $('sideFloor').innerHTML = `${escH(f.name)} 裝置<span class="cnt">${f.devices.length}</span>`;
+  $('sideDevs').innerHTML = f.devices.length
+    ? f.devices.map((d, i) => { const [role, model] = String(d.label).split(' · '); return `<button type="button" data-di="${i}"><span class="dd"><svg class="i"><use href="#i-device"/></svg></span><span><b>${escH(model || role)}</b><small>${escH(model ? role : '裝置')}</small></span></button>`; }).join('')
+    : '<div class="empty">這個樓層還沒有裝置，按「新增裝置」放一台。</div>';
+  $('sideDevs').querySelectorAll('[data-di]').forEach(b => {
+    const el = () => $('world').querySelector(`.dev[data-i="${b.dataset.di}"]`);
+    b.onmouseenter = () => el() && el().classList.add('hl');
+    b.onmouseleave = () => el() && el().classList.remove('hl');
+  });
+  $('sideStats').innerHTML = `<div><b>${all}</b><span>台裝置</span></div><div><b>${plan.floors.length}</b><span>個樓層</span></div><div><b>${Math.max(0, all - 1)}</b><span>個節點</span></div>`;
 }
 function setView(mesh) {
   $('meshView').hidden = !mesh;
@@ -638,6 +722,10 @@ if (EMBED) {
   document.querySelector('.proj').innerHTML = `<nav class="crumb" aria-label="位置"><button class="back" id="homeBtn" data-tip="回首頁" aria-label="回首頁"><svg class="i"><use href="#i-home"/></svg></button><span class="crumb-sep">›</span><button class="crumb-link" id="backBtn" aria-label="回我的規劃">我的規劃</button><span class="crumb-sep">›</span></nav>
     <div class="proj-name" id="projName"><span>方案</span></div>
     <div class="vseg" role="tablist" aria-label="檢視"><button class="on" data-vw="plan" data-tip="平面圖" aria-label="平面圖"><svg class="i"><use href="#i-grid"/></svg></button><button data-vw="mesh" data-tip="Mesh 拓撲" aria-label="Mesh 拓撲"><svg class="i"><use href="#i-share"/></svg></button></div>`;
+  $('stage').appendChild(document.querySelector('.tools'));
+  const vw = $('view'); vw.insertAdjacentHTML('beforeend', '<span class="sep"></span>'); vw.appendChild($('undo')); vw.appendChild($('redo')); document.querySelectorAll('.right .grp').forEach(g => { if (!g.children.length) g.remove(); });
+  $('stage').insertAdjacentHTML('beforeend', '<div class="dimseg" role="tablist" aria-label="2D／3D"><button class="on" data-dim="2">2D</button><button data-dim="3">3D</button></div>');
+  document.querySelectorAll('[data-dim]').forEach(b => (b.onclick = () => { if ((b.dataset.dim === '3') !== three) $('dimBtn').click(); document.querySelectorAll('[data-dim]').forEach(x => x.classList.toggle('on', (x.dataset.dim === '3') === three)); }));
   $('backBtn').onclick = () => toFlow('back');
   $('homeBtn').onclick = () => toFlow('home');
   document.querySelectorAll('[data-vw]').forEach(b => (b.onclick = () => setView(b.dataset.vw === 'mesh')));

@@ -1732,11 +1732,11 @@ body .s3-host .q-note.q-note-cov { left: auto; right: 28px; top: 74px; }
 .q-note-cov > span, .q-note-cov .q-cov-f { display: none !important; }
 /* 住宅圖左上「MY CONNECTED HOME／可互動」不顯示（保留位置讓 2D／3D 切換留在右上） */
 .s3-host .scene-top .scene-caption { visibility: hidden; }
-/* 品牌：ASUS ｜ Signal Sight（Sight 粗體） */
+/* 品牌：ASUS ｜ Signal Plan（Sight 粗體） */
 .home2-brand { align-items: center; }
 .home2-brand-sep { width: 1.5px; height: 24px; background: rgba(24, 37, 55, .28); border-radius: 1px; }
 .home2-brand-name b { font-weight: 800; }
-/* Signal Sight 一起粗體 */
+/* Signal Plan 一起粗體 */
 .home2-brand-name { font-weight: 800; }
 /* 問卷：左側面板更透明、更模糊（推薦結果頁不變） */
 body.has-3d .q-split .q-main:not(:has(.rs-tabs)) { background: rgba(255, 255, 255, .34); -webkit-backdrop-filter: blur(48px) saturate(1.8); backdrop-filter: blur(48px) saturate(1.8); border-color: rgba(255, 255, 255, .62); }
@@ -1777,3 +1777,24 @@ body.has-3d .q-split .q-main:not(:has(.rs-tabs)) { background: rgba(255, 255, 25
   .topbar .rail { grid-row: auto; border-top: 0; padding: 0; justify-content: flex-start; }
   .topbar .rail-btn span:not(.rail-dot) { display: none; }
 }
+
+/* 依 RD 版頂列：左上 logo＋Signal Plan／ASUS；右上 我的規劃紀錄、語言、深淺色、登入 */
+.topbar .tb-brand { display: inline-flex; align-items: baseline; gap: 8px; height: 40px; padding: 0 8px 0 2px; border-radius: 12px; align-items: center; }
+.topbar .tb-brand:hover { background: rgba(30, 60, 120, .05); }
+.topbar .tb-logo { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #3b6cf6, #2340c9); color: #fff; box-shadow: 0 4px 12px rgba(35, 64, 201, .3); }
+.topbar .tb-logo svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.topbar .tb-logo svg circle { fill: currentColor; stroke: none; }
+.topbar .tb-brand b { font-size: 15px; font-weight: 700; color: #182537; letter-spacing: .2px; }
+.topbar .tb-brand small { font-size: 12px; color: #7a869a; font-weight: 500; letter-spacing: .5px; }
+.topbar .tb-acts { display: flex; align-items: center; gap: 8px; }
+.topbar .tb-pill { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, .8); border: 1px solid rgba(30, 60, 120, .1); font-size: 13px; font-weight: 500; color: #2a3a52; box-shadow: 0 2px 8px rgba(20, 40, 80, .06); }
+.topbar .tb-pill svg, .topbar .tb-round svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.topbar .tb-pill:hover { border-color: #9fc0ec; }
+.topbar .tb-pill.on { background: #e8f0fe; border-color: #b8cff5; color: #1a56db; font-weight: 600; }
+.topbar .tb-pill .rail-dot { top: 4px; right: 6px; width: 7px; height: 7px; }
+.topbar .tb-round { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .8); border: 1px solid rgba(30, 60, 120, .1); color: #2a3a52; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(20, 40, 80, .06); }
+.topbar .tb-round:hover { border-color: #9fc0ec; }
+.home2-brand { display: none; }
+@media (max-width: 760px) { .topbar .tb-pill span:not(.rail-dot), .topbar .tb-brand small { display: none; } }
+/* 編輯頁右側固定面板：試其他套組抽屜疊在同一位置 */
+.ed-stage .swap-drawer { top: 74px; right: 12px; bottom: 10px; width: 320px; border-radius: 14px; z-index: 40; }
