@@ -303,7 +303,7 @@ body.embed {
 .embed .side .sbtn { height: 30px; padding: 0 12px; border-radius: 9px; font-size: 12px; font-weight: 600; color: #1a56db; background: rgba(31, 111, 214, .08); }
 .embed .side .sbtn:hover { background: rgba(31, 111, 214, .14); }
 .embed .side .bands { display: flex; padding: 3px; gap: 2px; border-radius: 11px; background: rgba(30, 60, 120, .06); }
-.embed .side .bands button { flex: 1; height: 32px; border-radius: 9px; font-size: 13px; color: var(--muted); }
+.embed .side .bands button { border: 0; flex: 1; height: 32px; border-radius: 9px; font-size: 13px; color: var(--muted); }
 .embed .side .bands button.on { background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; font-weight: 600; }
 .embed .side .lg { margin-top: 14px; }
 .embed .side .lg .bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; }
@@ -322,6 +322,25 @@ body.embed {
 .embed .side .stats span { font-size: 11px; color: var(--muted); }
 .embed .panel { top: 74px; right: 12px; bottom: 10px; width: 320px; border-radius: 14px; z-index: 30; }
 .embed .dev.hl .dot { box-shadow: 0 0 0 4px #fff, 0 0 0 8px rgba(31, 111, 214, .45); }
+/* 依 RD 版細節：比例尺提示條、覆蓋率、平切面高度、貼齊按鈕的導覽卡 */
+.embed .scalebar { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border-radius: 999px; font-size: 13px; color: #2a3a52; white-space: nowrap; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.embed .scalebar[hidden] { display: none; }
+.embed .scalebar b { color: #1a56db; }
+.embed .scalebar .sb-ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; }
+.embed .scalebar .sb-ic .i { width: 13px; height: 13px; }
+.embed .scalebar button { height: 28px; padding: 0 12px; border-radius: 999px; background: #fff; border: 1px solid rgba(30, 60, 120, .14); font-size: 12px; font-weight: 600; color: #1a56db; }
+.embed .side .covv { font-size: 12px; color: var(--muted); }
+.embed .side .covv b { font-size: 15px; color: var(--ink); margin-left: 4px; }
+.embed .side .slrow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(30, 60, 120, .12); font-size: 13px; color: var(--ink); cursor: pointer; }
+.embed .side .slrow span { display: flex; align-items: center; gap: 8px; }
+.embed .side .slrow .i { width: 16px; height: 16px; color: var(--muted); }
+.embed .side .slrow input { width: 16px; height: 16px; accent-color: #1f6fd6; }
+.embed .side .slbox { margin-top: 10px; }
+.embed .side .slbox[hidden] { display: none; }
+.embed .side .slbox input { width: 100%; accent-color: #1f6fd6; }
+.embed .side .slbox b { font-size: 12px; color: var(--ink); }
+.embed .guide { position: fixed; right: auto; width: 300px; border-radius: 14px; z-index: 60; }
+.embed .g-hl { position: relative; z-index: 61; box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(31, 111, 214, .55) !important; border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -513,6 +532,7 @@ function openPanel(k) {
   $('panelBody').innerHTML = TOOLS[k].body();
   if (k === 'view' || k === 'scale') $('hint').textContent = TOOLS[k].hint;
   bindPanel();
+  if (k === 'scale' && EMBED) $('panelBody').querySelectorAll('.wide').forEach(b => (b.onclick = () => { markScaled(); toast('示意：比例尺已設定為 2 m'); openPanel(tool === 'select' ? null : tool); }));
 }
 function bindPanel() {
   const b = $('panelBody');
@@ -593,10 +613,10 @@ addEventListener('resize', doFit);
 // guide: 7 steps behind the i button
 const GUIDE = [
   ['上傳平面圖', '從專案選單上傳平面圖圖片，或用「積木拼平面圖」直接拼出房間格局。'],
-  ['設定比例尺', '按狀態列的「比例尺」，在圖上點兩點畫出一段已知長度，輸入實際距離。'],
-  ['繪製牆面', '按 <kbd>W</kbd> 開啟繪製牆面，右側面板選材質；點擊連續畫牆，<kbd>Esc</kbd> 或右鍵結束。'],
+  ['設定比例尺', '按畫布上方提示條或狀態列的「比例尺」，在圖上點兩點畫出一段已知長度，輸入實際距離；設好後覆蓋率才會準確。'],
+  ['繪製牆面', '左側工具列按 <kbd>W</kbd> 開啟繪製牆面，選材質後；點擊連續畫牆，<kbd>Esc</kbd> 或右鍵結束。'],
   ['放置裝置', '按 <kbd>D</kbd> 開啟放置裝置，選機型後在圖上點一下放下；已放的裝置可直接拖曳移動，<kbd>M</kbd> 可設定 Mesh 群組。'],
-  ['看懂覆蓋圖', '狀態列切換 2.4／5／6 GHz，綠色代表訊號好、紅色代表差。左下角可切換 2D／3D 與切面高度。'],
+  ['看懂覆蓋圖', '右側面板切換 2.4／5／6 GHz，綠色代表訊號好、紅色代表差；勾選「平切面高度」可調整看訊號的高度，畫布右上切換 2D／3D。'],
   ['自動儲存與快捷鍵', '變更會自動儲存。快捷鍵：<kbd>V</kbd> 選取、<kbd>W</kbd> 牆面、<kbd>P</kbd> 物件、<kbd>F</kbd> 樓板、<kbd>D</kbd> 裝置、<kbd>E</kbd> 用戶端、<kbd>M</kbd> Mesh、<kbd>H</kbd> 平移、<kbd>Q</kbd> 2D／3D、<kbd>Esc</kbd> 回到選取。'],
 ];
 let gi = 0;
@@ -608,9 +628,28 @@ function drawGuide() {
   $('gDots').querySelectorAll('button').forEach((d, i) => d.classList.toggle('on', i === gi));
   $('gPrev').disabled = gi === 0;
   $('gNext').textContent = gi === GUIDE.length - 1 ? '完成' : '下一步';
+  if (document.body.classList.contains('embed')) placeGuide();
+}
+// 依 RD 版：說明卡貼在對應的按鈕旁，並把按鈕框起來
+const G_ANCHOR = ['#projName', '#scaleBtn', '[data-tool="wall"]', '[data-tool="device"]', '#sideCov', '#infoBtn'];
+function placeGuide() {
+  document.querySelectorAll('.g-hl').forEach(x => x.classList.remove('g-hl'));
+  const a = document.querySelector(G_ANCHOR[gi]), g = $('guide');
+  if (!a || !a.offsetParent) { g.style.left = ''; g.style.top = ''; return; }
+  a.classList.add('g-hl');
+  const r = a.getBoundingClientRect(), gw = g.offsetWidth, gh = g.offsetHeight;
+  let x, y;
+  if (r.left < 120) { x = r.right + 14; y = r.top + r.height / 2 - gh / 2; }          // left tool palette → to the right
+  else if (r.left > innerWidth - 380) { x = r.left - gw - 14; y = r.top; }           // right panel → to the left
+  else if (r.top > innerHeight / 2) { x = r.left + r.width / 2 - gw / 2; y = r.top - gh - 14; } // status bar → above
+  else { x = r.left; y = r.bottom + 12; }                                           // top bar → below
+  g.style.left = Math.max(12, Math.min(innerWidth - gw - 12, x)) + 'px';
+  g.style.top = Math.max(12, Math.min(innerHeight - gh - 12, y)) + 'px';
 }
 function showGuide(on) {
+  const was = !$('guide').hidden;
   $('guide').hidden = !on;
+  if (!on && was) { document.querySelectorAll('.g-hl').forEach(x => x.classList.remove('g-hl')); try { localStorage.setItem('fpw-ed-tour', '1'); } catch (e) { /* ignore */ } }
   $('infoBtn').classList.toggle('on', on);
   $('infoBtn').setAttribute('aria-expanded', on);
   if (on) drawGuide();
@@ -640,7 +679,7 @@ function drawFloor() {
     + devs.map((d, i) => `<div class="dev" data-i="${i}" title="拖曳移動" style="left:${d.l}%;top:${d.t}%"><span class="dot"><svg class="i"><use href="#i-device"/></svg></span><span class="name">${escH(d.label)}</span></div>`).join('');
   if ($('floorBtn')) $('floorBtn').firstChild.textContent = f.name + ' ';
   drawFloorChips();
-  if (EMBED) drawSide();
+  if (EMBED) { drawSide(); drawScaleBar(); }
   // routers: drag anywhere on the plan; the signal circle follows, and the flow saves the new spot
   $('world').querySelectorAll('.dev').forEach(el => el.addEventListener('pointerdown', e => {
     if (e.button !== 0 || panning) return;
@@ -680,20 +719,41 @@ function drawFloorChips() {
   box.querySelector('.fadd').onclick = e => { e.stopPropagation(); toast('示意：新增樓層'); };
   box.onclick = e => { const b = e.target.closest('[data-fi]'); if (b && +b.dataset.fi !== floorIdx) { floorIdx = +b.dataset.fi; rememberFloor(); drawFloor(); } };
 }
+// 依 RD 版：比例尺未設定時，畫布上方提示；設好後才算覆蓋率
+const SCALE_KEY = 'fpw-ed-scaled';
+const scaled = () => { try { return (JSON.parse(localStorage.getItem(SCALE_KEY) || '[]')).includes(plan && plan.id); } catch (e) { return false; } };
+function markScaled() {
+  try { const a = JSON.parse(localStorage.getItem(SCALE_KEY) || '[]'); if (plan && !a.includes(plan.id)) { a.push(plan.id); localStorage.setItem(SCALE_KEY, JSON.stringify(a)); } } catch (e) { /* ignore */ }
+  drawScaleBar(); if (plan) drawSide();
+}
+function drawScaleBar() {
+  let bar = $('scaleBar');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'scaleBar'; bar.className = 'scalebar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span class="sb-ic"><svg class="i"><use href="#i-edit"/></svg></span><span>請先設定<b>平面圖比例尺</b>，覆蓋範圍才會準確。</span><button type="button" id="scaleBarBtn">設定比例尺</button>';
+    $('stage').appendChild(bar);
+    $('scaleBarBtn').onclick = e => { e.stopPropagation(); openPanel('scale'); };
+  }
+  bar.hidden = !plan || scaled();
+}
 // 右側固定面板（依 RD 版）：Wi-Fi 覆蓋範圍、此樓層裝置、Mesh 網路
 const BAND_COLORS = ['#db6178', '#f2a140', '#f5cc40', '#8cc74d', '#33a866'];
 function buildSide() {
   const side = document.createElement('aside');
   side.className = 'side'; side.id = 'side'; side.setAttribute('aria-label', '方案資訊');
-  side.innerHTML = `<section><div class="sh"><b>Wi-Fi 覆蓋範圍</b></div>
+  side.innerHTML = `<section id="sideCov"><div class="sh"><b>Wi-Fi 覆蓋範圍</b><span class="covv" id="sideCovV" title="設定比例尺後才會計算">覆蓋率 <b>—</b></span></div>
       <div class="bands" role="tablist" aria-label="頻段"><button class="on" data-sband>2.4 GHz</button><button data-sband>5 GHz</button><button data-sband>6 GHz</button></div>
-      <div class="lg"><div class="bar">${BAND_COLORS.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="ends"><span>弱</span><span>強</span></div></div></section>
+      <div class="lg"><div class="bar">${BAND_COLORS.map(c => `<i style="background:${c}"></i>`).join('')}</div><div class="ends"><span>弱</span><span>強</span></div></div>
+      <label class="slrow"><span><svg class="i"><use href="#i-slice"/></svg>平切面高度</span><input type="checkbox" id="sideSliceOn"></label>
+      <div class="slbox" id="sideSliceBox" hidden><input type="range" id="sideSlice" min="0" max="250" value="120" aria-label="平切面高度"><div class="ends"><span>地面</span><b id="sideSliceV">1.2 m</b><span>天花板</span></div></div></section>
     <section><div class="sh"><b id="sideFloor">此樓層<span class="cnt">0</span></b><button class="sbtn" id="sideAdd">新增裝置</button></div><div class="dlist" id="sideDevs"></div></section>
-    <section><div class="sh"><b>Mesh 網路</b><button class="sbtn" id="sideMesh">檢視拓撲</button></div><div class="stats" id="sideStats"></div></section>`;
+    <section><div class="sh"><b>Mesh 網路</b><button class="sbtn" id="sideMesh">Mesh 群組</button></div><div class="stats" id="sideStats"></div></section>`;
   document.querySelector('.app').appendChild(side);
   side.querySelectorAll('[data-sband]').forEach(b => (b.onclick = () => side.querySelectorAll('[data-sband]').forEach(x => x.classList.toggle('on', x === b))));
   $('sideAdd').onclick = () => setTool('device');
-  $('sideMesh').onclick = () => setView(true);
+  $('sideMesh').onclick = () => setTool('mesh');
+  $('sideSliceOn').onchange = e => { $('sideSliceBox').hidden = !e.target.checked; toast(e.target.checked ? '示意：以切面高度顯示訊號' : '示意：顯示全高度訊號'); };
+  $('sideSlice').oninput = e => { const v = (e.target.value / 100).toFixed(1) + ' m'; $('sideSliceV').textContent = v; $('slice').value = e.target.value; $('sliceVal').textContent = v; };
 }
 function drawSide() {
   if (!$('side')) buildSide();
@@ -707,7 +767,15 @@ function drawSide() {
     b.onmouseenter = () => el() && el().classList.add('hl');
     b.onmouseleave = () => el() && el().classList.remove('hl');
   });
-  $('sideStats').innerHTML = `<div><b>${all}</b><span>台裝置</span></div><div><b>${plan.floors.length}</b><span>個樓層</span></div><div><b>${Math.max(0, all - 1)}</b><span>個節點</span></div>`;
+  const nodes = Math.max(0, all - 1);
+  $('sideStats').innerHTML = `<div><b>${nodes}</b><span>雙向連線</span></div><div><b>0</b><span>單向連線</span></div><div><b>0</b><span>無法連線</span></div>`;
+  const cv = $('sideCovV');
+  if (scaled()) {
+    const fl = plan.floors[floorIdx], d = Math.max(28, Math.min(70, 1000 / fl.w * 100)) / 100;
+    const one = Math.PI * (d / 2) ** 2 * fl.w / fl.h;               // one device's circle as a share of the floor
+    const pct = fl.devices.length ? Math.min(99, Math.round((1 - Math.pow(1 - Math.min(.92, one * .9), fl.devices.length)) * 100)) : 0;
+    cv.innerHTML = `覆蓋率 <b>${pct}%</b>`; cv.title = '此樓層估算';
+  } else { cv.innerHTML = '覆蓋率 <b>—</b>'; cv.title = '設定比例尺後才會計算'; }
 }
 function setView(mesh) {
   $('meshView').hidden = !mesh;
@@ -758,6 +826,8 @@ if (EMBED) {
       $('meshSub').textContent = `${plan.name} · 回程等級 · 極佳 ≥ -67 · 良好 ≥ -77 · 不佳 ≥ -85 dBm`;
       $('swapBtn').hidden = !plan.canSwap; $('swapBtn').classList.toggle('on', !!plan.swapOpen);
       drawFloor();
+      let seen = '1'; try { seen = localStorage.getItem('fpw-ed-tour'); } catch (e) { /* ignore */ }
+      if (first && !seen) setTimeout(() => { gi = 0; showGuide(true); }, 600);
     }
     if (d.type === 'fpw-swap') $('swapBtn').classList.toggle('on', !!d.open);
   });
