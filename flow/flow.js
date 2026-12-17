@@ -96,11 +96,11 @@
     $('rail').querySelector('[data-to]').onclick = () => go('home');
     const acts = $('tbActs');
     acts.innerHTML = `<button class="tb-pill${active === 'plans' ? ' on' : ''}" data-to="plans" aria-label="我的規劃紀錄${hasNewPlans() ? '（有新資料）' : ''}">${I.plans}<span>我的規劃紀錄</span>${hasNewPlans() ? '<span class="rail-dot"></span>' : ''}</button>
-      <button class="tb-round tb-lang" id="railSettings" aria-label="語言與偏好設定" aria-haspopup="dialog" title="語言與偏好設定">${({ '繁體中文': '繁中', English: 'EN', '简体中文': '简中', '日本語': '日本' })[SETTINGS.lang] || '繁中'}</button>
-      <button class="tb-round" id="tbTheme" aria-label="切換佈景主題：${SETTINGS.theme === '深色' ? '深色' : '淺色'}" title="切換深淺色">${SETTINGS.theme === '深色' ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'}</button>`;
+      <button class="tb-round" id="tbHelp" aria-label="使用說明" title="使用說明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17" r=".6"/></svg></button>
+      <button class="tb-round" id="railSettings" aria-label="設定" aria-haspopup="dialog" title="設定（語言、外觀主題）">${I.admin}</button>`;
     acts.querySelector('[data-to]').onclick = () => go('plans');
     $('railSettings').onclick = e => { e.stopPropagation(); toggleSettings(); };
-    $('tbTheme').onclick = () => { SETTINGS.theme = SETTINGS.theme === '深色' ? '淺色' : '深色'; try { localStorage.setItem('fpw_settings', JSON.stringify(SETTINGS)); } catch (e) { /* ignore */ } toast(`示意：外觀已設為「${SETTINGS.theme}」`); renderRail(active); };
+    $('tbHelp').onclick = () => toast('示意：開啟使用說明');
   }
   // 設定: app-wide preferences (moved here from the editor's own rail: 深淺色、語言) + 後台 link.
   const SETTINGS = { theme: '淺色', lang: '繁體中文', unit: '公制' };
@@ -111,9 +111,9 @@
     pop = document.createElement('div');
     pop.className = 'set-pop'; pop.id = 'setPop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '設定');
     const seg = (k, opts) => `<div class="seg seg-sm">${opts.map(o => `<button data-set="${k}" class="${SETTINGS[k] === o ? 'on' : ''}">${o}</button>`).join('')}</div>`;
-    pop.innerHTML = `<h3>語言與偏好設定</h3>
-      <div class="set-row"><span>外觀</span>${seg('theme', ['淺色', '深色', '跟隨系統'])}</div>
+    pop.innerHTML = `<h3>設定</h3>
       <div class="set-row"><span>語言</span><select data-set-lang>${['繁體中文', 'English', '简体中文', '日本語'].map(o => `<option${SETTINGS.lang === o ? ' selected' : ''}>${o}</option>`).join('')}</select></div>
+      <div class="set-row"><span>外觀主題</span>${seg('theme', ['淺色', '深色', '跟隨系統'])}</div>
       <div class="set-row"><span>長度單位</span>${seg('unit', ['公制', '英制'])}</div>
       <button class="set-link" data-href="router_recommendation_wireframe%201.html"><span>後台：機種資料與權重</span><span>↗</span></button>`;
     document.body.appendChild(pop);
@@ -126,7 +126,7 @@
       pop.querySelectorAll(`[data-set="${b.dataset.set}"]`).forEach(x => x.classList.toggle('on', x === b));
       toast(`示意：${b.dataset.set === 'theme' ? '外觀' : '長度單位'}已設為「${b.textContent}」`);
     }));
-    pop.querySelector('[data-set-lang]').onchange = e => { SETTINGS.lang = e.target.value; keep(); toast(`示意：語言已設為「${e.target.value}」`); renderRail(lastRail); };
+    pop.querySelector('[data-set-lang]').onchange = e => { SETTINGS.lang = e.target.value; keep(); toast(`示意：語言已設為「${e.target.value}」`); };
     pop.querySelector('[data-href]').onclick = e => window.open(e.currentTarget.dataset.href, '_blank');
   }
   document.addEventListener('click', e => { if ($('setPop') && !e.target.closest('#setPop, #railSettings')) toggleSettings(false); });
@@ -533,7 +533,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html?v=20261217f#embed'; // bump ?v when the editor prototype changes
+  const ED_SRC = 'editor_layout_prototype.html?v=20261217i#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
@@ -1377,7 +1377,7 @@
   function renderAuth() {
     const slot = $('authSlot'); if (!slot) return;
     if (!auth) {
-      slot.innerHTML = '<button class="login-btn" id="loginBtn">登入</button>';
+      slot.innerHTML = '<button class="tb-round tb-acct" id="loginBtn" aria-label="帳號：登入" title="帳號・登入"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.4a6.5 6.5 0 0 1 11.6 0"/></svg></button>';
       $('loginBtn').onclick = loginFromTop;
       return;
     }

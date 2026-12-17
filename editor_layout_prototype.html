@@ -325,6 +325,7 @@ body.embed {
 /* 依 RD 版細節：比例尺提示條、覆蓋率、平切面高度、貼齊按鈕的導覽卡 */
 .embed .scalebar { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 7; display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px; border-radius: 999px; font-size: 13px; color: #2a3a52; white-space: nowrap; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 .embed .scalebar[hidden] { display: none; }
+.touring .scalebar { visibility: hidden; }
 .embed .scalebar b { color: #1a56db; }
 .embed .scalebar .sb-ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; }
 .embed .scalebar .sb-ic .i { width: 13px; height: 13px; }
@@ -341,6 +342,22 @@ body.embed {
 .embed .side .slbox b { font-size: 12px; color: var(--ink); }
 .embed .guide { position: fixed; right: auto; width: 300px; border-radius: 14px; z-index: 60; }
 .embed .g-hl { position: relative; z-index: 61; box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(31, 111, 214, .55) !important; border-radius: 10px; }
+/* 比例尺提示 ×；右上 ？／設定／帳號；設定小視窗 */
+.embed .scalebar .sb-x { width: 28px; height: 28px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--muted); }
+.embed .scalebar .sb-x:hover { background: rgba(30, 60, 120, .08); }
+.embed .scalebar .sb-x .i { width: 14px; height: 14px; }
+.embed .rbtn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; background: rgba(255, 255, 255, .75); border: 1px solid rgba(30, 60, 120, .12); color: #3a4a63; }
+.embed .rbtn:hover, .embed .rbtn.on { border-color: #9fc0ec; color: #1a56db; background: #fff; }
+.embed .rbtn .i { width: 18px; height: 18px; }
+.embed .view > [data-tool="select"] { width: 36px; min-width: 36px; height: 36px; padding: 0; justify-content: center; }
+.embed .view > [data-tool="select"] .tl { display: none; }
+.edset { position: fixed; z-index: 70; width: 260px; padding: 14px 16px 16px; border-radius: 14px; background: #fff; border: 1px solid rgba(30, 60, 120, .12); box-shadow: 0 16px 40px rgba(16, 32, 56, .18); }
+.edset h4 { margin: 0 0 6px; font-size: 15px; }
+.edset .lbl { margin: 12px 0 6px; font-size: 12px; color: var(--muted); }
+.edset select { width: 100%; height: 36px; border-radius: 10px; border: 1px solid rgba(30, 60, 120, .16); padding: 0 10px; font: inherit; font-size: 13px; background: #fff; }
+.edset .seg3 { display: flex; padding: 3px; gap: 2px; border-radius: 11px; background: rgba(30, 60, 120, .06); }
+.edset .seg3 button { flex: 1; height: 32px; border-radius: 9px; font-size: 13px; color: var(--muted); }
+.edset .seg3 button.on { background: #fff; color: #1a56db; font-weight: 600; box-shadow: 0 1px 4px rgba(16, 32, 56, .12); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -361,7 +378,7 @@ body.embed {
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-slice" viewBox="0 0 24 24"><path d="M12 3v6M9 6l3-3 3 3M12 21v-6M9 18l3 3 3-3M4 12h16"/></symbol>
   <symbol id="i-view" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.2 18.4a6.5 6.5 0 0 1 11.6 0"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
@@ -649,6 +666,7 @@ function placeGuide() {
 function showGuide(on) {
   const was = !$('guide').hidden;
   $('guide').hidden = !on;
+  document.body.classList.toggle('touring', on);
   if (!on && was) { document.querySelectorAll('.g-hl').forEach(x => x.classList.remove('g-hl')); try { localStorage.setItem('fpw-ed-tour', '1'); } catch (e) { /* ignore */ } }
   $('infoBtn').classList.toggle('on', on);
   $('infoBtn').setAttribute('aria-expanded', on);
@@ -719,8 +737,26 @@ function drawFloorChips() {
   box.querySelector('.fadd').onclick = e => { e.stopPropagation(); toast('示意：新增樓層'); };
   box.onclick = e => { const b = e.target.closest('[data-fi]'); if (b && +b.dataset.fi !== floorIdx) { floorIdx = +b.dataset.fi; rememberFloor(); drawFloor(); } };
 }
+// 設定：語言與外觀（與主流程共用 fpw_settings）
+function toggleEdSettings(force) {
+  let pop = $('edSet');
+  if (pop || force === false) { if (pop) pop.remove(); $('edSetBtn') && $('edSetBtn').classList.remove('on'); return; }
+  let S = { theme: '淺色', lang: '繁體中文' }; try { Object.assign(S, JSON.parse(localStorage.getItem('fpw_settings')) || {}); } catch (e) { /* ignore */ }
+  const keep = () => { try { const all = JSON.parse(localStorage.getItem('fpw_settings') || '{}'); localStorage.setItem('fpw_settings', JSON.stringify(Object.assign(all, S))); } catch (e) { /* ignore */ } };
+  pop = document.createElement('div'); pop.id = 'edSet'; pop.className = 'edset'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '設定');
+  pop.innerHTML = `<h4>設定</h4><div class="lbl">語言</div><select id="edLang">${['繁體中文', 'English', '简体中文', '日本語'].map(o => `<option${S.lang === o ? ' selected' : ''}>${o}</option>`).join('')}</select>
+    <div class="lbl">外觀主題</div><div class="seg3">${['淺色', '深色', '跟隨系統'].map(o => `<button data-th="${o}" class="${S.theme === o ? 'on' : ''}">${o}</button>`).join('')}</div>`;
+  document.body.appendChild(pop);
+  const r = $('edSetBtn').getBoundingClientRect(); pop.style.top = (r.bottom + 8) + 'px'; pop.style.right = Math.max(12, innerWidth - r.right) + 'px';
+  $('edSetBtn').classList.add('on');
+  $('edLang').onchange = e => { S.lang = e.target.value; keep(); toast(`示意：語言已設為「${S.lang}」`); };
+  pop.querySelectorAll('[data-th]').forEach(b => (b.onclick = () => { S.theme = b.dataset.th; keep(); pop.querySelectorAll('[data-th]').forEach(x => x.classList.toggle('on', x === b)); toast(`示意：外觀已設為「${S.theme}」`); }));
+}
+document.addEventListener('click', e => { if ($('edSet') && !e.target.closest('#edSet, #edSetBtn')) toggleEdSettings(false); });
 // 依 RD 版：比例尺未設定時，畫布上方提示；設好後才算覆蓋率
-const SCALE_KEY = 'fpw-ed-scaled';
+const SCALE_KEY = 'fpw-ed-scaled', SCALE_TIP_KEY = 'fpw-ed-scaletip';
+// 提示只看一次：按 × 或「設定比例尺」後就不再出現
+function hideScaleTip() { try { localStorage.setItem(SCALE_TIP_KEY, '1'); } catch (e) { /* ignore */ } if ($('scaleBar')) $('scaleBar').hidden = true; }
 const scaled = () => { try { return (JSON.parse(localStorage.getItem(SCALE_KEY) || '[]')).includes(plan && plan.id); } catch (e) { return false; } };
 function markScaled() {
   try { const a = JSON.parse(localStorage.getItem(SCALE_KEY) || '[]'); if (plan && !a.includes(plan.id)) { a.push(plan.id); localStorage.setItem(SCALE_KEY, JSON.stringify(a)); } } catch (e) { /* ignore */ }
@@ -730,11 +766,13 @@ function drawScaleBar() {
   let bar = $('scaleBar');
   if (!bar) {
     bar = document.createElement('div'); bar.id = 'scaleBar'; bar.className = 'scalebar'; bar.setAttribute('role', 'status');
-    bar.innerHTML = '<span class="sb-ic"><svg class="i"><use href="#i-edit"/></svg></span><span>請先設定<b>平面圖比例尺</b>，覆蓋範圍才會準確。</span><button type="button" id="scaleBarBtn">設定比例尺</button>';
+    bar.innerHTML = '<span class="sb-ic"><svg class="i"><use href="#i-edit"/></svg></span><span>請先設定<b>平面圖比例尺</b>，覆蓋範圍才會準確。</span><button type="button" id="scaleBarBtn">設定比例尺</button><button type="button" class="sb-x" id="scaleBarX" aria-label="關閉提示"><svg class="i"><use href="#i-x"/></svg></button>';
     $('stage').appendChild(bar);
-    $('scaleBarBtn').onclick = e => { e.stopPropagation(); openPanel('scale'); };
+    $('scaleBarBtn').onclick = e => { e.stopPropagation(); hideScaleTip(); openPanel('scale'); };
+    $('scaleBarX').onclick = e => { e.stopPropagation(); hideScaleTip(); };
   }
-  bar.hidden = !plan || scaled();
+  let seen = null; try { seen = localStorage.getItem(SCALE_TIP_KEY); } catch (e) { /* ignore */ }
+  bar.hidden = !plan || scaled() || !!seen;
 }
 // 右側固定面板（依 RD 版）：Wi-Fi 覆蓋範圍、此樓層裝置、Mesh 網路
 const BAND_COLORS = ['#db6178', '#f2a140', '#f5cc40', '#8cc74d', '#33a866'];
@@ -786,13 +824,26 @@ function setView(mesh) {
 }
 if (EMBED) {
   document.body.classList.add('embed');
-  $('loginTxt').textContent = '登入即可跨裝置儲存'; $('loginBtn').title = '登入即可跨裝置儲存';
   document.querySelector('.proj').innerHTML = `<nav class="crumb" aria-label="位置"><button class="back" id="homeBtn" data-tip="回首頁" aria-label="回首頁"><svg class="i"><use href="#i-home"/></svg></button><span class="crumb-sep">›</span><button class="crumb-link" id="backBtn" aria-label="回我的規劃">我的規劃</button><span class="crumb-sep">›</span></nav>
     <div class="proj-name" id="projName"><span>方案</span></div>
     <div class="vseg" role="tablist" aria-label="檢視"><button class="on" data-vw="plan" data-tip="平面圖" aria-label="平面圖"><svg class="i"><use href="#i-grid"/></svg></button><button data-vw="mesh" data-tip="Mesh 拓撲" aria-label="Mesh 拓撲"><svg class="i"><use href="#i-share"/></svg></button></div>`;
   $('stage').appendChild(document.querySelector('.tools'));
   document.querySelector('.tools [data-tool="client"]').after($('viewBtn'));
-  if ($('panBtn').nextElementSibling.classList.contains('sep')) $('panBtn').nextElementSibling.remove(); // 平移緊貼在「− % +」左邊 // 檢視設定：左側工具列「用戶端體驗」下方
+  if ($('panBtn').nextElementSibling.classList.contains('sep')) $('panBtn').nextElementSibling.remove(); // 平移緊貼在「− % +」左邊
+  // 選取也移到下方縮放列，放在平移左邊
+  const selGrp = document.querySelector('.tools [data-tool="select"]').parentElement;
+  $('view').prepend(document.querySelector('.tools [data-tool="select"]'));
+  if (!selGrp.children.length) { const nx = selGrp.nextElementSibling; selGrp.remove(); if (nx && nx.classList.contains('sep')) nx.remove(); }
+  // 右上：？說明、設定（語言＋外觀）、帳號
+  const rt = document.querySelector('.top .right');
+  rt.querySelectorAll('.sep, .login').forEach(x => x.remove());
+  $('infoBtn').className = 'rbtn'; $('infoBtn').innerHTML = '<svg class="i"><use href="#i-help"/></svg>'; $('infoBtn').dataset.tip = '使用說明';
+  rt.insertAdjacentHTML('beforeend', '<button class="rbtn" id="edSetBtn" data-tip="設定" aria-label="設定" aria-haspopup="dialog"><svg class="i"><use href="#i-gear"/></svg></button><button class="rbtn" id="loginBtn" data-tip="帳號・登入即可跨裝置儲存" aria-label="帳號"><svg class="i"><use href="#i-user"/></svg></button>');
+  $('edSetBtn').onclick = e => { e.stopPropagation(); toggleEdSettings(); };
+  rt.querySelectorAll('[data-tip]').forEach(b => {
+    b.addEventListener('mouseenter', () => { tip.textContent = b.dataset.tip.split('|')[0]; const r = b.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2) + 'px'; tip.style.top = (r.bottom + 8) + 'px'; tip.classList.add('show'); });
+    b.addEventListener('mouseleave', () => tip.classList.remove('show'));
+  }); // 檢視設定：左側工具列「用戶端體驗」下方
   const vw = $('view'); vw.insertAdjacentHTML('beforeend', '<span class="sep"></span>'); vw.appendChild($('undo')); vw.appendChild($('redo')); document.querySelectorAll('.right .grp').forEach(g => { if (!g.children.length) g.remove(); });
   $('stage').insertAdjacentHTML('beforeend', '<div class="dimseg" role="tablist" aria-label="2D／3D"><button class="on" data-dim="2">2D</button><button data-dim="3">3D</button></div>');
   document.querySelectorAll('[data-dim]').forEach(b => (b.onclick = () => { if ((b.dataset.dim === '3') !== three) $('dimBtn').click(); document.querySelectorAll('[data-dim]').forEach(x => x.classList.toggle('on', (x.dataset.dim === '3') === three)); }));

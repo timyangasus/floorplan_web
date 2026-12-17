@@ -1804,3 +1804,8 @@ body .topbar .rail, body.has-3d .topbar .rail, body:has(.hx-page) .topbar .rail 
 .topbar .flow-steps { display: none !important; }
 .topbar .topbar-actions { margin-left: auto; }
 body .topbar .rail { zoom: 1; }
+/* 右上：？說明、設定、帳號（帳號未登入時為圖示） */
+.topbar .auth-slot .tb-acct { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .8); border: 1px solid rgba(30, 60, 120, .1); color: #2a3a52; box-shadow: 0 2px 8px rgba(20, 40, 80, .06); padding: 0; }
+.topbar .auth-slot .tb-acct:hover { border-color: #9fc0ec; background: #fff; }
+.topbar .auth-slot .tb-acct svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.topbar .tb-round svg circle[r=".6"] { fill: currentColor; }
