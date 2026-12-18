@@ -634,7 +634,7 @@ function boot() {
     if (!root || root.closest('.login-page')) return SVG.mount(root, opts);
     const st = { mode: 'rec', step: 0, flat: false, pos: [], vf: 0 };
     const STATIC = { range: 115 };
-    if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME${opts.draggable ? '<em class="q-live"><i></i>可互動</em>' : ''}</span>${TOGGLE}</div>
+    if (opts.static) root.innerHTML = `<div class="scene-top"><span class="scene-caption">MY CONNECTED HOME${opts.draggable ? '<em class="q-live"><i></i>可互動</em>' : ''}</span></div>
       <div class="q-note${opts.draggable ? ' q-note-cov' : ''}" aria-live="polite"><b></b><span></span>${opts.draggable ? '<div class="q-cov" hidden><small></small><b></b><i><em></em></i><span class="q-cov-f"></span></div>' : ''}</div>${opts.action ? `<button class="q-go" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>${opts.action.label}</button>` : ''}
       <div class="s3-layer" role="img" aria-label="住宅與 Wi-Fi 覆蓋示意"></div><div class="q-floors" aria-label="樓層"></div><div class="q-stack"></div><div class="q-foot-note">示意，非實際量測</div>`;
     else root.innerHTML = `<div class="demo-left"><div class="scene-step" role="tablist" aria-label="功能特色"></div>
