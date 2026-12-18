@@ -31,12 +31,12 @@
     }, delay);
     let done = false;
     (async () => {
-      // 畫屋形 → 圓心擴散 → 品牌字 → 流程圖畫完 → 自動接到首頁（不需要按「開始規劃」）
-      for (const [ms, c] of [[150, 'p1'], [750, 'p5'], [400, 'p6'], [300, 'p7']]) {
+      // 畫屋形 → 圓心擴散 → 放大圖示＋品牌字 → 停一下 → 自動接到首頁
+      for (const [ms, c] of [[150, 'p1'], [750, 'p5'], [400, 'p6']]) {
         await wait(ms); if (done) return;
         A.classList.add(c); if (c === 'p6') A.classList.remove('p5');
       }
-      await wait(3000); if (!done) finish(false);
+      await wait(1500); if (!done) finish(false);
     })();
     const finish = async skip => {
       if (done) return; done = true;

@@ -215,3 +215,7 @@ background-size:150px 150px,150px 150px,30px 30px,30px 30px;filter:blur(.7px)}
 /* 不用「開始規劃」按鈕：流程圖畫完自動接到首頁；點一下或按任意鍵可提前進入 */
 #pre .pre-go{display:none!important}
 #pre{cursor:pointer}
+/* 只留放大的圖示與品牌字：拿掉流程圖與滾輪提示 */
+html body #pre .pre-flow.tlx,html body #pre .pre-flow,html body #pre .pre-wh{display:none!important}
+#pre.p6 .pre-plan{width:150px!important;height:125px!important}
+#pre .pre-mark{font-size:32px!important;margin-top:6px}
