@@ -1797,7 +1797,7 @@ body.has-3d .q-split .q-main:not(:has(.rs-tabs)) { background: rgba(255, 255, 25
 .home2-brand { display: none; }
 @media (max-width: 760px) { .topbar .tb-pill span:not(.rail-dot), .topbar .tb-brand small { display: none; } }
 /* 編輯頁右側固定面板：試其他套組抽屜疊在同一位置 */
-.ed-stage .swap-drawer { top: 74px; right: 12px; bottom: 10px; width: 320px; border-radius: 14px; z-index: 40; }
+.ed-stage .swap-drawer { top: 64px; right: 12px; bottom: 12px; width: 320px; border-radius: 14px; z-index: 40; }
 
 /* 頂列品牌不要白底；步驟 1-2-3 拿掉 */
 body .topbar .rail, body.has-3d .topbar .rail, body:has(.hx-page) .topbar .rail { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none; }
