@@ -205,7 +205,9 @@ background-size:150px 150px,150px 150px,30px 30px,30px 30px;filter:blur(.7px)}
 #pre{will-change:opacity}
 #pre.leave{clip-path:none!important;opacity:0;pointer-events:none;transition:opacity .45s cubic-bezier(.4,0,.2,1)!important}
 #pre .pre-c{will-change:transform}
-#pre.leave .pre-c{transform:scale(1.04)!important;transition:transform .5s cubic-bezier(.16,1,.3,1)!important}
+/* 離場只淡出，圖示不再變大小 */
+/* 圖示一開始就是放大尺寸，整段不再縮放 */
+html body #pre .pre-plan.t22{width:calc(var(--s,1)*120px)!important;height:calc(var(--s,1)*120px)!important;transform:none!important;transition:none!important}
 #pre.leave .pre-skip,#pre.leave .pre-wh{opacity:0;transition:opacity .2s}
 .home2.fpw-hold.in .r{opacity:1;transform:none}
 #pre .rip{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:fpwRip .7s ease-out forwards;pointer-events:none}
@@ -217,5 +219,4 @@ background-size:150px 150px,150px 150px,30px 30px,30px 30px;filter:blur(.7px)}
 #pre{cursor:pointer}
 /* 只留放大的圖示與品牌字：拿掉流程圖與滾輪提示 */
 html body #pre .pre-flow.tlx,html body #pre .pre-flow,html body #pre .pre-wh{display:none!important}
-#pre.p6 .pre-plan{width:150px!important;height:125px!important}
 #pre .pre-mark{font-size:32px!important;margin-top:6px}
