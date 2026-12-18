@@ -457,6 +457,31 @@ body.embed {
 .rd-dlg .fsel { width: 100%; height: 36px; border-radius: 10px; border: 1px solid rgba(30, 60, 120, .16); padding: 0 10px; font: inherit; font-size: 13px; background: #fff; color: var(--ink); font-weight: 400; }
 .rd-dlg .seg2 button { text-align: center; }
 .rd-dlg .pri-btn { height: 38px; border-radius: 10px; background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; font-weight: 600; font-size: 14px; padding: 0 18px; }
+/* 樓層面板與更多選單（照 RD） */
+.rd-floors { width: 320px; padding: 8px; }
+.rd-floors .fh { display: flex; align-items: center; gap: 4px; padding: 6px 6px 10px 10px; }
+.rd-floors .fh b { flex: 1; font-size: 15px; }
+.rd-floors .fh .rd-x { width: 32px; flex: none; padding: 0; justify-content: center; font-size: 20px; color: var(--muted); }
+.rd-floors .fh b { white-space: nowrap; }
+.rd-floors .frow { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 6px; margin-bottom: 6px; border-radius: 12px; background: rgba(30, 60, 120, .05); border: 1.5px solid transparent; cursor: pointer; }
+.rd-floors .frow:hover { background: rgba(30, 60, 120, .08); }
+.rd-floors .frow.on { background: rgba(31, 111, 214, .1); border-color: #1f6fd6; }
+.rd-floors .grip { color: #a3afc2; font-size: 11px; letter-spacing: -2px; cursor: grab; width: 10px; }
+.rd-floors .thumb { width: 42px; height: 42px; border-radius: 10px; background: #fff; border: 1px solid rgba(30, 60, 120, .1); overflow: hidden; flex-shrink: 0; display: grid; place-items: center; }
+.rd-floors .thumb img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.rd-floors .fn { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.rd-floors .fn b { font-size: 14px; }
+.rd-floors .fn small { font-size: 12px; color: var(--muted); }
+.rd-floors .fi-eye, .rd-floors .fi-more { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex-shrink: 0; }
+.rd-floors .fi-eye .i { width: 17px; height: 17px; }
+.rd-floors .fi-eye.off { color: #c0c8d6; }
+.rd-floors .fi-more { font-size: 18px; font-weight: 700; color: #1a56db; }
+.rd-floors .fi-eye:hover, .rd-floors .fi-more:hover { background: rgba(30, 60, 120, .08); }
+.rd-fmore { width: 200px; z-index: 85; }
+.rd-fmore button { gap: 12px; font-size: 14px; padding: 10px 12px; }
+.rd-fmore button .i { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: inherit; }
+.rd-fmore button[disabled] { color: #b6bfcc; cursor: default; background: none; }
+.rd-fmore button.danger { color: #d03b4a; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -1045,7 +1070,60 @@ if (EMBED) {
       <label>國家<select class="fsel"><option>🇹🇼 台灣</option><option>🇨🇳 中國</option><option>🇩🇪 德國</option><option>🇺🇸 美國</option></select></label>
       <label>長度單位<select class="fsel"><option>公尺（m）</option><option>英尺（ft）</option></select></label>
       <div class="sub">只改變長度的顯示與輸入方式，已儲存的測量值不會變動。</div>`, '儲存', w => { const v = w.querySelector('#psName').value.trim(); if (v && plan) { plan.name = v; $('projName').textContent = v; } toast('示意：專案設定已儲存'); });
-  $('floorDd').onclick = e => { e.stopPropagation(); if (!plan) return; menu($('floorDd'), `<div class="mh">樓層</div>${plan.floors.map((f, i) => `<button data-v="${i}" class="${i === floorIdx ? 'on' : ''}"><span><b>${escH(f.name)}</b><small>高 2.50 m · ${f.devices.length} 台</small></span><span class="ck">✓</span></button>`).join('')}`, b => { const i = +b.dataset.v; if (i !== floorIdx) { floorIdx = i; rememberFloor(); drawFloor(); } }); };
+  // 樓層面板（照 RD）：拖曳把手、縮圖、名稱「1樓 – 1F」、高度、眼睛、⋮ 更多
+  const floorLabel = f => { const m = /^(\d+)F$/.exec(f.name); return m ? `${m[1]}樓 – ${f.name}` : f.name; };
+  const hiddenFloors = new Set();
+  function floorPanel() {
+    closeMenus();
+    const m = document.createElement('div'); m.className = 'rd-menu rd-floors'; document.body.appendChild(m);
+    const draw = () => {
+      m.innerHTML = `<div class="fh"><b>樓層</b><button class="rd-x" data-act="add" aria-label="新增樓層">＋</button><button class="rd-x" data-act="close" aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>`
+        + plan.floors.map((f, i) => ({ f, i })).reverse().map(({ f, i }) => `<div class="frow${i === floorIdx ? ' on' : ''}" data-fi="${i}">
+          <span class="grip" aria-hidden="true">⋮⋮</span>
+          <span class="thumb">${f.img ? `<img src="${f.img}" alt="">` : ''}</span>
+          <span class="fn"><b>${escH(floorLabel(f))}</b><small>高 2.50 m · ${f.devices.length} 台</small></span>
+          <button class="fi-eye${hiddenFloors.has(i) ? ' off' : ''}" data-act="eye" aria-label="${hiddenFloors.has(i) ? '顯示' : '隱藏'}樓層"><svg class="i" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>${hiddenFloors.has(i) ? '<path d="M4 4l16 16"/>' : ''}</svg></button>
+          <button class="fi-more" data-act="more" aria-label="更多">⋮</button></div>`).join('');
+      const r = $('floorDd').getBoundingClientRect(); m.style.left = Math.max(12, r.left - 50) + 'px'; m.style.top = (r.bottom + 10) + 'px';
+    };
+    draw();
+    m.onclick = ev => {
+      ev.stopPropagation();
+      const act = ev.target.closest('[data-act]'), row = ev.target.closest('[data-fi]'), i = row ? +row.dataset.fi : -1;
+      if (act && act.dataset.act === 'close') return closeMenus();
+      if (act && act.dataset.act === 'add') { closeMenus(); return $('addFloorBtn').click(); }
+      if (act && act.dataset.act === 'eye') { hiddenFloors.has(i) ? hiddenFloors.delete(i) : hiddenFloors.add(i); toast(`示意：${floorLabel(plan.floors[i])} 已${hiddenFloors.has(i) ? '隱藏' : '顯示'}`); return draw(); }
+      if (act && act.dataset.act === 'more') return floorMore(act, i, draw);
+      if (row && i !== floorIdx) { floorIdx = i; rememberFloor(); drawFloor(); draw(); }
+    };
+  }
+  function floorMore(anchor, i, redraw) {
+    document.querySelectorAll('.rd-fmore').forEach(x => x.remove());
+    const top = i === plan.floors.length - 1, bottom = i === 0, ic = d => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+    const mm = document.createElement('div'); mm.className = 'rd-menu rd-fmore';
+    mm.innerHTML = `<button data-v="up" ${top ? 'disabled' : ''}>${ic('M12 19V5M6 11l6-6 6 6')}上移</button>
+      <button data-v="down" ${bottom ? 'disabled' : ''}>${ic('M12 5v14M6 13l6 6 6-6')}下移</button>
+      <button data-v="edit">${ic('M4 20h4L19 9l-4-4L4 16zM14 6l4 4')}編輯樓層</button>
+      <button data-v="copy">${ic('M8 8h11v11H8zM5 16V5h11')}複製</button>
+      <button data-v="auto">${ic('M4 20 14 10M15 4v3M19 8h-3M18 4l-2 2M11 5l1 1')}自動繪製牆面</button>
+      <button data-v="align" ${bottom ? 'disabled' : ''}>${ic('M7 3v14h14M3 7h14v14')}對齊至 1 樓</button>
+      <button data-v="del" class="danger">${ic('M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13')}移除</button>`;
+    document.body.appendChild(mm);
+    const r = anchor.getBoundingClientRect(); mm.style.left = (r.left - 140) + 'px'; mm.style.top = (r.bottom + 6) + 'px';
+    const name = floorLabel(plan.floors[i]);
+    mm.onclick = ev => {
+      ev.stopPropagation();
+      const b = ev.target.closest('button[data-v]'); if (!b || b.disabled) return;
+      mm.remove();
+      const v = b.dataset.v;
+      if (v === 'edit') { closeMenus(); return dialog('編輯樓層', `<div class="two"><label>樓層編號<input class="fsel" type="number" value="${i + 1}"></label><label>樓層名稱<input class="fsel" value="${escH(name.split(' – ')[0])}"></label></div>
+        <div class="two"><label>樓層高度（m）<input class="fsel" type="number" step="0.1" value="2.5"></label><label>天花板材質<select class="fsel"><option>混凝土</option><option>輕隔間</option><option>木板</option></select></label></div>
+        <label>平面圖<div class="drop"><svg class="i"><use href="#i-grid"/></svg><b>拖曳新的平面圖至此以替換</b><span>PNG、JPEG（最大 5MB）</span></div></label>`, '儲存', () => toast(`示意：${name} 已更新`)); }
+      if (v === 'del') { closeMenus(); return dialog('移除樓層', `<div class="sub">確定要移除「${escH(name)}」？這個樓層的牆面與裝置都會一起刪除，無法復原。</div>`, '移除', () => toast(`示意：已移除 ${name}`)); }
+      toast({ up: `示意：${name} 已上移`, down: `示意：${name} 已下移`, copy: `示意：已複製 ${name}`, auto: `示意：正在為 ${name} 自動繪製牆面`, align: `示意：${name} 已對齊至 1 樓` }[v]);
+    };
+  }
+  $('floorDd').onclick = e => { e.stopPropagation(); if (!plan) return; if (document.querySelector('.rd-floors')) return closeMenus(); floorPanel(); };
   $('addFloorBtn').onclick = () => { const n = plan ? plan.floors.length + 1 : 1; dialog('新增樓層', `<div class="seg2" data-seg><button class="on">上傳圖檔</button><button>積木拼平面圖</button></div>
       <div class="lbl sm">平面圖檔案（選填）</div><div class="drop"><svg class="i"><use href="#i-grid"/></svg><b>拖曳平面圖至此，或點擊瀏覽檔案</b><span>PNG、JPEG（最大 5MB）</span></div>
       <div class="sub">沒有圖檔？樓層會以白色畫布開始，可直接繪製牆面。</div>
@@ -1055,7 +1133,7 @@ if (EMBED) {
       <label>從此樓層複製牆面<select class="fsel"><option>不複製</option>${plan ? plan.floors.map(f => `<option>${escH(f.name)}</option>`).join('') : ''}</select></label>`, '建立', () => toast('示意：已建立新樓層')); };
 
   // 樓層標籤取代原本的樓層按鈕列
-  drawFloorChips = function () { const b = $('floorChips'); if (b) b.remove(); if (plan && $('floorName')) $('floorName').textContent = plan.floors[floorIdx].name.replace(/^(\d+)F$/, '$1樓'); };
+  drawFloorChips = function () { const b = $('floorChips'); if (b) b.remove(); if (plan && $('floorName')) $('floorName').textContent = floorLabel(plan.floors[floorIdx]); };
 
   // ── 左側工具列：繪製牆面、放置物品、牆外範圍、放置裝置、用戶端體驗 ──
   const tools = document.querySelector('.tools');
