@@ -484,13 +484,14 @@ body.embed {
 .rd-fmore button.danger { color: #d03b4a; }
 /* 2D／3D 切換器＋3D 專屬開關 */
 .embed .dimseg { align-items: center; }
-.embed .dimseg .d3opts { display: flex; align-items: center; gap: 2px; max-width: 0; overflow: hidden; opacity: 0; transition: max-width .28s ease, opacity .2s ease; }
-.embed .dimseg.is3 .d3opts { max-width: 280px; opacity: 1; }
-.embed .dimseg .d3opts button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.embed .dimseg .d3opts { position: absolute; top: calc(100% + 6px); right: 0; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); opacity: 0; transform: translateY(-6px) scale(.97); transform-origin: top right; pointer-events: none; visibility: hidden; transition: opacity .2s ease, transform .22s ease, visibility 0s linear .22s; }
+.embed .dimseg .d3opts::before { content: ""; position: absolute; top: -7px; right: 26px; width: 12px; height: 12px; transform: rotate(45deg); background: inherit; border-left: 1px solid var(--glass-line); border-top: 1px solid var(--glass-line); border-radius: 3px 0 0 0; }
+.embed .dimseg.is3 .d3opts { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition: opacity .2s ease, transform .22s ease; }
+.embed .dimseg .d3opts button { position: relative; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .embed .dimseg .d3opts button .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .embed .dimseg .d3opts button:hover { background: rgba(30, 90, 200, .07); }
 .embed .dimseg .d3opts button.on { background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; }
-.embed .dimseg .dsep { width: 1px; height: 20px; margin: 0 6px; background: rgba(30, 60, 120, .15); flex-shrink: 0; }
+.embed .dimseg .dsep { display: none; }
 .stage.three .world svg.walls { filter: drop-shadow(0 -3px 0 rgba(40, 50, 70, .55)) drop-shadow(0 -3px 0 rgba(40, 50, 70, .45)) drop-shadow(0 -3px 0 rgba(40, 50, 70, .35)); }
 .stage.three.low3 .world svg.walls { filter: drop-shadow(0 -2px 0 rgba(40, 50, 70, .4)); }
 .world .ghost { position: absolute; inset: 0; pointer-events: none; opacity: .32; transition: transform .3s ease; }
@@ -1174,7 +1175,7 @@ if (EMBED) {
   tools.querySelectorAll('.grp').forEach(g => { if (!g.children.length) g.remove(); });
   tools.querySelectorAll('.sep').forEach(x => x.remove());
   $('stage').insertAdjacentHTML('beforeend', '<button class="rd-scale" id="scalePill"><svg class="i"><use href="#i-edit"/></svg>設定比例尺</button><div class="rd-banner" id="toolBanner" hidden><span class="tb-ic"><svg class="i"><use href="#i-select"/></svg></span><span id="toolBannerTxt"></span><button id="toolBannerDone">完成</button></div>');
-  // 2D／3D 切換器：選 3D 時往左展開「全部樓層」「矮牆」兩個 3D 專屬開關（設定會記住）
+  // 2D／3D 切換器：選 3D 時從 3D 下方長出托盤，放「全部樓層」「矮牆」兩個 3D 專屬開關（設定會記住）
   let opt3 = { stack: false, low: false }; try { opt3 = Object.assign(opt3, JSON.parse(localStorage.getItem('fpw-ed-3d') || '{}')); } catch (e) { /* ignore */ }
   const I_STACK = '<svg class="i" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>', I_LOW = '<svg class="i" viewBox="0 0 24 24"><path d="M3 14l9-5 9 5-9 5zM3 14v2.5l9 5 9-5V14"/></svg>';
   $('stage').insertAdjacentHTML('beforeend', `<div class="dimseg" role="group" aria-label="2D／3D 檢視"><div class="d3opts" aria-hidden="true">
