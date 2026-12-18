@@ -637,6 +637,34 @@ body.embed {
 .rd-menu .mtitle { padding: 8px 10px 4px; font-size: 14px; font-weight: 700; color: var(--ink); }
 .rd-setmenu { min-width: 220px; }
 .rd-setmenu button .i { fill: none; stroke: currentColor; stroke-width: 1.7; }
+/* 右側面板只在選取時出現 */
+.embed #sideCov.in-panel .sh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.embed #sideCov.in-panel .sh b { font-size: 14px; color: var(--ink); }
+.embed #sideCov.in-panel .sh .cnt { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: rgba(30, 60, 120, .08); font-size: 11px; color: var(--muted); font-weight: 600; }
+.embed #sideCov.in-panel .bands { display: flex; padding: 3px; gap: 2px; border-radius: 11px; background: rgba(30, 60, 120, .06); }
+.embed #sideCov.in-panel .bands button { border: 0; flex: 1; height: 32px; border-radius: 9px; font-size: 13px; color: var(--muted); }
+.embed #sideCov.in-panel .bands button.on { background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; font-weight: 600; }
+.embed #sideCov.in-panel .lg { margin-top: 14px; }
+.embed #sideCov.in-panel .lg .bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; }
+.embed #sideCov.in-panel .lg .bar i { flex: 1; }
+.embed #sideCov.in-panel .lg .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--muted); }
+.embed #sideCov.in-panel .covv { font-size: 12px; color: var(--muted); }
+.embed #sideCov.in-panel .covv b { font-size: 15px; color: var(--ink); margin-left: 4px; }
+.embed #sideCov.in-panel .slrow { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(30, 60, 120, .12); font-size: 13px; color: var(--ink); cursor: pointer; }
+.embed #sideCov.in-panel .slrow span { display: flex; align-items: center; gap: 8px; }
+.embed #sideCov.in-panel .slrow .i { width: 16px; height: 16px; color: var(--muted); }
+.embed #sideCov.in-panel .slrow input { width: 16px; height: 16px; accent-color: #1f6fd6; }
+.embed #sideCov.in-panel .slbox { margin-top: 10px; }
+.embed #sideCov.in-panel .slbox[hidden] { display: none; }
+.embed #sideCov.in-panel .slbox input { width: 100%; accent-color: #1f6fd6; }
+.embed #sideCov.in-panel .slbox b { font-size: 12px; color: var(--ink); }
+.embed #sideCov.in-panel .thr { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.embed #sideCov.in-panel .thr label { display: grid; grid-template-columns: 64px 1fr 62px; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+.embed #sideCov.in-panel .thr input { accent-color: #1f6fd6; width: 100%; }
+.embed #sideCov.in-panel .thr b { font-size: 11px; color: var(--ink); text-align: right; }
+.embed.rd.unified.side-auto .app { grid-template-columns: minmax(0, 1fr) 0; }
+.side-auto .side { display: none !important; }
+.side-auto #panelBody #sideCov.in-panel { margin: 0 -18px 18px; padding: 0 18px 18px; border-bottom: 1px solid rgba(30, 60, 120, .1); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -1483,6 +1511,17 @@ if (EMBED) {
     }, 'side');
   });
 
+  // ── 右側面板：沒選取物件時不顯示；選到裝置時從右邊滑出「編輯裝置＋Wi-Fi 覆蓋範圍」 ──
+  document.body.classList.add('side-auto');
+  setTool = (function (orig) { return function (t) {
+    orig(t);
+    const cov = $('sideCov'); if (!cov) return;
+    if (t === 'devEdit') { cov.classList.add('in-panel'); $('panelBody').prepend(cov); }
+    else if (cov.parentElement !== $('side')) { cov.classList.remove('in-panel'); $('side').prepend(cov); }
+  }; })(setTool);
+  $('stage').addEventListener('click', e => { if (tool === 'devEdit' && !e.target.closest('.dev, .tools, .rd-bot, .rd-scale, .scalebar, .rd-banner')) setTool('select'); });
+  G_ANCHOR[4] = '[data-tool="device"]';
+  GUIDE.forEach(g => { if (g[0] === '看懂覆蓋圖') g[1] = '點一下平面圖上的裝置，右側會滑出編輯裝置與 Wi-Fi 覆蓋範圍，可切換 2.4／5／6 GHz；綠色代表訊號好、紅色代表訊號弱。'; });
   // ── 情境列：在工具列正上方；工具的快速選項＋提示＋完成（比例尺提示也在這裡） ──
   $('toolBanner').insertAdjacentHTML('afterbegin', '<span id="ctxOpts"></span>');
   $('stage').appendChild($('toolBanner'));
