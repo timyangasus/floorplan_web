@@ -497,6 +497,71 @@ body.embed {
 .world .ghost { position: absolute; inset: 0; pointer-events: none; opacity: .32; transition: transform .3s ease; }
 .world .ghost img, .world .ghost .sheet { width: 100%; height: 100%; display: block; object-fit: contain; border-radius: 6px; box-shadow: 0 0 0 2px rgba(31, 111, 214, .35); }
 .world .ghost .gl { position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 999px; background: #1f6fd6; color: #fff; font-size: 22px; font-weight: 700; }
+/* ══ 整合版面：頂列一整條＋下方唯一工具列 ══ */
+.embed.rd.unified .app { grid-template-rows: 68px 1fr; }
+.embed.rd.unified .top { margin: 10px 12px 4px; height: 54px; padding: 0 8px 0 6px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
+.unified .top > .proj { gap: 2px; }
+.unified .rd-main { display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 6px 0 4px; border-radius: 10px; margin-right: 6px; color: var(--muted); }
+.unified .rd-main:hover, .unified .rd-zoom:hover { background: rgba(30, 90, 200, .08); }
+.unified .rd-main .lg { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #3b6cf6, #2340c9); }
+.unified .rd-main .lg .i { width: 16px; height: 16px; }
+.unified .rd-main > .i, .unified .rd-zoom > .i, .unified .d3dd .i, .unified .caret .i { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.unified .rd-pill { height: 36px; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.unified .rd-pbtn { border-radius: 9px; height: 34px; }
+.unified .crumb-sep { color: #b3bdcc; font-size: 16px; margin: 0 2px; }
+.unified .top > .right { gap: 6px; }
+.unified .tsep { width: 1px; height: 22px; background: rgba(30, 60, 120, .14); margin: 0 4px; }
+.embed.unified .dimseg { position: relative; right: auto; top: auto; padding: 3px; border-radius: 10px; background: rgba(30, 60, 120, .06); border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 20; }
+.embed.unified .dimseg > button { height: 30px; padding: 0 12px; border-radius: 8px; }
+.embed.unified .dimseg .d3dd { width: 0; padding: 0; overflow: hidden; display: grid; place-items: center; color: var(--muted); transition: width .2s ease; }
+.embed.unified .dimseg.is3 .d3dd { width: 22px; margin-left: 1px; }
+.embed.unified .dimseg .d3dd:hover { background: rgba(30, 90, 200, .1); }
+.embed.unified .dimseg .d3opts { top: calc(100% + 10px); flex-direction: column; align-items: stretch; min-width: 200px; padding: 6px; border-radius: 14px; background: #fff; border: 1px solid rgba(30, 60, 120, .12); box-shadow: 0 16px 40px rgba(16, 32, 56, .18); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.embed.unified .dimseg .d3opts::before { display: none; }
+.embed.unified .dimseg.is3 .d3opts { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.97); }
+.embed.unified .dimseg.is3.open .d3opts { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+.embed.unified .dimseg .d3opts .mh { padding: 6px 10px 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.embed.unified .dimseg .d3opts button { height: 36px; justify-content: flex-start; color: var(--ink); font-weight: 500; padding: 0 10px; }
+.embed.unified .dimseg .d3opts button::after { content: ""; margin-left: auto; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid rgba(30, 60, 120, .3); box-sizing: border-box; }
+.embed.unified .dimseg .d3opts button.on { background: none; color: var(--ink); }
+.embed.unified .dimseg .d3opts button.on::after { background: #1f6fd6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat; border-color: #1f6fd6; }
+.embed.unified .dimseg .d3opts button:hover { background: rgba(30, 90, 200, .07); }
+.unified .rd-zoom { display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 8px; border-radius: 10px; color: var(--muted); }
+.unified .rd-zoom .pct { font-size: 13px; font-weight: 600; color: var(--ink); min-width: 38px; text-align: right; }
+.unified .rd-mainmenu { min-width: 200px; }
+.rd-menu .kb { margin-left: auto; color: var(--muted); font-size: 12px; }
+/* 下方工具列 */
+.unified .rd-bot.dock { bottom: 14px; }
+.embed.rd.unified .panel { top: 72px; }
+.unified .dock .view { gap: 2px; padding: 5px 6px; }
+.unified .dock .view .ib .tl { display: none; }
+.unified .dock .view .ib { width: 38px; height: 38px; border-radius: 10px; }
+.unified .dock .tgrp { display: flex; align-items: center; }
+.unified .dock .caret { width: 14px; height: 38px; margin-left: -2px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
+.unified .dock .caret:hover { background: rgba(30, 90, 200, .08); color: var(--ink); }
+.unified .dock .sep { width: 1px; height: 22px; margin: 0 5px; background: rgba(30, 60, 120, .14); }
+.unified .rd-scale { display: none; }
+.unified .stage > .tools { display: none !important; }
+.unified #scalePill { display: grid; position: static; }
+/* 情境列：工具列正上方 */
+.unified .rd-banner { top: auto; bottom: 72px; max-width: calc(100% - 24px); }
+.unified .scalebar { top: auto !important; bottom: 72px; }
+.unified #ctxOpts { display: flex; flex-shrink: 0; }
+.unified #ctxOpts:empty { display: none; }
+.embed.rd.unified .top { position: relative; z-index: 60; }
+.unified .ctxseg { display: flex; padding: 2px; gap: 2px; border-radius: 999px; background: rgba(30, 60, 120, .07); flex-shrink: 0; }
+.unified .ctxseg button { flex-shrink: 0; white-space: nowrap; height: 24px !important; padding: 0 10px !important; border: 0 !important; background: none !important; color: var(--muted) !important; font-weight: 600; }
+.unified .ctxseg button.on { background: #fff !important; color: #1a56db !important; box-shadow: 0 1px 3px rgba(16, 32, 56, .14); }
+.unified #sideCov .sh { display: flex; align-items: center; gap: 6px; }
+.unified #sideCov .sh .covv { margin-left: auto; }
+.unified .sh-view { width: 28px !important; height: 28px !important; border-radius: 8px; color: var(--muted); }
+.unified .sh-view .i { width: 16px; height: 16px; }
+.unified .sh-view.on { background: rgba(31, 111, 214, .12); color: #1a56db; }
+@media (max-width: 900px) {
+  .unified .dock .view .ib { width: 32px; height: 32px; }
+  .unified .dock .caret { height: 32px; width: 12px; }
+  .unified .dock .sep { margin: 0 3px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -1061,7 +1126,8 @@ if (EMBED) {
     closeMenus();
     const m = document.createElement('div'); m.className = 'rd-menu'; m.innerHTML = html; document.body.appendChild(m);
     const r = anchor.getBoundingClientRect(); m.style.top = (r.bottom + 8) + 'px';
-    if (align === 'right') m.style.right = Math.max(12, innerWidth - r.right) + 'px'; else m.style.left = r.left + 'px';
+    if (align === 'right') m.style.right = Math.max(12, innerWidth - r.right) + 'px'; else m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + 'px';
+    if (align === 'up') { m.style.top = (r.top - m.offsetHeight - 10) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left + r.width / 2 - m.offsetWidth / 2)) + 'px'; }
     m.onclick = ev => { const b = ev.target.closest('button[data-v]'); if (!b) return; onPick(b); closeMenus(); };
     return m;
   }
@@ -1262,6 +1328,112 @@ if (EMBED) {
     b.addEventListener('mouseenter', () => { tip.textContent = b.dataset.tip.split('|')[0]; const r = b.getBoundingClientRect(), up = r.top > innerHeight / 2; tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px'; tip.style.top = (up ? r.top - tip.offsetHeight - 8 : r.bottom + 8) + 'px'; tip.classList.add('show'); });
     b.addEventListener('mouseleave', () => tip.classList.remove('show'));
   });
+  // ══ 整合版面：頂列一整條（檔案層級）＋下方唯一工具列（動作）＋情境列 ══
+  document.body.classList.add('unified');
+  const bindTip = b => {
+    b.addEventListener('mouseenter', () => { const [n, k] = (b.dataset.tip || '').split('|'); if (!n) return; tip.innerHTML = escH(n) + (k ? ` <kbd>${k}</kbd>` : ''); const r = b.getBoundingClientRect(), up = r.top > innerHeight / 2; tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px'; tip.style.top = (up ? r.top - tip.offsetHeight - 8 : r.bottom + 8) + 'px'; tip.classList.add('show'); });
+    b.addEventListener('mouseleave', () => tip.classList.remove('show'));
+  };
+  const CARET = '<svg class="i" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>';
+  const holdU = document.createElement('div'); holdU.hidden = true; document.body.appendChild(holdU);
+
+  // ── 頂列左：logo 主選單＋麵包屑「方案 ▾ / 樓層 ▾」 ──
+  const homeB = $('homeBtn');
+  homeB.innerHTML = '<span class="lg"><svg class="i"><use href="#i-home"/></svg></span>' + CARET;
+  homeB.className = 'rd-main'; homeB.dataset.tip = '主選單'; homeB.setAttribute('aria-label', '主選單'); homeB.setAttribute('aria-haspopup', 'menu');
+  const curLang = () => $('langBtn').textContent;
+  homeB.onclick = e => {
+    e.stopPropagation();
+    const m = menu(homeB, `<button data-v="home"><svg class="i"><use href="#i-home"/></svg>首頁</button>
+      <button data-v="plans"><svg class="i"><use href="#i-grid"/></svg>我的規劃紀錄</button><div class="msep"></div>
+      <div class="mh">語言</div>${LANGS.map(([s, n]) => `<button data-v="lang:${s}" class="${curLang() === s ? 'on' : ''}">${n}<span class="ck">✓</span></button>`).join('')}<div class="msep"></div>
+      <div class="mh">外觀主題</div><button data-v="th:light" class="${dark ? '' : 'on'}">淺色<span class="ck">✓</span></button><button data-v="th:dark" class="${dark ? 'on' : ''}">深色<span class="ck">✓</span></button><div class="msep"></div>
+      <button data-v="help"><svg class="i"><use href="#i-help"/></svg>使用說明</button>`, b => {
+      const v = b.dataset.v;
+      if (v === 'home') toFlow('home'); else if (v === 'plans') toFlow('back'); else if (v === 'help') { gi = 0; showGuide(true); }
+      else if (v.startsWith('lang:')) { $('langBtn').textContent = v.slice(5); toast(`示意：語言已設為「${b.textContent.replace('✓', '')}」`); }
+      else if (v.startsWith('th:') && (v === 'th:dark') !== dark) $('themeBtn').onclick();
+    });
+    m.classList.add('rd-mainmenu');
+  };
+  const pills = document.querySelector('.proj').querySelectorAll('.rd-pill');
+  pills[1].insertAdjacentHTML('beforebegin', '<span class="crumb-sep" aria-hidden="true">/</span>');
+  holdU.append($('projSetBtn'), $('addFloorBtn'));
+  $('projBtn').onclick = e => { e.stopPropagation(); menu($('projBtn'), `<div class="mh">最近的專案</div><button data-v="cur" class="on"><svg class="i"><use href="#i-grid"/></svg>${escH(plan ? plan.name : '方案')}<span class="ck">✓</span></button><div class="msep"></div><button data-v="set"><svg class="i"><use href="#i-gear"/></svg>專案設定…</button><button data-v="all">顯示全部專案</button>`, b => { if (b.dataset.v === 'all') toFlow('back'); if (b.dataset.v === 'set') $('projSetBtn').click(); }); };
+
+  // ── 頂列右：試其他套組 ｜ 2D｜3D ▾ ｜ 縮放 % ▾ ｜ ？ 帳號 ──
+  holdU.append($('themeBtn'), $('langBtn'));
+  const seg = document.querySelector('.dimseg');
+  seg.querySelector('[data-dim="3"]').insertAdjacentHTML('afterend', `<button class="d3dd" aria-label="3D 選項" aria-haspopup="menu" data-tip="3D 選項">${CARET}</button>`);
+  const d3dd = seg.querySelector('.d3dd');
+  seg.querySelector('.d3opts').insertAdjacentHTML('afterbegin', '<div class="mh">3D 檢視</div>');
+  const openD3 = on => seg.classList.toggle('open', on && three);
+  d3dd.onclick = e => { e.stopPropagation(); if (!three) seg.querySelector('[data-dim="3"]').click(); openD3(!seg.classList.contains('open')); };
+  seg.querySelector('[data-dim="3"]').addEventListener('click', e => { e.stopPropagation(); });
+  seg.querySelector('[data-dim="2"]').addEventListener('click', () => openD3(false));
+  seg.querySelector('.d3opts').addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => openD3(false));
+  bindTip(d3dd);
+  rt.insertBefore(Object.assign(document.createElement('span'), { className: 'tsep' }), $('infoBtn'));
+  rt.insertBefore(seg, rt.querySelector('.tsep'));
+  const zb = document.createElement('button'); zb.className = 'rd-zoom'; zb.id = 'zoomBtn'; zb.setAttribute('aria-haspopup', 'menu'); zb.dataset.tip = '縮放'; zb.setAttribute('aria-label', '縮放');
+  zb.append($('pct')); zb.insertAdjacentHTML('beforeend', CARET);
+  rt.insertBefore(zb, rt.querySelector('.tsep'));
+  bindTip(zb);
+  zb.onclick = e => { e.stopPropagation(); menu(zb, `<button data-v="in">放大<span class="kb">＋</span></button><button data-v="out">縮小<span class="kb">－</span></button><div class="msep"></div><button data-v="fit">縮放至全圖</button><button data-v="100">縮放至 100%</button>`, b => { const v = b.dataset.v; if (v === 'in') $('zin').click(); if (v === 'out') $('zout').click(); if (v === 'fit') $('fit').click(); if (v === '100') { zoom = 1; applyView(); } }, 'right'); };
+  if ($('swapBtn')) rt.insertBefore($('swapBtn'), seg);
+
+  // ── 下方唯一工具列：選取 平移 ｜ 牆面▾ 物品▾ 牆外範圍 ｜ 裝置▾ 用戶端 ｜ 比例尺 ｜ 復原 重做 ──
+  const T = k => document.querySelector(`[data-tool="${k}"]`);
+  const oldOuter = T('outer'), outerB = oldOuter.cloneNode(true); oldOuter.replaceWith(outerB); outerB.onclick = () => setTool(tool === 'outer' ? 'select' : 'outer');
+  const withCaret = (b, key) => { const g = document.createElement('span'); g.className = 'tgrp'; b.replaceWith(g); g.append(b); g.insertAdjacentHTML('beforeend', `<button class="caret" data-caret="${key}" aria-label="${b.getAttribute('aria-label') || b.dataset.tip.split('|')[0]} 選項" aria-haspopup="menu">${CARET.replace('M7 10l5 5 5-5', 'M7 14l5-5 5 5')}</button>`); return g; };
+  const scaleB = $('scalePill'); scaleB.className = 'ib'; scaleB.dataset.tip = '設定比例尺';
+  scaleB.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M3 15.5 15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l2 2M13 5.5l2 2"/></svg><span class="tl">比例尺</span>';
+  const sepU = () => Object.assign(document.createElement('span'), { className: 'sep' });
+  vw.replaceChildren(selB, panB, sepU(), T('wall'), T('object'), outerB, sepU(), T('device'), T('client'), sepU(), scaleB, sepU(), unB, reB);
+  const wallG = withCaret(T('wall'), 'wall'), objG = withCaret(T('object'), 'object'), devG = withCaret(T('device'), 'device');
+  [outerB, scaleB, ...vw.querySelectorAll('.caret')].forEach(bindTip);
+  holdU.append(zoB, ziB, fitB);
+  document.querySelector('.stage > .tools').hidden = true;
+  let wallMode = 0;
+  vw.addEventListener('click', e => {
+    const c = e.target.closest('.caret'); if (!c) return; e.stopPropagation();
+    const k = c.dataset.caret;
+    const items = {
+      wall: `<div class="mh">繪製方式</div><button data-v="w0" class="${wallMode === 0 ? 'on' : ''}">單牆<span class="ck">✓</span></button><button data-v="w1" class="${wallMode === 1 ? 'on' : ''}">矩形牆<span class="ck">✓</span></button><div class="msep"></div><button data-v="auto">自動繪製牆面</button>`,
+      object: '<div class="mh">放置物品</div><button data-v="stair">樓梯間</button><button data-v="lift">電梯間</button>',
+      device: `<div class="mh">放置裝置</div><button data-v="d0" class="${devFilter.tab ? '' : 'on'}">全部機型<span class="ck">✓</span></button><button data-v="d1" class="${devFilter.tab ? 'on' : ''}">我的路由器<span class="ck">✓</span></button>`,
+    }[k];
+    menu(c, items, b => {
+      const v = b.dataset.v;
+      if (v === 'w0' || v === 'w1') { wallMode = +v[1]; setTool('wall'); }
+      if (v === 'auto') toast('示意：正在自動繪製牆面');
+      if (v === 'stair' || v === 'lift') { setTool('object'); toast(`示意：已選「${b.textContent}」，在平面圖上點兩個對角放置`); }
+      if (v === 'd0' || v === 'd1') { devFilter.tab = +v[1]; setTool('device'); }
+    }, 'up');
+  });
+
+  // ── 情境列：在工具列正上方；工具的快速選項＋提示＋完成（比例尺提示也在這裡） ──
+  $('toolBanner').insertAdjacentHTML('afterbegin', '<span id="ctxOpts"></span>');
+  $('stage').appendChild($('toolBanner'));
+  setTool = (function (orig) { return function (t) {
+    orig(t);
+    const o = $('ctxOpts'); o.innerHTML = '';
+    if (t === 'wall') {
+      o.innerHTML = `<span class="ctxseg">${['單牆', '矩形牆'].map((n, i) => `<button class="${i === wallMode ? 'on' : ''}" data-wm="${i}">${n}</button>`).join('')}</span>`;
+      o.querySelectorAll('[data-wm]').forEach(b => (b.onclick = e => { e.stopPropagation(); wallMode = +b.dataset.wm; o.querySelectorAll('[data-wm]').forEach(x => x.classList.toggle('on', x === b)); const p = document.querySelector('#panelBody [data-seg]'); if (p) p.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === wallMode)); }));
+      const p = document.querySelector('#panelBody [data-seg]');
+      if (p) p.querySelectorAll('button').forEach((x, i) => { x.classList.toggle('on', i === wallMode); x.addEventListener('click', () => { wallMode = i; o.querySelectorAll('[data-wm]').forEach((y, j) => y.classList.toggle('on', j === i)); }); });
+    }
+  }; })(setTool);
+
+  // ── 檢視設定：移到右側面板「Wi-Fi 覆蓋範圍」標題旁 ──
+  viewB.className = 'ib sh-view'; viewB.dataset.tip = '檢視設定'; holdU.appendChild(viewB); bindTip(viewB);
+  document.querySelector('.rd-bot').classList.add('dock');
+  drawSide = (function (orig) { return function () { orig(); const h = document.querySelector('#sideCov .sh'); if (h && !h.contains(viewB)) h.appendChild(viewB); }; })(drawSide);
+
+  // 導覽文字配合新位置
+  GUIDE.forEach(g => { if (g[0] === '上傳平面圖') g[1] = '點上方的樓層名稱打開樓層面板，按「＋」上傳平面圖圖片，或用「積木拼平面圖」直接拼出房間格局。'; if (g[0] === '設定比例尺') g[1] = '按下方工具列的「比例尺」，在圖上點兩點畫出一段已知長度，輸入實際距離；設好後覆蓋率才會準確。'; });
   addEventListener('message', e => {
     const d = e.data || {};
     if (d.type === 'fpw-plan') {
