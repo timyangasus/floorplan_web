@@ -389,7 +389,8 @@ body.embed {
 .rd .rd-viewbtn.on { background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; }
 .rd .rd-scale { position: absolute; left: 14px; bottom: 14px; z-index: 6; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #fff; background: linear-gradient(180deg, #1f6fd6, #07569a); box-shadow: 0 6px 16px rgba(7, 86, 154, .3); }
 .rd .rd-scale .i { width: 14px; height: 14px; }
-@media (max-width: 1180px) { .rd .rd-scale { bottom: 76px; } }
+@media (max-width: 1180px) { .rd:not(.unified) .rd-scale { bottom: 76px; } }
+.unified .rd-scale { bottom: 18px; z-index: 7; }
 .rd .rd-banner { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 220px); padding: 6px 6px 6px 12px; border-radius: 999px; font-size: 13px; color: #2a3a52; background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 .rd .rd-banner[hidden] { display: none; }
 .rd .rd-banner #toolBannerTxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -540,8 +541,6 @@ body.embed {
 .unified .dock .caret { width: 14px; height: 38px; margin-left: -2px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); }
 .unified .dock .caret:hover { background: rgba(30, 90, 200, .08); color: var(--ink); }
 .unified .dock .sep { width: 1px; height: 22px; margin: 0 5px; background: rgba(30, 60, 120, .14); }
-.unified .rd-scale { display: none; }
-.unified #scalePill { display: grid; position: static; }
 /* 情境列：工具列正上方 */
 .unified .rd-banner { top: auto; bottom: 72px; max-width: calc(100% - 24px); }
 .unified .scalebar { top: auto !important; bottom: 72px; }
@@ -622,7 +621,6 @@ body.embed {
 .unified .stage > .tools .caret .i { width: 6px; height: 6px; fill: currentColor; stroke: none; }
 .unified .stage > .tools .caret:hover { background: rgba(30, 90, 200, .14); color: var(--ink); }
 .unified .stage > .tools .ib.on + .caret { color: rgba(255, 255, 255, .85); }
-.unified #scalePill { display: grid; position: static; }
 .embed.unified .dimseg { gap: 2px; }
 .embed.unified .dimseg .d3opts { order: 9; position: static; flex-direction: row; align-items: center; min-width: 0; max-width: 0; padding: 0; margin: 0; gap: 2px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: hidden; opacity: 0; visibility: hidden; transform: none; pointer-events: none; transition: max-width .25s ease, opacity .2s ease; }
 .embed.unified .dimseg.is3 .d3opts { max-width: 260px; opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
@@ -1442,14 +1440,13 @@ if (EMBED) {
   const T = k => document.querySelector(`[data-tool="${k}"]`);
   const oldOuter = T('outer'), outerB = oldOuter.cloneNode(true); oldOuter.replaceWith(outerB); outerB.onclick = () => setTool(tool === 'outer' ? 'select' : 'outer');
   const withCaret = (b, key) => { const g = document.createElement('span'); g.className = 'tgrp'; b.replaceWith(g); g.append(b); g.insertAdjacentHTML('beforeend', `<button class="caret" data-caret="${key}" aria-label="${b.getAttribute('aria-label') || b.dataset.tip.split('|')[0]} 選項" aria-haspopup="menu"><svg class="i" viewBox="0 0 8 8"><path d="M8 0v8H0z"/></svg></button>`); return g; };
-  const scaleB = $('scalePill'); scaleB.className = 'ib'; scaleB.dataset.tip = '設定比例尺';
-  scaleB.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M3 15.5 15.5 3 21 8.5 8.5 21zM7 11.5l2 2M10 8.5l2 2M13 5.5l2 2"/></svg><span class="tl">比例尺</span>';
+  const scaleB = $('scalePill');
   const sepU = () => Object.assign(document.createElement('span'), { className: 'sep' });
   const pal = document.querySelector('.stage > .tools');
-  pal.replaceChildren(T('wall'), T('object'), outerB, sepU(), T('device'), T('client'), sepU(), scaleB);
+  pal.replaceChildren(T('wall'), T('object'), outerB, sepU(), T('device'), T('client'), sepU(), viewB);
   vw.replaceChildren(selB, panB, sepU(), zoB, pctB, ziB, sepU(), unB, reB, fitB);
   const wallG = withCaret(T('wall'), 'wall'), objG = withCaret(T('object'), 'object'), devG = withCaret(T('device'), 'device');
-  [outerB, scaleB, ...pal.querySelectorAll('.caret')].forEach(bindTip);
+  [outerB, ...pal.querySelectorAll('.caret')].forEach(bindTip);
   let wallMode = 0;
   pal.addEventListener('click', e => {
     const c = e.target.closest('.caret'); if (!c) return; e.stopPropagation();
@@ -1483,12 +1480,11 @@ if (EMBED) {
   }; })(setTool);
 
   // ── 檢視設定：移到右側面板「Wi-Fi 覆蓋範圍」標題旁 ──
-  viewB.className = 'ib sh-view'; viewB.dataset.tip = '檢視設定'; holdU.appendChild(viewB); bindTip(viewB);
+  viewB.className = 'ib'; viewB.dataset.tip = '檢視設定'; bindTip(viewB);
   document.querySelector('.rd-bot').classList.add('dock');
-  drawSide = (function (orig) { return function () { orig(); const h = document.querySelector('#sideCov .sh'); if (h && !h.contains(viewB)) h.appendChild(viewB); }; })(drawSide);
 
   // 導覽文字配合新位置
-  GUIDE.forEach(g => { if (g[0] === '上傳平面圖') g[1] = '點上方的樓層名稱打開樓層面板，按「＋」上傳平面圖圖片，或用「積木拼平面圖」直接拼出房間格局。'; if (g[0] === '設定比例尺') g[1] = '按下方工具列的「比例尺」，在圖上點兩點畫出一段已知長度，輸入實際距離；設好後覆蓋率才會準確。'; });
+  GUIDE.forEach(g => { if (g[0] === '上傳平面圖') g[1] = '點上方的樓層名稱打開樓層面板，按「＋」上傳平面圖圖片，或用「積木拼平面圖」直接拼出房間格局。'; if (g[0] === '設定比例尺') g[1] = '按左下角「設定比例尺」，在圖上點兩點畫出一段已知長度，輸入實際距離；設好後覆蓋率才會準確。'; });
   // ══ 左側面板（結構）：樓層清單＋此樓層裝置，可收合 ══
   const lp = document.createElement('aside'); lp.className = 'lp'; lp.id = 'leftPane'; lp.setAttribute('aria-label', '樓層與裝置');
   lp.innerHTML = `<section class="lp-sec"><div class="sh"><b>樓層</b><button class="lp-ib" id="lpAddFloor" data-tip="新增樓層" aria-label="新增樓層">＋</button><button class="lp-ib" id="lpClose" data-tip="收合左側面板" aria-label="收合左側面板"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9.5 5v14M16 10l-2 2 2 2"/></svg></button></div><div class="lp-floors" id="lpFloors"></div></section>`;
