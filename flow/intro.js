@@ -36,7 +36,7 @@
         await wait(ms); if (done) return;
         A.classList.add(c); if (c === 'p6') A.classList.remove('p5');
       }
-      await wait(850); if (!done) finish(false); // 品牌字約 0.35 秒跑完，再停約 0.5 秒
+      await wait(1100); if (!done) finish(false); // 品牌字約 0.35 秒跑完，再停約 0.75 秒
     })();
     const finish = async skip => {
       if (done) return; done = true;
