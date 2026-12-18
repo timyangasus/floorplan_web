@@ -533,7 +533,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html?v=20261218v#embed'; // bump ?v when the editor prototype changes
+  const ED_SRC = 'editor_layout_prototype.html?v=20261218w#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
@@ -1145,7 +1145,14 @@
         walls = [[x0, y0, x0 + W, y0, 'concrete'], [x0 + W, y0, x0 + W, y0 + D, 'concrete'], [x0 + W, y0 + D, x0, y0 + D, 'concrete'], [x0, y0 + D, x0, y0, 'concrete'],
           [x0 + W * .55, y0, x0 + W * .55, y0 + D * .6, 'brick'], [x0, y0 + D * .5, x0 + W * .35, y0 + D * .5, 'drywall'], [x0 + W * .55, y0 + D * .6, x0 + W * .8, y0 + D * .6, 'drywall']];
       }
-      return { name: f.name, w, h, img: real ? f.floorplanImg : '', walls, devices: (f.routers || []).map(r => ({ label: r.displayName || r.name, x: r.position.x, y: r.position.y })) };
+      const devs = (f.routers || []).map(r => ({ label: r.displayName || r.name, x: r.position.x, y: r.position.y }));
+      // 沒有上傳平面圖的樓層：編輯頁改用預設格局圖（與新增方案的範例圖相同），裝置位置依比例換算
+      const S = window.FPW_SAMPLE_PLAN;
+      if (!real && S && !(f.walls || []).some(x => x.userDrawn)) {
+        const kx = S.w / w, ky = S.h / h;
+        return { name: f.name, w: S.w, h: S.h, img: S.url, walls: [], k: [kx, ky], devices: devs.map(d => ({ ...d, x: Math.round(d.x * kx), y: Math.round(d.y * ky) })) };
+      }
+      return { name: f.name, w, h, img: real ? f.floorplanImg : '', walls, devices: devs };
     });
     if (!floors.length) floors.push({ name: '1F', w: 1300, h: 1000, img: '', walls: [], devices: [] });
     return { id: plan ? plan.id : '', name: plan ? plan.name : '自由試用', label: plan ? plan.label : '', canSwap, swapOpen, floors };
@@ -1186,8 +1193,9 @@
     // a router dragged in the editor: keep its new spot in the plan (auto-save)
     if (d.action === 'move') {
       const plan = activePlan(), r = plan && plan.project.floors[d.floor] && plan.project.floors[d.floor].routers[d.index];
-      if (r) { r.position = { x: d.x, y: d.y }; plan.updatedAt = Date.now(); savePlans(); }
-      const v = edView && edView.floors[d.floor] && edView.floors[d.floor].devices[d.index];
+      const fv = edView && edView.floors[d.floor], k = (fv && fv.k) || [1, 1];
+      if (r) { r.position = { x: Math.round(d.x / k[0]), y: Math.round(d.y / k[1]) }; plan.updatedAt = Date.now(); savePlans(); }
+      const v = fv && fv.devices[d.index];
       if (v) { v.x = d.x; v.y = d.y; }
     }
   });
