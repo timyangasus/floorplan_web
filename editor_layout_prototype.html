@@ -587,8 +587,7 @@ body.embed {
 .embed .lp .dlist small { display: block; font-size: 11px; color: var(--muted); }
 .embed .lp .empty { font-size: 12px; color: var(--muted); }
 /* 左側面板 */
-.embed.rd.unified .app { grid-template-columns: 0 minmax(0, 1fr) 332px; grid-template-areas: "top top top" "left stage side"; transition: grid-template-columns .25s ease; }
-.embed.rd.unified.lp-open .app { grid-template-columns: 260px minmax(0, 1fr) 332px; }
+.embed.rd.unified .app { grid-template-columns: minmax(0, 1fr) 332px; grid-template-areas: "top top" "stage side"; }
 .unified .lp { grid-area: left; margin: 4px 0 12px 12px; display: flex; flex-direction: column; overflow: auto; min-width: 0; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 14px; box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); }
 .unified:not(.lp-open) .lp { visibility: hidden; margin-left: 0; border-width: 0; }
 .unified .lp .lp-sec { padding: 14px 12px; border-bottom: 1px solid rgba(30, 60, 120, .08); }
@@ -629,6 +628,15 @@ body.embed {
 .embed.unified .dimseg .d3opts button::after { display: none; }
 .embed.unified .dimseg .d3opts button.on { background: linear-gradient(180deg, #1f6fd6, #07569a); color: #fff; }
 .embed.unified .dimseg .d3opts button:hover:not(.on) { background: rgba(30, 90, 200, .08); }
+/* RD 的專案／樓層膠囊（在頂列內維持 RD 外觀） */
+.unified .top > .proj { gap: 10px; }
+.unified .rd-pill { height: 40px; padding: 0 4px; border-radius: 999px; background: rgba(255, 255, 255, .85); border: 1px solid rgba(30, 60, 120, .12); box-shadow: 0 1px 3px rgba(16, 32, 56, .06); }
+.unified .rd-pbtn { border-radius: 999px; height: 32px; }
+.unified .rd-pbtn > .i:first-child { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; color: var(--ink); }
+.unified .rd-ibtn .i { fill: none; }
+.rd-menu .mtitle { padding: 8px 10px 4px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.rd-setmenu { min-width: 220px; }
+.rd-setmenu button .i { fill: none; stroke: currentColor; stroke-width: 1.7; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -1414,8 +1422,6 @@ if (EMBED) {
     e.stopPropagation();
     const m = menu(homeB, `<button data-v="home"><svg class="i"><use href="#i-home"/></svg>首頁</button>
       <button data-v="plans"><svg class="i"><use href="#i-grid"/></svg>我的規劃紀錄</button><div class="msep"></div>
-      <div class="mh">語言</div>${LANGS.map(([s, n]) => `<button data-v="lang:${s}" class="${curLang() === s ? 'on' : ''}">${n}<span class="ck">✓</span></button>`).join('')}<div class="msep"></div>
-      <div class="mh">外觀主題</div><button data-v="th:light" class="${dark ? '' : 'on'}">淺色<span class="ck">✓</span></button><button data-v="th:dark" class="${dark ? 'on' : ''}">深色<span class="ck">✓</span></button><div class="msep"></div>
       <button data-v="help"><svg class="i"><use href="#i-help"/></svg>使用說明</button>`, b => {
       const v = b.dataset.v;
       if (v === 'home') toFlow('home'); else if (v === 'plans') toFlow('back'); else if (v === 'help') { gi = 0; showGuide(true); }
@@ -1425,10 +1431,22 @@ if (EMBED) {
     m.classList.add('rd-mainmenu');
   };
   const pills = document.querySelector('.proj').querySelectorAll('.rd-pill');
-  pills[1].insertAdjacentHTML('beforebegin', '<span class="crumb-sep" aria-hidden="true">/</span>');
-  holdU.append($('projSetBtn'), $('addFloorBtn'));
-  $('projBtn').onclick = e => { e.stopPropagation(); menu($('projBtn'), `<div class="mh">最近的專案</div><button data-v="cur" class="on"><svg class="i"><use href="#i-grid"/></svg>${escH(plan ? plan.name : '方案')}<span class="ck">✓</span></button><div class="msep"></div><button data-v="set"><svg class="i"><use href="#i-gear"/></svg>專案設定…</button><button data-v="all">顯示全部專案</button>`, b => { if (b.dataset.v === 'all') toFlow('back'); if (b.dataset.v === 'set') $('projSetBtn').click(); }); };
+  $('projBtn').querySelector('.i').outerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2.2h8a1.5 1.5 0 0 1 1.5 1.5v8.8a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>';
+  $('floorDd').querySelector('.i').outerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="M12 3.5 3 8.5l9 5 9-5zM3 13l9 5 9-5"/></svg>';
 
+  // ── 設定（帳號左邊）：語言＋外觀主題，內容依 RD（語言清單、淺色／深色） ──
+  $('loginBtn').insertAdjacentHTML('beforebegin', '<button class="rbtn" id="edSetBtn" data-tip="設定" aria-label="設定" aria-haspopup="menu"><svg class="i"><use href="#i-gear"/></svg></button>');
+  bindTip($('edSetBtn'));
+  $('edSetBtn').onclick = e => {
+    e.stopPropagation();
+    const m = menu($('edSetBtn'), `<div class="mtitle">設定</div><div class="mh">語言</div>${LANGS.map(([s, n]) => `<button data-v="lang:${s}" class="${curLang() === s ? 'on' : ''}">${n}<span class="ck">✓</span></button>`).join('')}<div class="msep"></div>
+      <div class="mh">外觀主題</div><button data-v="th:light" class="${dark ? '' : 'on'}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>淺色<span class="ck">✓</span></button><button data-v="th:dark" class="${dark ? 'on' : ''}"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>深色<span class="ck">✓</span></button>`, b => {
+      const v = b.dataset.v;
+      if (v.startsWith('lang:')) { $('langBtn').textContent = v.slice(5); toast(`示意：語言已設為「${b.textContent.replace('✓', '').trim()}」`); }
+      else if ((v === 'th:dark') !== dark) $('themeBtn').onclick();
+    }, 'right');
+    m.classList.add('rd-setmenu');
+  };
   // ── 頂列右：試其他套組 ｜ 2D｜3D（選 3D 後右邊展開全部樓層、矮牆）｜ ？ 帳號 ──
   holdU.append($('themeBtn'), $('langBtn'));
   const seg = document.querySelector('.dimseg');
@@ -1485,42 +1503,6 @@ if (EMBED) {
 
   // 導覽文字配合新位置
   GUIDE.forEach(g => { if (g[0] === '上傳平面圖') g[1] = '點上方的樓層名稱打開樓層面板，按「＋」上傳平面圖圖片，或用「積木拼平面圖」直接拼出房間格局。'; if (g[0] === '設定比例尺') g[1] = '按左下角「設定比例尺」，在圖上點兩點畫出一段已知長度，輸入實際距離；設好後覆蓋率才會準確。'; });
-  // ══ 左側面板（結構）：樓層清單＋此樓層裝置，可收合 ══
-  const lp = document.createElement('aside'); lp.className = 'lp'; lp.id = 'leftPane'; lp.setAttribute('aria-label', '樓層與裝置');
-  lp.innerHTML = `<section class="lp-sec"><div class="sh"><b>樓層</b><button class="lp-ib" id="lpAddFloor" data-tip="新增樓層" aria-label="新增樓層">＋</button><button class="lp-ib" id="lpClose" data-tip="收合左側面板" aria-label="收合左側面板"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9.5 5v14M16 10l-2 2 2 2"/></svg></button></div><div class="lp-floors" id="lpFloors"></div></section>`;
-  document.querySelector('.app').appendChild(lp);
-  const LP_KEY = 'fpw-ed-left';
-  let lpOpen = innerWidth >= 1100; try { const v = localStorage.getItem(LP_KEY); if (v !== null && innerWidth >= 1100) lpOpen = v === '1'; } catch (e) { /* ignore */ }
-  homeB.insertAdjacentHTML('afterend', '<button class="rbtn lp-toggle" id="lpToggle" data-tip="顯示／隱藏左側面板" aria-label="顯示／隱藏左側面板"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9.5 5v14"/></svg></button>');
-  const setLp = on => { lpOpen = on; document.body.classList.toggle('lp-open', on); $('lpToggle').classList.toggle('on', on); $('lpToggle').setAttribute('aria-pressed', on); try { localStorage.setItem(LP_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } setTimeout(applyView, 0); };
-  $('lpToggle').onclick = () => setLp(!lpOpen); $('lpClose').onclick = () => setLp(false);
-  $('lpAddFloor').onclick = () => $('addFloorBtn').click();
-  [$('lpToggle'), $('lpAddFloor'), $('lpClose')].forEach(bindTip);
-  function drawLp() {
-    if (!plan) return;
-    const box = $('lpFloors');
-    box.innerHTML = plan.floors.map((f, i) => ({ f, i })).reverse().map(({ f, i }) => `<div class="frow${i === floorIdx ? ' on' : ''}" data-fi="${i}" role="button" tabindex="0" aria-current="${i === floorIdx}">
-      <span class="grip" aria-hidden="true">⋮⋮</span><span class="thumb">${f.img ? `<img src="${f.img}" alt="">` : ''}</span>
-      <span class="fn"><b>${escH(floorLabel(f))}</b><small>高 2.50 m · ${f.devices.length} 台</small></span>
-      <button class="fi-eye${hiddenFloors.has(i) ? ' off' : ''}" data-act="eye" aria-label="${hiddenFloors.has(i) ? '顯示' : '隱藏'}樓層"><svg class="i" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>${hiddenFloors.has(i) ? '<path d="M4 4l16 16"/>' : ''}</svg></button>
-      <button class="fi-more" data-act="more" aria-label="更多">⋮</button></div>`).join('');
-  }
-  $('lpFloors').onclick = ev => {
-    const act = ev.target.closest('[data-act]'), row = ev.target.closest('[data-fi]'); if (!row) return;
-    const i = +row.dataset.fi;
-    if (act && act.dataset.act === 'eye') { ev.stopPropagation(); hiddenFloors.has(i) ? hiddenFloors.delete(i) : hiddenFloors.add(i); toast(`示意：${floorLabel(plan.floors[i])} 已${hiddenFloors.has(i) ? '隱藏' : '顯示'}`); return drawLp(); }
-    if (act && act.dataset.act === 'more') { ev.stopPropagation(); return floorMore(act, i, drawLp); }
-    if (i !== floorIdx) { floorIdx = i; rememberFloor(); drawFloor(); }
-  };
-  $('lpFloors').onkeydown = ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('frow')) { ev.preventDefault(); ev.target.click(); } };
-  drawFloor = (function (orig) { return function () { orig(); drawLp(); }; })(drawFloor);
-  // 「此樓層裝置」從右側移到左側
-  drawSide = (function (orig) { return function () {
-    orig();
-    const sec = $('sideDevs') && $('sideDevs').closest('section');
-    if (sec && sec.parentElement !== lp) { sec.classList.add('lp-sec'); lp.appendChild(sec); }
-  }; })(drawSide);
-  setLp(lpOpen);
   // 情境列與比例尺提示收進工具列容器，疊在工具列正上方（工具列換行時也不會重疊）
   const dockBox = document.querySelector('.rd-bot');
   dockBox.insertBefore($('toolBanner'), vw);
