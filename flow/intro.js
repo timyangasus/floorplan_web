@@ -31,10 +31,12 @@
     }, delay);
     let done = false;
     (async () => {
-      for (const [ms, c] of [[150, 'p1'], [750, 'p5'], [400, 'p6'], [600, 'p8']]) {
+      // 畫屋形 → 圓心擴散 → 品牌字 → 流程圖畫完 → 自動接到首頁（不需要按「開始規劃」）
+      for (const [ms, c] of [[150, 'p1'], [750, 'p5'], [400, 'p6'], [300, 'p7']]) {
         await wait(ms); if (done) return;
         A.classList.add(c); if (c === 'p6') A.classList.remove('p5');
       }
+      await wait(3000); if (!done) finish(false);
     })();
     const finish = async skip => {
       if (done) return; done = true;
@@ -42,11 +44,11 @@
       holdHome(); A.classList.add('leave'); reveal(skip ? 80 : 160);
       setTimeout(() => { A.parentNode && A.parentNode.removeChild(A); removeEventListener('resize', fit); }, 800);
     };
-    $('.pre-go', A).onclick = () => finish(false);
-    $('.pre-skip', A).onclick = () => finish(true);
+    $('.pre-skip', A).onclick = e => { e.stopPropagation(); finish(true); };
+    A.addEventListener('click', () => finish(true));
     addEventListener('keydown', function k(e) {
       if (done) return removeEventListener('keydown', k);
-      if (e.key === 'Enter') finish(false); else if (e.key === 'Escape') finish(true);
+      if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) finish(true);
     });
     addEventListener('wheel', e => {
       if (done) return; const now = performance.now(); if (now - (A._wt || 0) < 240) return; A._wt = now;

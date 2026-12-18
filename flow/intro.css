@@ -212,3 +212,6 @@ background-size:150px 150px,150px 150px,30px 30px,30px 30px;filter:blur(.7px)}
 @keyframes fpwRip{to{opacity:0;transform:scale(1)}}
 /* 流程圖只留標題，不顯示下方說明小字 */
 #pre .tl-c{display:none!important}
+/* 不用「開始規劃」按鈕：流程圖畫完自動接到首頁；點一下或按任意鍵可提前進入 */
+#pre .pre-go{display:none!important}
+#pre{cursor:pointer}
