@@ -681,6 +681,56 @@ body.embed {
 .rd .cl-drag b { display: block; font-size: 13px; color: var(--ink); }
 .rd .cl-drag small { font-size: 12px; color: var(--muted); }
 .rd .kv b.q1 { color: #1f9d55; } .rd .kv b.q2 { color: #2f6fe0; } .rd .kv b.q3 { color: #e0862f; } .rd .kv b.q4 { color: #d03b4a; }
+/* 自動繪製牆面 */
+.rd .rd-auto { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; }
+.rd .rd-auto .i { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.world svg.walls line.trace-in { stroke-dasharray: 1; stroke-dashoffset: 1; animation: traceIn .5s ease forwards; }
+@keyframes traceIn { to { stroke-dashoffset: 0; } }
+/* 3D 牆體 */
+.stage.three .world { transform-style: preserve-3d; filter: none; mix-blend-mode: normal; }
+.stage.three .world svg.walls, .stage.three.low3 .world svg.walls { filter: none; }
+.world svg.walls3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
+.world .wf { stroke: rgba(40, 52, 70, .35); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.world .wf.front { fill: rgba(190, 200, 215, .72); } .world .wf.side { fill: rgba(160, 172, 190, .72); }
+.world .wf.drywall.front { fill: rgba(214, 222, 232, .6); } .world .wf.drywall.side { fill: rgba(196, 204, 216, .85); }
+.world .wc { stroke: #3b4656; stroke-linecap: square; } .world .wc.drywall { stroke: #7d8aa0; }
+/* Mesh 群組面板 */
+.rd .ms-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rd .ms-stats div { padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(30, 60, 120, .1); background: rgba(255, 255, 255, .7); }
+.rd .ms-stats span { display: block; font-size: 11px; color: var(--muted); }
+.rd .ms-stats b { font-size: 18px; }
+.rd .ms-box, .rd .ms-grp, .rd .ms-empty { border-radius: 12px; border: 1px solid rgba(30, 60, 120, .12); background: rgba(255, 255, 255, .6); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.rd .ms-empty { border-style: dashed; }
+.rd .ms-grp.off { opacity: .55; }
+.rd .drop-on { box-shadow: 0 0 0 2px #1f6fd6 inset; background: rgba(31, 111, 214, .06); }
+.rd .ms-h, .rd .ms-gh { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.rd .ms-h span, .rd .ms-gh b { font-weight: 700; color: var(--ink); }
+.rd .ms-h small, .rd .ms-gh small { margin-left: auto; font-size: 11px; color: var(--muted); }
+.rd .ms-gh { padding: 2px 2px 6px; border-radius: 8px; }
+.rd .ms-eye { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); border: 1px solid rgba(30, 60, 120, .12); }
+.rd .ms-eye .i, .rd .ph [data-all] .i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.rd .ms-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.rd .ms-cap { display: flex; align-items: center; gap: 8px; }
+.rd .ms-badge { flex-shrink: 0; font-size: 11px; font-weight: 700; color: #1a56db; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(31, 111, 214, .4); }
+.rd .ms-drop { flex: 1; padding: 8px; border-radius: 9px; border: 1.5px dashed rgba(30, 60, 120, .2); font-size: 12px; color: var(--muted); text-align: center; }
+.rd .ms-row { flex: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border-radius: 9px; background: #fff; border: 1px solid rgba(30, 60, 120, .1); font-size: 13px; cursor: grab; min-width: 0; }
+.rd .ms-row .grip { color: #a3afc2; font-size: 10px; letter-spacing: -2px; }
+.rd .ms-row .i { width: 15px; height: 15px; color: var(--muted); }
+.rd .ms-row b { font-weight: 600; }
+.rd .ms-row .fl { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: rgba(30, 60, 120, .07); color: var(--muted); }
+.rd .ms-q { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; color: #fff; background: currentColor; }
+.rd .ms-q.q1 { background: #1f9d55; color: #fff; } .rd .ms-q.q2 { background: #2f6fe0; color: #fff; } .rd .ms-q.q3 { background: #e0862f; color: #fff; } .rd .ms-q.q4 { background: #d03b4a; color: #fff; }
+.rd .ms-k { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; color: #fff; background: #1f9d55; }
+.rd .ms-k.one { background: #e0862f; }
+.rd .ms-sel { margin-left: auto; height: 26px; max-width: 150px; font-size: 11px; border-radius: 7px; border: 1px solid rgba(30, 60, 120, .16); background: #fff; color: var(--ink); }
+.rd .ms-bad { border-top: 1px solid rgba(30, 60, 120, .08); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.rd .ms-lbl { display: flex; align-items: center; justify-content: space-between; }
+.rd .ms-open { font-size: 12px; font-weight: 600; color: #1a56db; padding: 2px 8px; border-radius: 7px; }
+.rd .ms-open:hover { background: rgba(31, 111, 214, .08); }
+.world .mesh-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+.world .mesh-links line { stroke-linecap: round; }
+.world .mesh-links .two { stroke: #1f9d55; } .world .mesh-links .one { stroke: #e0862f; } .world .mesh-links .none { stroke: #d03b4a; }
+.world .dev[data-role]::after { content: attr(data-role); position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #2f6fe0; color: #fff; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -1516,14 +1566,15 @@ if (EMBED) {
     const items = {
       wall: `<div class="mh">繪製方式</div><button data-v="w0" class="${wallMode === 0 ? 'on' : ''}">單牆<span class="ck">✓</span></button><button data-v="w1" class="${wallMode === 1 ? 'on' : ''}">矩形牆<span class="ck">✓</span></button><div class="msep"></div><button data-v="auto">自動繪製牆面</button>`,
       object: '<div class="mh">放置物品</div><button data-v="stair">樓梯間</button><button data-v="lift">電梯間</button>',
-      device: `<div class="mh">放置裝置</div><button data-v="d0" class="${devFilter.tab ? '' : 'on'}">全部機型<span class="ck">✓</span></button><button data-v="d1" class="${devFilter.tab ? 'on' : ''}">我的路由器<span class="ck">✓</span></button>`,
+      device: `<div class="mh">放置裝置</div><button data-v="d0" class="${devFilter.tab ? '' : 'on'}">全部機型<span class="ck">✓</span></button><button data-v="d1" class="${devFilter.tab ? 'on' : ''}">我的路由器<span class="ck">✓</span></button><div class="msep"></div><button data-v="mesh">Mesh 群組…<span class="kb">M</span></button>`,
     }[k];
     menu(c, items, b => {
       const v = b.dataset.v;
       if (v === 'w0' || v === 'w1') { wallMode = +v[1]; setTool('wall'); }
-      if (v === 'auto') toast('示意：正在自動繪製牆面');
+      if (v === 'auto') { setTool('wall'); window.fpwAutoWalls && window.fpwAutoWalls(); }
       if (v === 'stair' || v === 'lift') { setTool('object'); toast(`示意：已選「${b.textContent}」，在平面圖上點兩個對角放置`); }
       if (v === 'd0' || v === 'd1') { devFilter.tab = +v[1]; setTool('device'); }
+      if (v === 'mesh') setTool('mesh');
     }, 'side');
   });
 
@@ -1646,6 +1697,162 @@ if (EMBED) {
     if (v.startsWith('model:')) addDevice(v.slice(6), e.clientX, e.clientY);
     if (v.startsWith('client:')) placeClient(e.clientX, e.clientY);
   });
+  // ══ 自動繪製牆面（照 RD：繪製牆面面板最上方的藍色主按鈕）：從格局圖偵測粗黑線轉成牆面 ══
+  function traceWalls(f) {
+    return new Promise(res => {
+      if (!f.img) return res(null);
+      const im = new Image();
+      im.onload = () => {
+        const W0 = im.naturalWidth, H0 = im.naturalHeight, c = document.createElement('canvas'); c.width = W0; c.height = H0;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W0, H0); g.drawImage(im, 0, 0);
+        const px = g.getImageData(0, 0, W0, H0).data, dark = new Uint8Array(W0 * H0);
+        for (let i = 0; i < W0 * H0; i++) dark[i] = px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11 < 110 ? 1 : 0;
+        const minLen = Math.round(Math.min(W0, H0) * .03), segs = [];
+        const scan = horiz => {
+          const A = horiz ? H0 : W0, B = horiz ? W0 : H0, at = (a, b) => (horiz ? dark[a * W0 + b] : dark[b * W0 + a]);
+          let open = [];
+          for (let a = 0; a <= A; a++) {
+            const runs = [];
+            if (a < A) { let b = 0; while (b < B) { if (at(a, b)) { const s = b; while (b < B && at(a, b)) b++; if (b - s >= minLen) runs.push([s, b]); } else b++; } }
+            const next = [], hit = new Set();
+            runs.forEach(([s, e]) => { const o = open.find(x => !hit.has(x) && Math.abs(x.s - s) <= 4 && Math.abs(x.e - e) <= 4); if (o) { hit.add(o); o.a1 = a; o.s = Math.min(o.s, s); o.e = Math.max(o.e, e); next.push(o); } else next.push({ s, e, a0: a, a1: a }); });
+            open.forEach(o => { if (!hit.has(o)) { const t = o.a1 - o.a0 + 1; if (t >= 3 && t <= 40) segs.push({ horiz, s: o.s, e: o.e, m: (o.a0 + o.a1 + 1) / 2, t }); } });
+            open = next;
+          }
+        };
+        scan(true); scan(false);
+        const kx = f.w / W0, ky = f.h / H0;
+        res(segs.map(o => {
+          const [x1, y1, x2, y2] = o.horiz ? [o.s, o.m, o.e, o.m] : [o.m, o.s, o.m, o.e];
+          return [Math.round(x1 * kx - f.w / 2), Math.round(y1 * ky - f.h / 2), Math.round(x2 * kx - f.w / 2), Math.round(y2 * ky - f.h / 2), o.t * kx >= 9 ? 'concrete' : 'drywall'];
+        }));
+      };
+      im.onerror = () => res(null);
+      im.src = f.img;
+    });
+  }
+  window.fpwAutoWalls = () => autoWalls();
+  async function autoWalls() {
+    if (!plan) return;
+    const f = plan.floors[floorIdx];
+    if (!f.img) return toast('這個樓層沒有平面圖，請先上傳圖檔');
+    showBanner('正在偵測牆面…', () => {});
+    const w = await traceWalls(f);
+    hideBanner();
+    if (!w || !w.length) return toast('沒有偵測到牆面，可以手動繪製');
+    f.walls = w;
+    keepView(drawFloor);
+    $('world').querySelectorAll('svg.walls line').forEach((l, i) => { l.setAttribute('pathLength', '1'); l.style.animationDelay = Math.min(i * 12, 900) + 'ms'; l.classList.add('trace-in'); });
+    toast(`已偵測到 ${w.length} 段牆面${three ? '' : '，切到 3D 可以看到牆體長高'}`);
+    if (three) drawWalls3d(true);
+  }
+  // 繪製牆面面板：最上方改為藍色主按鈕（RD 樣式）
+  const wallBody = TOOLS.wall.body;
+  TOOLS.wall.body = () => wallBody().replace('<button class="wide">自動繪製牆面</button>', '<button class="pri-btn rd-auto" id="autoWallBtn"><svg class="i" viewBox="0 0 24 24"><path d="M4 20 14 10M15 4v3M19 8h-3M18 4l-2 2M11 5l1 1M19 12l1 1"/></svg>自動繪製牆面</button>');
+  setTool = (function (orig) { return function (t) { orig(t); if (t === 'wall' && $('autoWallBtn')) $('autoWallBtn').onclick = autoWalls; }; })(setTool);
+
+  // ══ 3D：牆線自動立體化（牆體長成 3D）；「矮牆」時降低高度 ══
+  let hinted3d = false;
+  // 畫面的 3D 是固定 38° 俯角的 CSS 傾斜，平面層會被瀏覽器壓平，所以牆體用「斜投影」畫出立面：牆線往上平移 H·tan(俯角)
+  let wallAnim = 0;
+  function drawWalls3d(grow) {
+    cancelAnimationFrame(wallAnim);
+    $('world').querySelectorAll('.walls3d').forEach(x => x.remove());
+    if (!three || !plan) return;
+    const f = plan.floors[floorIdx];
+    if (!f.walls.length) { if (!hinted3d && f.img) { hinted3d = true; toast('按「繪製牆面 → 自動繪製牆面」偵測牆面後，3D 會長出牆體'); } return; }
+    const m = /rotateX\(([\d.]+)deg\)/.exec($('world').style.transform || ''), tilt = (m ? +m[1] : 38) * Math.PI / 180;
+    const full = (opt3.low ? 55 : 170) * (f.w / 1313) * Math.tan(tilt);
+    const ws = f.walls.slice().sort((p, q) => Math.max(p[1], p[3]) - Math.max(q[1], q[3]));
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'walls3d'); svg.setAttribute('viewBox', `${-f.w / 2} ${-f.h / 2} ${f.w} ${f.h}`); svg.setAttribute('preserveAspectRatio', 'none');
+    const polys = ws.map(([x1, y1, x2, y2, t]) => {
+      const g = document.createElementNS(NS, 'g'), face = document.createElementNS(NS, 'polygon'), cap = document.createElementNS(NS, 'line');
+      const facing = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
+      face.setAttribute('class', `wf ${t}${facing ? ' front' : ' side'}`); cap.setAttribute('class', 'wc ' + t); cap.setAttribute('stroke-width', f.w / (t === 'concrete' ? 150 : 230));
+      g.append(face, cap); svg.appendChild(g);
+      return k => { const dy = full * k; face.setAttribute('points', `${x1},${y1} ${x2},${y2} ${x2},${y2 - dy} ${x1},${y1 - dy}`); cap.setAttribute('x1', x1); cap.setAttribute('y1', y1 - dy); cap.setAttribute('x2', x2); cap.setAttribute('y2', y2 - dy); };
+    });
+    $('world').appendChild(svg);
+    if (!grow) return polys.forEach(fn => fn(1));
+    const t0 = performance.now(), step = now => { const p = Math.min(1, (now - t0) / 800), e = 1 - Math.pow(1 - p, 3); polys.forEach(fn => fn(e)); if (p < 1) wallAnim = requestAnimationFrame(step); };
+    polys.forEach(fn => fn(0)); wallAnim = requestAnimationFrame(step);
+  }
+  drawFloor = (function (orig) { return function () { orig(); drawWalls3d(false); }; })(drawFloor);
+  sync3 = (function (orig) { let was = three; return function () { orig(); const grow = three && !was; was = three; drawWalls3d(grow || (three && document.activeElement && document.activeElement.dataset.opt === 'low')); }; })(sync3);
+
+  // ══ Mesh 群組（照 RD：右側「Mesh 網路 → Mesh 群組」面板；此版從編輯裝置、裝置選單或快捷鍵 M 開啟） ══
+  const meshA = {}, meshHidden = new Set(), GRP = ['A', 'B', 'C', 'D', 'E'];
+  const devKey = (fi, i) => fi + ':' + i;
+  const assignOf = (fi, i) => { const k = devKey(fi, i); if (!meshA[k]) { const d = plan.floors[fi].devices[i]; meshA[k] = { g: 'A', role: /^主機/.test(d.label) ? 'CAP' : 'RE' }; } return meshA[k]; };
+  const allDevs = () => plan ? plan.floors.flatMap((f, fi) => f.devices.map((d, i) => ({ d, fi, i, a: assignOf(fi, i), model: String(d.label).split(' · ').pop(), floor: floorLabel(f).split(' – ')[0] }))) : [];
+  function linkOf(x, cap) {
+    const fl = Math.abs(x.fi - cap.fi), m = Math.hypot(x.d.x - cap.d.x, x.d.y - cap.d.y) / 100 + fl * 3;
+    const r = Math.round((-31 - 30 * Math.log10(Math.max(m, .5)) - fl * 12) * 10) / 10;
+    return { r, up: Math.round((r + 1) * 10) / 10, kind: r >= -75 ? '雙向' : r >= -82 ? '單向' : '無法連線', q: r >= -60 ? ['極佳', 'q1'] : r >= -70 ? ['良好', 'q2'] : r >= -80 ? ['不佳', 'q3'] : ['無訊號', 'q4'] };
+  }
+  function meshModel() {
+    const devs = allDevs(), groups = GRP.map(g => { const ms = devs.filter(x => x.a.g === g), cap = ms.find(x => x.a.role === 'CAP'); return { g, cap, res: ms.filter(x => x !== cap).map(x => ({ ...x, link: cap ? linkOf(x, cap) : null })) }; });
+    const links = groups.flatMap(g => g.res.map(x => x.link)).filter(Boolean);
+    return { devs, groups, un: devs.filter(x => !x.a.g), stats: { groups: groups.filter(g => g.cap || g.res.length).length, devs: devs.length, two: links.filter(l => l.kind === '雙向').length, one: links.filter(l => l.kind === '單向').length, none: links.filter(l => l.kind === '無法連線').length + groups.filter(g => !g.cap).reduce((n, g) => n + g.res.length, 0) } };
+  }
+  const roleSel = x => `<select class="ms-sel" data-key="${devKey(x.fi, x.i)}" aria-label="${escH(x.model)} 群組與角色"><option value="">未指派</option>${GRP.map(g => `<option value="${g}|CAP"${x.a.g === g && x.a.role === 'CAP' ? ' selected' : ''}>群組 ${g} · 主路由器</option><option value="${g}|RE"${x.a.g === g && x.a.role === 'RE' ? ' selected' : ''}>群組 ${g} · AiMesh 節點</option>`).join('')}</select>`;
+  const row = (x, extra) => `<div class="ms-row" draggable="true" data-mkey="${devKey(x.fi, x.i)}" title="拖到其他群組／標題列可變更角色"><span class="grip">⋮⋮</span><svg class="i"><use href="#i-device"/></svg><b>${escH(x.model)}</b><span class="fl">${escH(x.floor)}</span>${extra || ''}${roleSel(x)}</div>`;
+  TOOLS.mesh = { title: 'Mesh 群組', hint: '把裝置拖進群組即可指派；拖到群組標題列設為主路由器', body: () => {
+    if (!plan) return '';
+    const M = meshModel(), S = M.stats;
+    if (!M.devs.length) return '<div class="sub" style="margin-top:0">這個方案還沒有裝置。先用「放置裝置」把路由器放到平面圖上，再來設定 Mesh 群組。</div>';
+    const shown = M.groups.filter(g => g.cap || g.res.length), empty = M.groups.find(g => !g.cap && !g.res.length);
+    return `<div class="ms-stats">${[['Mesh 群組', S.groups], ['裝置', S.devs], ['雙向連線', S.two, 'q1'], ['單向連線', S.one, 'q3'], ['無法連線', S.none, 'q4']].map(([n, v, c]) => `<div><span>${n}</span><b class="${v && c ? c : ''}">${v}</b></div>`).join('')}</div>
+      <div class="ms-box" data-drop="none"><div class="ms-h"><span>未指派的裝置</span><small>${M.un.length} 台裝置</small></div>${M.un.length ? M.un.map(x => row(x)).join('') : '<div class="ms-note">所有裝置都已指派群組。把裝置拖到這裡可以取消它的群組。</div>'}</div>
+      ${shown.map(g => { const ok = g.res.filter(x => x.link && x.link.kind !== '無法連線'), bad = g.res.filter(x => !x.link || x.link.kind === '無法連線'); return `<div class="ms-grp${meshHidden.has(g.g) ? ' off' : ''}" data-drop="${g.g}|RE">
+        <div class="ms-gh" data-drop="${g.g}|CAP" title="放到這裡設為主路由器"><i class="gdot g${GRP.indexOf(g.g) + 1}"></i><b>群組 ${g.g}</b><small>${g.res.length + (g.cap ? 1 : 0)} 台裝置 · ${g.res.length} 台節點</small><button class="ms-eye" data-eye="${g.g}" aria-label="${meshHidden.has(g.g) ? '顯示' : '隱藏'}群組 ${g.g}"><svg class="i" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>${meshHidden.has(g.g) ? '<path d="M4 4l16 16"/>' : ''}</svg></button></div>
+        <div class="ms-cap"><span class="ms-badge">主路由</span>${g.cap ? row(g.cap) : '<div class="ms-drop">把裝置放到這裡指派為主路由器</div>'}</div>
+        ${ok.map(x => row(x, `<span class="ms-q ${x.link.q[1]}">${x.link.q[0]} ${x.link.r} dBm</span><span class="ms-k ${x.link.kind === '雙向' ? 'two' : 'one'}">${x.link.kind}</span>`)).join('')}
+        <div class="ms-bad"><b>無法連線</b>${bad.length ? bad.map(x => row(x, x.link ? `<span class="ms-q q4">${x.link.r} dBm</span>` : '<span class="ms-q q4">無主路由器</span>')).join('') : '<div class="ms-note">無法連上主路由器的裝置會顯示在這裡。</div>'}</div></div>`; }).join('')}
+      ${empty ? `<div class="ms-empty" data-drop="${empty.g}|RE"><div class="ms-gh" data-drop="${empty.g}|CAP"><i class="gdot g${GRP.indexOf(empty.g) + 1}"></i><b>群組 ${empty.g}</b><small>空</small></div><div class="ms-note">將裝置拖放到標題上，即以該裝置為主路由器建立此群組。<br>拖放到內容區即加入為 AiMesh 節點（之後須指定主路由器）。</div></div>` : ''}`;
+  } };
+  function setAssign(key, v) {
+    const [fi, i] = key.split(':').map(Number); const a = assignOf(fi, i);
+    if (!v) { a.g = null; a.role = 'RE'; } else { const [g, role] = v.split('|'); if (role === 'CAP') allDevs().forEach(x => { if (x.a.g === g && x.a.role === 'CAP' && devKey(x.fi, x.i) !== key) x.a.role = 'RE'; }); a.g = g; a.role = role; }
+    refreshMesh(); keepView(drawFloor);
+  }
+  function refreshMesh() { if (tool !== 'mesh') return; const b = $('panelBody'), st = b.scrollTop; b.innerHTML = TOOLS.mesh.body(); bindMesh(); b.scrollTop = st; }
+  function bindMesh() {
+    const b = $('panelBody');
+    b.querySelectorAll('.ms-sel').forEach(s => (s.onchange = () => setAssign(s.dataset.key, s.value)));
+    b.querySelectorAll('[data-eye]').forEach(e => (e.onclick = ev => { ev.stopPropagation(); const g = e.dataset.eye; meshHidden.has(g) ? meshHidden.delete(g) : meshHidden.add(g); refreshMesh(); keepView(drawFloor); }));
+    b.querySelectorAll('.ms-row').forEach(r => r.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', 'mesh:' + r.dataset.mkey); e.stopPropagation(); }));
+    b.querySelectorAll('[data-drop]').forEach(z => {
+      z.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); b.querySelectorAll('.drop-on').forEach(x => x.classList.remove('drop-on')); z.classList.add('drop-on'); });
+      z.addEventListener('dragleave', () => z.classList.remove('drop-on'));
+      z.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); const v = e.dataTransfer.getData('text/plain'); if (v.startsWith('mesh:')) setAssign(v.slice(5), z.dataset.drop === 'none' ? '' : z.dataset.drop); });
+    });
+  }
+  setTool = (function (orig) { return function (t) {
+    orig(t);
+    if (t !== 'mesh') return;
+    bindMesh();
+    const ph = document.querySelector('.ph');
+    ph.querySelector('#panelClose').insertAdjacentHTML('beforebegin', '<button class="ib rd-del" data-all="1" aria-label="全部顯示" title="全部顯示"><svg class="i" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button class="ib rd-del" data-all="0" aria-label="全部隱藏" title="全部隱藏"><svg class="i" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg></button>');
+    ph.querySelectorAll('[data-all]').forEach(x => (x.onclick = () => { if (x.dataset.all === '1') meshHidden.clear(); else GRP.forEach(g => meshHidden.add(g)); refreshMesh(); keepView(drawFloor); }));
+  }; })(setTool);
+  KEYS.m = 'mesh';
+  // 圖上的 Mesh 回程連線（同樓層：主路由器 ↔ 節點，顏色代表品質）
+  function drawMeshLinks() {
+    $('world').querySelectorAll('.mesh-links').forEach(x => x.remove());
+    if (!plan) return;
+    const f = plan.floors[floorIdx], M = meshModel(), lines = [];
+    M.groups.forEach(g => { if (!g.cap || meshHidden.has(g.g) || g.cap.fi !== floorIdx) return; g.res.forEach(x => { if (x.fi === floorIdx && x.link) lines.push([g.cap.d, x.d, x.link]); }); });
+    M.devs.forEach(x => { const el = $('world').querySelector(`.dev[data-i="${x.i}"]`); if (x.fi === floorIdx && el) { el.dataset.role = x.a.g ? `${x.a.g} · ${x.a.role === 'CAP' ? '主路由器' : '節點'}` : '未指派'; } });
+    if (!lines.length) return;
+    $('world').insertAdjacentHTML('beforeend', `<svg class="mesh-links" viewBox="${-f.w / 2} ${-f.h / 2} ${f.w} ${f.h}" preserveAspectRatio="none">${lines.map(([a, b, l]) => `<line class="${l.kind === '雙向' ? 'two' : l.kind === '單向' ? 'one' : 'none'}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke-width="${f.w / 220}"${l.kind === '雙向' ? '' : ` stroke-dasharray="${f.w / 90} ${f.w / 120}"`}/>`).join('')}</svg>`);
+  }
+  drawFloor = (function (orig) { return function () { orig(); drawMeshLinks(); }; })(drawFloor);
+  // 入口：編輯裝置的「Mesh 群組」旁、裝置工具的子選單
+  const devEditBody = TOOLS.devEdit.body;
+  TOOLS.devEdit.body = () => devEditBody().replace('<div class="lbl sm">Mesh 群組</div>', '<div class="lbl sm ms-lbl">Mesh 群組<button class="ms-open" id="msOpen">管理 Mesh 群組</button></div>');
+  setTool = (function (orig) { return function (t) { orig(t); if (t === 'devEdit' && $('msOpen')) $('msOpen').onclick = () => setTool('mesh'); }; })(setTool);
   addEventListener('message', e => {
     const d = e.data || {};
     if (d.type === 'fpw-plan') {
