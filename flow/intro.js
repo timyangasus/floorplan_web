@@ -22,11 +22,14 @@
       home.classList.add('fpw-hold');
     };
     holdHome();
+    const keep = new MutationObserver(() => { if (!done && (!home || !home.isConnected || !home.classList.contains('fpw-hold'))) holdHome(); });
+    keep.observe(document.body, { childList: true, subtree: true });
     const reveal = delay => setTimeout(() => {
-      if (!home || !home.isConnected) holdHome();
+      if (!home || !home.isConnected || !home.classList.contains('fpw-hold')) holdHome();
       if (!home) return;
-      void home.offsetWidth; home.classList.add('in');
-      setTimeout(() => { home.classList.remove('fpw-hold', 'in'); $$('.r', home).forEach(x => x.classList.remove('r')); }, 1600);
+      const h0 = home; void h0.offsetWidth;
+      requestAnimationFrame(() => requestAnimationFrame(() => h0.classList.add('in')));
+      setTimeout(() => { h0.classList.remove('fpw-hold', 'in'); $$('.r', h0).forEach(x => x.classList.remove('r')); }, 1700);
     }, delay);
     let done = false;
     (async () => {
@@ -37,10 +40,9 @@
     })();
     const finish = async skip => {
       if (done) return; done = true;
-      A.classList.add(...ALL); A.classList.remove('p5');
-      if (!skip) { A.classList.add('go'); await wait(950); }
-      A.classList.add('out'); reveal(skip ? 200 : 420);
-      setTimeout(() => { A.parentNode && A.parentNode.removeChild(A); removeEventListener('resize', fit); }, 1100);
+      // 離場：不再跳完所有段落、也不用圓形收合；整層淡出並輕微放大模糊，首頁同時往上浮現
+      keep.disconnect(); holdHome(); A.classList.add('leave'); reveal(skip ? 200 : 380);
+      setTimeout(() => { A.parentNode && A.parentNode.removeChild(A); removeEventListener('resize', fit); }, 800);
     };
     $('.pre-go', A).onclick = () => finish(false);
     $('.pre-skip', A).onclick = () => finish(true);
