@@ -1555,7 +1555,10 @@ if (EMBED) {
   const scaleB = $('scalePill');
   const sepU = () => Object.assign(document.createElement('span'), { className: 'sep' });
   const pal = document.querySelector('.stage > .tools');
-  pal.replaceChildren(T('wall'), T('object'), outerB, sepU(), T('device'), T('client'), sepU(), viewB);
+  const meshB = Object.assign(document.createElement('button'), { className: 'ib', innerHTML: '<svg class="i" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round"><circle cx="12" cy="5" r="2.4"/><circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="18" r="2.4"/><path d="M10.8 7.1 6.2 15.9M13.2 7.1l4.6 8.8M7.4 18h9.2"/></svg><span class="tl">Mesh</span>' });
+  meshB.dataset.tool = 'mesh'; meshB.dataset.tip = 'Mesh 群組|M'; meshB.setAttribute('aria-label', 'Mesh 群組'); bindTip(meshB);
+  meshB.onclick = () => setTool(tool === 'mesh' ? 'select' : 'mesh');
+  pal.replaceChildren(T('wall'), T('object'), outerB, sepU(), T('device'), T('client'), meshB, sepU(), viewB);
   vw.replaceChildren(selB, panB, sepU(), zoB, pctB, ziB, sepU(), unB, reB, fitB);
   const wallG = withCaret(T('wall'), 'wall'), objG = withCaret(T('object'), 'object'), devG = withCaret(T('device'), 'device');
   [outerB, ...pal.querySelectorAll('.caret')].forEach(bindTip);
