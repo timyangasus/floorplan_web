@@ -205,3 +205,5 @@ background-size:150px 150px,150px 150px,30px 30px,30px 30px;filter:blur(.7px)}
 .home2.fpw-hold.in .r{opacity:1;transform:none}
 #pre .rip{position:absolute;border-radius:50%;background:currentColor;opacity:.25;transform:scale(0);animation:fpwRip .7s ease-out forwards;pointer-events:none}
 @keyframes fpwRip{to{opacity:0;transform:scale(1)}}
+/* 流程圖只留標題，不顯示下方說明小字 */
+#pre .tl-c{display:none!important}
