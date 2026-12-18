@@ -736,6 +736,12 @@ body.embed {
 .rd .rd-bot .view .rd-scale:hover { background: rgba(31, 111, 214, .08); }
 .rd .rd-bot .view .rd-scale.done { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* 頂列：2D／3D 正中間（2D｜3D 固定置中，3D 選項往右展開）；試其他套組併入左側方案／樓層區 */
+.embed .top { position: relative; }
+.embed.unified .dimseg.rd-center { position: absolute; left: 50%; top: 50%; transform: translate(calc(-1 * var(--segL, 50px)), -50%); }
+.embed.unified .dimseg.rd-center.rd-flow { position: relative; left: auto; top: auto; transform: none; order: 1; margin-left: auto; }
+.embed .top > .right { order: 2; }
+.embed .proj .swap-btn { height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 10px; font-size: 13px; box-shadow: none; }
 </style>
 </head>
 <body>
@@ -1549,8 +1555,17 @@ if (EMBED) {
   holdU.append($('themeBtn'), $('langBtn'));
   const seg = document.querySelector('.dimseg');
   rt.insertBefore(Object.assign(document.createElement('span'), { className: 'tsep' }), $('infoBtn'));
-  rt.insertBefore(seg, rt.querySelector('.tsep'));
-  if ($('swapBtn')) rt.insertBefore($('swapBtn'), seg);
+  // 2D／3D 放在頂列正中間：2D｜3D 本身固定置中，選 3D 時「全部樓層」「矮牆」往右長出
+  const topBar = document.querySelector('.top'); topBar.appendChild(seg); seg.classList.add('rd-center');
+  const centerSeg = () => { const a = seg.querySelector('[data-dim="2"]'), b = seg.querySelector('[data-dim="3"]'); if (!a || !b) return; seg.style.setProperty('--segL', (b.offsetLeft + b.offsetWidth - a.offsetLeft) / 2 + a.offsetLeft + 'px');
+    // 畫面太窄、會壓到左側方案區時，改回排在列中（不硬置中）
+    seg.classList.remove('rd-flow'); const pr = document.querySelector('.proj').getBoundingClientRect(), rr = rt.getBoundingClientRect(), tb = topBar.getBoundingClientRect(), mid = tb.left + tb.width / 2;
+    if (pr.right + 12 > mid - (b.offsetLeft + b.offsetWidth - a.offsetLeft) / 2 || mid + 260 > rr.left - 12) seg.classList.add('rd-flow'); };
+  requestAnimationFrame(centerSeg); addEventListener('resize', centerSeg);
+  new MutationObserver(() => requestAnimationFrame(centerSeg)).observe($('swapBtn') || seg, { attributes: true, attributeFilter: ['hidden'] });
+  rt.querySelector('.tsep') && rt.querySelector('.tsep').remove();
+  // 試其他套組：和方案、樓層放在左邊同一區
+  if ($('swapBtn')) document.querySelector('.proj').appendChild($('swapBtn'));
 
   // ── 左側工具列（照 RD）：牆面▾ 物品▾ 牆外範圍 ｜ 裝置▾ 用戶端 ｜ 比例尺；下方：選取 平移 ｜ − % + ｜ 復原 重做 全圖 ──
   const T = k => document.querySelector(`[data-tool="${k}"]`);
