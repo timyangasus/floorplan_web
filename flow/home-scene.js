@@ -89,7 +89,6 @@
     root.innerHTML = `<div class="demo-left">
         <div class="scene-step" role="tablist" aria-label="功能特色"></div>
         <div class="float-note" aria-live="polite"><span class="fn-step"></span><b></b><span class="fn-sub"></span></div>
-        <div class="view-toggle" aria-label="住宅顯示方式"><button data-flat="0" class="selected">3D</button><button data-flat="1">2D</button></div>
       </div>
       <div class="demo-right">
         <div class="demo-card" aria-hidden="true"></div>
