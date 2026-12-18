@@ -533,7 +533,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html?v=20261218w#embed'; // bump ?v when the editor prototype changes
+  const ED_SRC = 'editor_layout_prototype.html?v=20261218x#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
@@ -1191,6 +1191,13 @@
     if (d.action === 'swap') setSwapOpen(!swapOpen);
     if (d.action === 'login') loginFromTop();
     // a router dragged in the editor: keep its new spot in the plan (auto-save)
+    // a router placed in the editor (拖曳或點選放置): add it to the plan (auto-save)
+    if (d.action === 'add') {
+      const plan = activePlan(), fl = plan && plan.project.floors[d.floor];
+      const fv = edView && edView.floors[d.floor], k = (fv && fv.k) || [1, 1];
+      if (fl) { (fl.routers = fl.routers || []).push({ name: d.model, displayName: d.label, position: { x: Math.round(d.x / k[0]), y: Math.round(d.y / k[1]) }, height: 1, rotate: 0, meshGroup: null, meshRole: null, mac: null }); plan.updatedAt = Date.now(); savePlans(); }
+      if (fv) fv.devices.push({ label: d.label, x: d.x, y: d.y });
+    }
     if (d.action === 'move') {
       const plan = activePlan(), r = plan && plan.project.floors[d.floor] && plan.project.floors[d.floor].routers[d.index];
       const fv = edView && edView.floors[d.floor], k = (fv && fv.k) || [1, 1];

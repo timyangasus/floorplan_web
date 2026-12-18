@@ -665,6 +665,22 @@ body.embed {
 .embed.rd.unified.side-auto .app { grid-template-columns: minmax(0, 1fr) 0; }
 .side-auto .side { display: none !important; }
 .side-auto #panelBody #sideCov.in-panel { margin: 0 -18px 18px; padding: 0 18px 18px; border-bottom: 1px solid rgba(30, 60, 120, .1); }
+/* 模擬：拖放裝置與用戶端 */
+.stage.dropping::after { content: "放開即可放置"; position: absolute; inset: 10px; border: 2px dashed rgba(31, 111, 214, .55); border-radius: 16px; background: rgba(31, 111, 214, .05); display: grid; place-items: center; font-size: 15px; font-weight: 700; color: #1a56db; pointer-events: none; z-index: 4; }
+.rd .devlist button[draggable="true"] { cursor: grab; }
+.world .cl { position: absolute; transform: translate(-50%, -50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: grab; touch-action: none; }
+.world .cl .cl-dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 3px solid currentColor; box-shadow: 0 4px 12px rgba(16, 32, 56, .25); }
+.world .cl .cl-dot .i { width: 18px; height: 18px; fill: none; stroke: #1d2633; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.world .cl .cl-tag { padding: 3px 8px; border-radius: 999px; background: #1d2633; color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.world .cl-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 5; }
+.world .cl-line line { stroke: currentColor; stroke-linecap: round; }
+.q1 { color: #1f9d55; } .q2 { color: #2f6fe0; } .q3 { color: #e0862f; } .q4 { color: #d03b4a; }
+.rd .cl-drag { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; border: 1.5px dashed rgba(31, 111, 214, .45); background: rgba(31, 111, 214, .05); cursor: grab; color: #1a56db; }
+.rd .cl-drag .cl-dot { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2px solid currentColor; flex-shrink: 0; }
+.rd .cl-drag .cl-dot .i { width: 20px; height: 20px; fill: none; stroke: #1d2633; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rd .cl-drag b { display: block; font-size: 13px; color: var(--ink); }
+.rd .cl-drag small { font-size: 12px; color: var(--muted); }
+.rd .kv b.q1 { color: #1f9d55; } .rd .kv b.q2 { color: #2f6fe0; } .rd .kv b.q3 { color: #e0862f; } .rd .kv b.q4 { color: #d03b4a; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -1170,11 +1186,11 @@ if (EMBED) {
       <button class="pri-btn" data-done>完成</button>` },
     device: { title: '裝置', hint: '在平面圖上按滑鼠左鍵放置此裝置。Esc 或按滑鼠右鍵結束。', body: () => {
       const list = ALL_MODELS.filter(m => (!devFilter.s || m.s === devFilter.s) && (!devFilter.w || m.w === devFilter.w) && (!devFilter.q || m.n.toLowerCase().includes(devFilter.q)) && (devFilter.tab === 0 || (plan && plan.floors.some(f => f.devices.some(d => modelOf(d) === m.n)))));
-      return `<div class="seg2" data-devtab><button class="${devFilter.tab ? '' : 'on'}">全部</button><button class="${devFilter.tab ? 'on' : ''}">我的路由器</button></div>
+      return `<div class="sub" style="margin-top:0">把機型<b>拖曳到平面圖上</b>，或點選機型後在圖上點一下放置（可連續放置，Esc 結束）。</div><div class="seg2" data-devtab><button class="${devFilter.tab ? '' : 'on'}">全部</button><button class="${devFilter.tab ? 'on' : ''}">我的路由器</button></div>
       <input class="search" id="devQ" placeholder="搜尋裝置" aria-label="搜尋裝置" value="${escH(devFilter.q)}">
       <div class="lbl sm">系列</div><div class="chips" data-f="s">${['ROG', 'TUF', 'ASUS', 'ZenWiFi', 'ExpertWiFi', 'ProArt'].map(c => `<button class="chip${devFilter.s === c ? ' on' : ''}">${c}</button>`).join('')}</div>
       <div class="lbl sm">WiFi</div><div class="chips" data-f="w">${['WiFi 8', 'WiFi 7', 'WiFi 6E', 'WiFi 6'].map(c => `<button class="chip${devFilter.w === c ? ' on' : ''}">${c}</button>`).join('')}</div>
-      ${RD_DEV.map(([w]) => { const g = list.filter(m => m.w === w); return g.length ? `<div class="dgrp"><span>${w}</span><span>${g.length}</span></div><div class="devlist">${g.map(m => `<button data-model="${m.n}" class="${pickModel === m.n ? 'on' : ''}"><span class="ph-img"><svg class="i"><use href="#i-device"/></svg></span>${m.n}<small>${m.s}</small></button>`).join('')}</div>` : ''; }).join('') || '<div class="sub" style="margin-top:0">沒有符合的裝置。</div>'}`; } },
+      ${RD_DEV.map(([w]) => { const g = list.filter(m => m.w === w); return g.length ? `<div class="dgrp"><span>${w}</span><span>${g.length}</span></div><div class="devlist">${g.map(m => `<button data-model="${m.n}" draggable="true" title="拖曳到平面圖上，或點選後在圖上點一下放置" class="${pickModel === m.n ? 'on' : ''}"><span class="ph-img"><svg class="i"><use href="#i-device"/></svg></span>${m.n}<small>${m.s}</small></button>`).join('')}</div>` : ''; }).join('') || '<div class="sub" style="margin-top:0">沒有符合的裝置。</div>'}`; } },
     client: { title: '用戶端', hint: '在平面圖上點一下放置用戶端，查看會連上哪一台、訊號與速率', body: () => `
       <div class="lbl sm">類型</div><select class="fsel"><option>手機</option><option>筆電</option><option>平板</option><option>電視</option><option>遊戲主機</option></select>
       <div class="lbl sm">高度（m）</div><input class="fsel" type="number" step="0.1" value="1.0">
@@ -1418,7 +1434,7 @@ if (EMBED) {
   // 放置裝置：選好機型後點畫布（原型：示意）
   $('stage').addEventListener('click', e => {
     if (tool !== 'device' || !pickModel || e.target.closest('.dev, .rd-bot, .tools, .rd-banner, .dimseg, .scalebar, .rd-scale')) return;
-    toast(`示意：已在 ${plan ? plan.floors[floorIdx].name : ''} 放置 ${pickModel}`);
+    addDevice(pickModel, e.clientX, e.clientY);
   });
   $('stage').addEventListener('contextmenu', e => { if (tool !== 'select') { e.preventDefault(); setTool('select'); } });
   // 點裝置（不拖曳）→ 編輯裝置
@@ -1546,6 +1562,90 @@ if (EMBED) {
   const dockBox = document.querySelector('.rd-bot');
   dockBox.insertBefore($('toolBanner'), vw);
   drawScaleBar = (function (orig) { return function () { orig(); const sb = $('scaleBar'); if (sb && sb.parentElement !== dockBox) dockBox.insertBefore(sb, vw); }; })(drawScaleBar);
+  // ══ 模擬（照 RD）：放置裝置＝選機型後點圖放置（可連放），也可直接從清單拖到圖上；用戶端體驗＝放一個用戶端看連線、訊號與速率 ══
+  const keepView = fn => { const z = zoom, px = panX, py = panY; fn(); const back = () => { zoom = z; panX = px; panY = py; applyView(); }; const im = $('world').querySelector('img'); if (im && !im.complete) im.onload = back; back(); };
+  const toFloorXY = (cx, cy) => { const f = plan.floors[floorIdx], r = $('world').getBoundingClientRect(), l = (cx - r.left) / r.width, t = (cy - r.top) / r.height; return l < 0 || l > 1 || t < 0 || t > 1 ? null : { x: Math.round(l * f.w - f.w / 2), y: Math.round(t * f.h - f.h / 2) }; };
+  function addDevice(model, cx, cy) {
+    if (!plan) return; const p = toFloorXY(cx, cy); if (!p) return toast('請放在平面圖範圍內');
+    const f = plan.floors[floorIdx], hasMain = plan.floors.some(fl => fl.devices.some(d => /^主機/.test(d.label)));
+    const n = plan.floors.reduce((k, fl) => k + fl.devices.filter(d => !/^主機/.test(d.label)).length, 0) + 1;
+    const label = hasMain ? `Node ${n} · ${model}` : `主機 · ${model}`;
+    f.devices.push({ label, x: p.x, y: p.y });
+    keepView(drawFloor);
+    toFlow('add', { floor: floorIdx, label, model, x: p.x, y: p.y });
+    toast(`已放置 ${model}，訊號範圍已更新`);
+  }
+  // 用戶端：每層一個，模擬連線（最近的裝置）、訊號強度與預估速率
+  const clients = {}, PX_PER_M = 100;
+  let clType = '手機', clBw = 80, clH = 1;
+  const CL_SVG = { 手機: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', 平板: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', 筆電: 'M5 5h14v10H5zM3 18h18', 電視: 'M3 5h18v11H3zM9 20h6', 遊戲主機: 'M7 9h10a4 4 0 0 1 0 8l-2-2H9l-2 2a4 4 0 0 1 0-8zM8 12v2M7 13h2M15.5 12.5h.01M17 14h.01' };
+  const clIcon = t => `<svg class="i" viewBox="0 0 24 24"><path d="${CL_SVG[t] || CL_SVG['手機']}"/></svg>`;
+  function clientInfo() {
+    const c = clients[floorIdx]; if (!c || !plan) return null;
+    const f = plan.floors[floorIdx]; if (!f.devices.length) return { c, none: true };
+    let best = null; f.devices.forEach((d, i) => { const m = Math.hypot(d.x - c.x, d.y - c.y) / PX_PER_M; if (!best || m < best.m) best = { i, d, m }; });
+    const wallsHit = f.walls.filter(([x1, y1, x2, y2]) => { const cr = (ax, ay, bx, by, cx, cy) => (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); return cr(c.x, c.y, best.d.x, best.d.y, x1, y1) * cr(c.x, c.y, best.d.x, best.d.y, x2, y2) < 0 && cr(x1, y1, x2, y2, c.x, c.y) * cr(x1, y1, x2, y2, best.d.x, best.d.y) < 0; }).length;
+    const rssi = Math.round(-31 - 30 * Math.log10(Math.max(best.m, .5)) - wallsHit * 5 - Math.abs(clH - 1) * 2);
+    const q = rssi >= -60 ? ['極佳', 'q1'] : rssi >= -70 ? ['良好', 'q2'] : rssi >= -80 ? ['不佳', 'q3'] : ['無訊號', 'q4'];
+    const bwF = { 20: .25, 40: .5, 80: 1, 160: 2, 320: 4 }[clBw] || 1, typeF = { 手機: 1, 平板: .5, 筆電: 1, 電視: .5, 遊戲主機: 1 }[clType] || 1;
+    const max = Math.round(1201 * bwF * typeF), share = rssi >= -55 ? .9 : rssi >= -62 ? .72 : rssi >= -68 ? .5 : rssi >= -74 ? .26 : rssi >= -80 ? .08 : 0;
+    return { c, best, rssi, q, rate: Math.round(max * share), max, m: best.m };
+  }
+  function drawClient() {
+    $('world').querySelectorAll('.cl, .cl-line').forEach(x => x.remove());
+    const c = clients[floorIdx]; if (!c || !plan) return;
+    const f = plan.floors[floorIdx], info = clientInfo(), L = (c.x + f.w / 2) / f.w * 100, T = (c.y + f.h / 2) / f.h * 100;
+    if (info && !info.none) $('world').insertAdjacentHTML('beforeend', `<svg class="cl-line ${info.q[1]}" viewBox="${-f.w / 2} ${-f.h / 2} ${f.w} ${f.h}" preserveAspectRatio="none"><line x1="${c.x}" y1="${c.y}" x2="${info.best.d.x}" y2="${info.best.d.y}" stroke-width="${f.w / 300}" stroke-dasharray="${f.w / 120} ${f.w / 160}"/></svg>`);
+    $('world').insertAdjacentHTML('beforeend', `<div class="cl ${info && !info.none ? info.q[1] : 'q4'}" style="left:${L}%;top:${T}%" title="拖曳移動用戶端"><span class="cl-dot">${clIcon(clType)}</span><span class="cl-tag">${info && !info.none ? `${info.rssi} dBm · ${info.q[0]}` : '無連線'}</span></div>`);
+    const el = $('world').querySelector('.cl');
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return; e.stopPropagation(); e.preventDefault(); el.setPointerCapture(e.pointerId);
+      const mv = ev => { const p = toFloorXY(ev.clientX, ev.clientY); if (p) { c.x = p.x; c.y = p.y; drawClient(); refreshClient(); } };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up);
+    });
+  }
+  function placeClient(cx, cy) { if (!plan) return; const p = toFloorXY(cx, cy); if (!p) return toast('請放在平面圖範圍內'); clients[floorIdx] = p; drawClient(); if (tool !== 'client') setTool('client'); else refreshClient(); }
+  TOOLS.client.body = () => {
+    const i = clientInfo(), has = i && !i.none;
+    return `<div class="cl-drag" draggable="true" data-client><span class="cl-dot">${clIcon(clType)}</span><span><b>${i ? '拖曳可移動用戶端' : '拖曳到平面圖上'}</b><small>${i ? '也可以在平面圖上直接拖曳圖示' : '或直接在平面圖上點一下放置'}</small></span></div>
+      <div class="lbl sm">類型</div><select class="fsel" id="clType">${Object.keys(CL_SVG).map(t => `<option${t === clType ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <div class="lbl sm">高度（m）</div><input class="fsel" id="clH" type="number" step="0.1" min="0" max="3" value="${clH}">
+      <div class="lbl sm">頻寬</div><select class="fsel" id="clBw">${[20, 40, 80, 160, 320].map(b => `<option value="${b}"${b === clBw ? ' selected' : ''}>${b} MHz</option>`).join('')}</select>
+      <div class="lbl">連線</div>
+      <div class="kv"><span>連線對象</span><b>${has ? escH(String(i.best.d.label).split(' · ').pop()) : '— 無連線'}</b></div>
+      <div class="kv"><span>距離</span><b>${has ? i.m.toFixed(1) + ' m' : '—'}</b></div>
+      <div class="kv"><span>訊號</span><b class="${has ? i.q[1] : ''}">${has ? `${i.rssi} dBm · ${i.q[0]}` : '— dBm · 無訊號'}</b></div>
+      <div class="lbl">傳輸速率</div>
+      <div class="kv"><span>預估</span><b>${has ? i.rate + ' Mbps' : '— Mbps'}</b></div><div class="kv"><span>上限</span><b>${i && !i.none ? i.max : Math.round(1201 * ({ 20: .25, 40: .5, 80: 1, 160: 2, 320: 4 }[clBw]) * ({ 手機: 1, 平板: .5, 筆電: 1, 電視: .5, 遊戲主機: 1 }[clType]))} Mbps</b></div>
+      ${i ? '<button class="wide" id="clDel">移除用戶端</button>' : ''}`;
+  };
+  function bindClient() {
+    const b = $('panelBody'); if (!b) return;
+    const on = (id, ev, fn) => { const x = $(id); if (x) x[ev] = fn; };
+    on('clType', 'onchange', e => { clType = e.target.value; drawClient(); refreshClient(); });
+    on('clBw', 'onchange', e => { clBw = +e.target.value; refreshClient(); });
+    on('clH', 'onchange', e => { clH = +e.target.value || 0; drawClient(); refreshClient(); });
+    on('clDel', 'onclick', () => { delete clients[floorIdx]; drawClient(); refreshClient(); });
+  }
+  function refreshClient() { if (tool !== 'client') return; const b = $('panelBody'), st = b.scrollTop; b.innerHTML = TOOLS.client.body(); bindClient(); b.scrollTop = st; }
+  setTool = (function (orig) { return function (t) { orig(t); if (t === 'client') bindClient(); }; })(setTool);
+  drawFloor = (function (orig) { return function () { orig(); drawClient(); }; })(drawFloor);
+  $('stage').addEventListener('click', e => { if (tool === 'client' && !e.target.closest('.dev, .cl, .tools, .rd-bot, .rd-scale, .scalebar, .rd-banner, .dimseg')) placeClient(e.clientX, e.clientY); });
+  // 從面板拖曳到平面圖
+  document.addEventListener('dragstart', e => {
+    const m = e.target.closest && e.target.closest('[data-model]'), c = e.target.closest && e.target.closest('[data-client]');
+    if (m) { e.dataTransfer.setData('text/plain', 'model:' + m.dataset.model); e.dataTransfer.effectAllowed = 'copy'; }
+    else if (c) { e.dataTransfer.setData('text/plain', 'client:'); e.dataTransfer.effectAllowed = 'copy'; }
+  });
+  $('stage').addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; $('stage').classList.add('dropping'); });
+  $('stage').addEventListener('dragleave', e => { if (!e.relatedTarget || !$('stage').contains(e.relatedTarget)) $('stage').classList.remove('dropping'); });
+  $('stage').addEventListener('drop', e => {
+    e.preventDefault(); $('stage').classList.remove('dropping');
+    const v = e.dataTransfer.getData('text/plain') || '';
+    if (v.startsWith('model:')) addDevice(v.slice(6), e.clientX, e.clientY);
+    if (v.startsWith('client:')) placeClient(e.clientX, e.clientY);
+  });
   addEventListener('message', e => {
     const d = e.data || {};
     if (d.type === 'fpw-plan') {
