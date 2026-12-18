@@ -533,7 +533,7 @@
   const FP_SRC = 'dist-standalone/floorplan-demo.html';
   // New editor layout (方向 A, layout only, no real editing). ?editor=old brings back the embedded standalone app.
   const NEW_EDITOR = new URLSearchParams(location.search).get('editor') !== 'old';
-  const ED_SRC = 'editor_layout_prototype.html?v=20261219j#embed'; // bump ?v when the editor prototype changes
+  const ED_SRC = 'editor_layout_prototype.html?v=20261219m#embed'; // bump ?v when the editor prototype changes
   const AUTH_KEYS = ['aae_cusid', 'aae_deviceid', 'aae_deviceticket'];
   // The app opens its 積木拼平面圖 builder when this draft exists and the floor has no walls yet.
   const BLOCK_KEY = 'floorplan_blockDraft_demo';
@@ -963,7 +963,7 @@
         <div class="hx-tools-right"><input class="hx-search" id="hxSearch" aria-label="搜尋住宅、需求或機種" placeholder="搜尋住宅、需求或機種" value="${esc(state.hxQuery || '')}"></div></div>
       ${list.length ? `<div class="hx-grid">${list.map(i => (i.origin === 'recommend' ? recCard(i.x) : planCard(i.x))).join('')}</div>`
         : items.length ? `<div class="hx-sec-empty">${q ? '沒有符合搜尋的紀錄' : filter === 'recommend' ? '還沒有推薦紀錄。' : '還沒有配置方案。'}</div>`
-        : `<div class="hx-empty"><span class="hx-empty-glyph">⌂</span><h2>還沒有規劃紀錄</h2><p>查看推薦結果，或選好設備進入模擬，就會自動儲存。</p>${homeChoices()}</div>`}
+        : `<div class="hx-empty hx-empty2"><div class="hx-e-text"><div class="home2-eyebrow">START YOUR FIRST PLAN</div><h2>還沒有規劃紀錄</h2><p>選一種方式開始。查看推薦結果、或選好設備進入模擬，都會自動存在這裡。</p><ul class="hx-e-list"><li><b>需求分析與推薦</b>每次查看推薦存成一筆</li><li><b>自行配置與模擬</b>每個平面圖方案一張卡</li></ul></div>${homeChoices()}</div>`}
     </div>`;
     el.querySelectorAll('[data-go-home]').forEach(b => (b.onclick = () => go('home')));
     el.querySelectorAll('[data-login]').forEach(b => (b.onclick = () => openLogin().then(ok => ok && render())));
