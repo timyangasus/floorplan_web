@@ -731,6 +731,10 @@ body.embed {
 .world .mesh-links line { stroke-linecap: round; }
 .world .mesh-links .two { stroke: #1f9d55; } .world .mesh-links .one { stroke: #e0862f; } .world .mesh-links .none { stroke: #d03b4a; }
 .world .dev[data-role]::after { content: attr(data-role); position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #2f6fe0; color: #fff; white-space: nowrap; }
+/* 設定比例尺併入下方工具列 */
+.rd .rd-bot .view .rd-scale { position: static; inset: auto; height: 32px; padding: 0 10px; border-radius: 9px; background: transparent; box-shadow: none; border: 0; color: #1a56db; font-size: 13px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.rd .rd-bot .view .rd-scale:hover { background: rgba(31, 111, 214, .08); }
+.rd .rd-bot .view .rd-scale.done { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -1559,7 +1563,7 @@ if (EMBED) {
   meshB.dataset.tool = 'mesh'; meshB.dataset.tip = 'Mesh 群組|M'; meshB.setAttribute('aria-label', 'Mesh 群組'); bindTip(meshB);
   meshB.onclick = () => setTool(tool === 'mesh' ? 'select' : 'mesh');
   pal.replaceChildren(T('wall'), T('object'), outerB, sepU(), T('device'), T('client'), meshB, sepU(), viewB);
-  vw.replaceChildren(selB, panB, sepU(), zoB, pctB, ziB, sepU(), unB, reB, fitB);
+  vw.replaceChildren(scaleB, sepU(), selB, panB, sepU(), zoB, pctB, ziB, sepU(), unB, reB, fitB);
   const wallG = withCaret(T('wall'), 'wall'), objG = withCaret(T('object'), 'object'), devG = withCaret(T('device'), 'device');
   [outerB, ...pal.querySelectorAll('.caret')].forEach(bindTip);
   let wallMode = 0;
